@@ -1,0 +1,126 @@
+/**
+ * Entity Schema - FAQ Admin Metabox Styles
+ */
+
+.entisc-faq-metabox {
+    margin: 0;
+}
+
+.entisc-faq-item {
+    background: #f9f9f9;
+    border: 1px solid #ddd;
+    padding: 15px;
+    margin-bottom: 15px;
+    border-radius: 4px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.entisc-faq-item.ui-sortable-helper {
+    border-color: #0073aa;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+    cursor: move;
+}
+
+.entisc-faq-item.ui-sortable-placeholder {
+    background: #e0f3ff;
+    border: 2px dashed #0073aa;
+    visibility: visible !important;
+}
+
+.entisc-faq-item h4 {
+    margin: 0 0 10px 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Heading item styles - visually distinct */
+.entisc-faq-type-heading {
+    background: #e7f3ff;
+    border-color: #0073aa;
+    border-left-width: 3px;
+}
+
+.entisc-faq-type-heading h4 {
+    margin-bottom: 10px;
+}
+
+.entisc-faq-type-heading .entisc-faq-number {
+    color: #0073aa;
+    font-weight: 600;
+}
+
+.entisc-faq-type-heading .entisc-faq-field:last-child {
+    margin-bottom: 0;
+}
+
+.entisc-faq-drag-handle {
+    cursor: move;
+    font-size: 18px;
+    color: #999;
+    user-select: none;
+    line-height: 1;
+    padding: 2px 4px;
+    border-radius: 3px;
+    transition: background-color 0.2s, color 0.2s;
+}
+
+.entisc-faq-drag-handle:hover {
+    background: #e0e0e0;
+    color: #333;
+}
+
+.entisc-faq-number {
+    flex: 1;
+}
+
+.entisc-faq-field {
+    margin-bottom: 10px;
+}
+
+.entisc-faq-field label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 5px;
+}
+
+.entisc-faq-field input[type="text"] {
+    width: 100%;
+}
+
+.entisc-faq-field textarea {
+    width: 100%;
+    min-height: 100px;
+}
+
+.entisc-remove-faq {
+    color: #a00;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.entisc-remove-faq:hover {
+    color: #dc3232;
+}
+
+/* Link toolbar */
+.entisc-faq-answer-toolbar {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 4px;
+}
+
+.entisc-faq-answer-toolbar .button.button-small {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 6px;
+    min-height: 28px;
+}
+
+.entisc-faq-answer-toolbar .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    line-height: 1;
+}

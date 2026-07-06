@@ -1,0 +1,1671 @@
+<?php
+/**
+ * Universal Schema Builder Template.
+ *
+ * Flexible template for 150+ business types including professional services,
+ * retail stores, and most standard business models.
+ *
+ * @package Entity_Schema
+ * @since 1.0.0
+ * @license GPL-2.0+
+ */
+
+// If this file is called directly, abort.
+if ( ! defined( 'WPINC' ) ) {
+	die;
+}
+
+/**
+ * Universal schema builder template.
+ *
+ * Flexible template for 150+ business types.
+ */
+class Entisc_Universal_Template extends Entisc_Base_Template {
+
+	/**
+	 * Maximum number of additional business types (so 4 @type entries total,
+	 * including the primary). Enforced in the multi-select UI (options disable
+	 * at the cap) and in validate_settings() (array_slice belt-and-suspenders,
+	 * applied AFTER filtering so stripped entries never consume slots).
+	 *
+	 * @var int
+	 */
+	const MAX_ADDITIONAL_TYPES = 3;
+
+	/**
+	 * Template identifier.
+	 *
+	 * @var string
+	 */
+	protected $template_id = 'universal';
+
+	/**
+	 * Template display name.
+	 *
+	 * @var string
+	 */
+	protected $template_name = 'Universal Schema Builder';
+
+	/**
+	 * Template description.
+	 *
+	 * @var string
+	 */
+	protected $template_description = 'Flexible template for 150+ business types';
+
+	/**
+	 * Settings option name.
+	 *
+	 * @var string
+	 */
+	protected $option_name = 'entisc_schema_data';
+
+	/**
+	 * Get default settings structure.
+	 *
+	 * @return array Default settings.
+	 */
+	protected function get_default_settings() {
+		return array(
+			// Business Information.
+			'has_physical_location'     => 'yes', // Default to yes - most users are local businesses.
+			'business_type'             => 'LocalBusiness',
+			'custom_business_type'      => '',
+			// Extra Schema.org types emitted alongside the primary type on each
+			// location node's @type (e.g. Restaurant + BarOrPub). Output-only:
+			// template routing always reads the scalar business_type.
+			'additional_business_types' => array(),
+			'business_name'             => '',
+			'legal_name'                => '',
+			'description'               => '',
+			'url'                       => home_url(),
+			'logo_id'                   => '',
+			'logo_id_url'               => '',
+			'image_id'                  => '',
+			'image_id_url'              => '',
+			'additional_images'         => array(),
+
+			// Locations (using base class structure).
+			'locations'                 => array(),
+
+			// Service Areas.
+			'service_areas'             => array(),
+
+			// Services.
+			'services'                  => array(),
+
+			// Social Profiles.
+			'social_profiles'           => array(
+				'facebook'  => '',
+				'twitter'   => '',
+				'linkedin'  => '',
+				'instagram' => '',
+				'youtube'   => '',
+			),
+
+			// Contact Points.
+			'contact_points'            => array(),
+
+			// Aggregate Rating.
+			'aggregate_rating'          => array(
+				'rating_value' => '',
+				'review_count' => '',
+				'best_rating'  => '5',
+				'worst_rating' => '1',
+			),
+
+			// Business Details.
+			'payment_methods'           => array(),
+			'currencies_accepted'       => array( 'USD' ),
+			'price_range'               => '',
+			'founded_date'              => '',
+			'tax_id'                    => '',
+			'duns_number'               => '',
+			'email'                     => '',
+			'phone'                     => '',
+			'google_business_profile'   => '',
+			'number_of_employees'       => '',
+		);
+	}
+
+	/**
+	 * Enqueue admin assets for this template.
+	 *
+	 * @return void
+	 */
+	protected function enqueue_admin_assets() {
+		// Enqueue universal template admin JS.
+		wp_enqueue_script(
+			'entisc-universal-admin',
+			plugins_url( 'assets/js/entisc-universal-admin.js', ENTISC_PLUGIN_DIR . '/entity-schema.php' ),
+			array( 'jquery' ),
+			defined( 'ENTISC_VERSION' ) ? ENTISC_VERSION : '2.1.0',
+			true
+		);
+
+		// Pass dynamic data to JavaScript.
+		$services      = isset( $this->settings['services'] ) ? $this->settings['services'] : array();
+		$service_areas = isset( $this->settings['service_areas'] ) ? $this->settings['service_areas'] : array();
+		wp_localize_script(
+			'entisc-universal-admin',
+			'entiscUniversalAdmin',
+			array(
+				'serviceIndex'         => ! empty( $services ) ? count( $services ) : 0,
+				'serviceAreaIndex'     => ! empty( $service_areas ) ? count( $service_areas ) : 1,
+				'optionName'           => $this->option_name,
+				// type => "Healthcare" etc., derived from the dropdown so the
+				// switch-template dialog names the same destination routing uses.
+				'specializedTemplates' => Entisc_Admin_UI::specialized_template_labels(),
+				// Primaries that disable additional types: the multi-select
+				// hides (and clears) when the primary is one of these — the
+				// org-side set plus bare 'Organization'. validate_settings()
+				// empties the stored set for the same list.
+				'orgSideTypes'         => self::additional_types_blocked_primaries(),
+				// Selection cap for the additional-types multi-select; mirrors
+				// the array_slice guard in validate_settings().
+				'maxAdditionalTypes'   => self::MAX_ADDITIONAL_TYPES,
+			)
+		);
+	}
+
+	/**
+	 * Render settings form.
+	 *
+	 * @return void
+	 */
+	public function render_settings() {
+		$data = $this->settings;
+
+		// Enqueue universal template admin scripts.
+		$this->enqueue_admin_assets();
+
+		?>
+		<!-- Business Information -->
+		<div class="entisc-section">
+			<h2>Business Information</h2>
+
+			<!-- Business Type Selector -->
+			<div style="background: #f9f9f9; border: 1px solid #ddd; padding: 15px; margin-bottom: 20px; border-radius: 4px;">
+				<h3 style="margin-top: 0; display: flex; align-items: center; gap: 8px;">
+					<span style="font-size: 20px;">🏢</span>
+					<span>Business Type</span>
+				</h3>
+
+				<div style="display: flex; gap: 10px; align-items: center; margin-bottom: 10px;">
+					<select name="<?php echo esc_attr( $this->option_name ); ?>[business_type]"
+						id="entisc-business-type"
+						class="entisc-business-type-dropdown"
+						style="flex: 1; max-width: 400px; height: 38px;"
+						required>
+						<option value="">-- Select Business Type --</option>
+						<?php
+						$business_types = Entisc_Admin_UI::get_business_types();
+						foreach ( $business_types as $group => $types ) :
+							?>
+						<optgroup label="<?php echo esc_attr( $group ); ?>">
+							<?php foreach ( $types as $value => $label ) : ?>
+							<option value="<?php echo esc_attr( $value ); ?>"
+								<?php selected( $data['business_type'], $value ); ?>>
+								<?php echo esc_html( $label ); ?>
+							</option>
+							<?php endforeach; ?>
+						</optgroup>
+						<?php endforeach; ?>
+					</select>
+
+					<button type="submit" name="entisc_switch_template" value="1" class="button" style="white-space: nowrap; height: 38px;">
+						Switch Template →
+					</button>
+				</div>
+
+				<p class="description" style="margin-top: 5px; color: #666; margin-bottom: 0;">
+					Select the Schema.org type that best describes your business. Click "Switch Template" to apply specialized templates if needed.
+				</p>
+			</div>
+
+			<?php
+			// Additional co-equal business types (multi-@type output, e.g. a
+			// restaurant that is also a bar). Options come from the same source
+			// as the primary dropdown, minus blocked-primary types (org-side
+			// types, bare 'Organization', and OnlineBusiness/OnlineStore) and
+			// types that route to specialized templates.
+			// The option matching the current primary renders disabled (not
+			// omitted) so the JS can re-enable it when the primary changes
+			// without a reload; validate_settings() dedups it regardless. The
+			// whole field hides when the primary is a blocked-primary type.
+			$blocked_primaries   = self::additional_types_blocked_primaries();
+			$premium_types       = array_keys( Entisc_Admin_UI::get_business_template_map() );
+			$selected_additional = ! empty( $data['additional_business_types'] ) && is_array( $data['additional_business_types'] )
+				? $data['additional_business_types']
+				: array();
+			$primary_is_blocked  = in_array( $data['business_type'], $blocked_primaries, true );
+			// At the cap, unselected options render disabled (selected ones stay
+			// enabled so they can be deselected) — no-JS parity with the live
+			// cap handling in entisc-universal-admin.js.
+			$at_cap = count( $selected_additional ) >= self::MAX_ADDITIONAL_TYPES;
+			?>
+			<div class="entisc-field" id="entisc-additional-types-field" style="<?php echo esc_attr( $primary_is_blocked ? 'display:none;' : '' ); ?>">
+				<label for="entisc-additional-business-types"><?php esc_html_e( 'Additional Business Types', 'entity-schema' ); ?></label>
+				<select multiple
+					id="entisc-additional-business-types"
+					name="<?php echo esc_attr( $this->option_name ); ?>[additional_business_types][]"
+					class="entisc-additional-types-select"
+					size="8"
+					style="max-width: 400px; width: 100%;">
+					<?php
+					foreach ( Entisc_Admin_UI::get_business_types() as $group => $types ) :
+						// Drop excluded members first so a fully-excluded group
+						// (e.g. Organization, Education, Healthcare, Nonprofit)
+						// renders no empty optgroup.
+						$eligible = array();
+						foreach ( $types as $value => $label ) {
+							if ( in_array( $value, $blocked_primaries, true )
+								|| in_array( $value, $premium_types, true ) ) {
+								continue;
+							}
+							$eligible[ $value ] = $label;
+						}
+						if ( empty( $eligible ) ) {
+							continue;
+						}
+						?>
+					<optgroup label="<?php echo esc_attr( $group ); ?>">
+						<?php
+						foreach ( $eligible as $value => $label ) :
+							$is_selected = in_array( $value, $selected_additional, true );
+							$is_disabled = $data['business_type'] === $value || ( $at_cap && ! $is_selected );
+							?>
+						<option value="<?php echo esc_attr( $value ); ?>"
+							<?php selected( $is_selected ); ?>
+							<?php disabled( $is_disabled ); ?>>
+							<?php echo esc_html( $label ); ?>
+						</option>
+						<?php endforeach; ?>
+					</optgroup>
+					<?php endforeach; ?>
+				</select>
+				<small><?php esc_html_e( 'Select up to 3 additional schema.org types that also describe this business (Ctrl/Cmd-click for multiple). Most businesses need only one type.', 'entity-schema' ); ?></small>
+			</div>
+
+			<div class="entisc-field">
+				<label for="universal_custom_business_type">Custom Business Type</label>
+				<input type="text"
+					id="universal_custom_business_type"
+					name="<?php echo esc_attr( $this->option_name ); ?>[custom_business_type]"
+					value="<?php echo esc_attr( $data['custom_business_type'] ); ?>"
+					placeholder="e.g., OnlineBusiness, MedicalClinic, ProfessionalService">
+				<small>Only use this if your business type isn't listed above. Must be a valid Schema.org type.</small>
+			</div>
+
+			<div class="entisc-field">
+				<label for="universal_business_name">Business Name *</label>
+				<input type="text"
+					id="universal_business_name"
+					name="<?php echo esc_attr( $this->option_name ); ?>[business_name]"
+					value="<?php echo esc_attr( $data['business_name'] ); ?>"
+					required>
+				<small>The official name of your business</small>
+			</div>
+
+			<div class="entisc-field">
+				<label for="universal_legal_name">Legal Business Name</label>
+				<input type="text"
+					id="universal_legal_name"
+					name="<?php echo esc_attr( $this->option_name ); ?>[legal_name]"
+					value="<?php echo esc_attr( $data['legal_name'] ); ?>">
+				<small>Official registered name if different from business name (optional)</small>
+			</div>
+
+			<div class="entisc-field">
+				<label for="universal_description">Business Description *</label>
+				<textarea id="universal_description"
+					name="<?php echo esc_attr( $this->option_name ); ?>[description]"
+					rows="4"><?php echo esc_textarea( $data['description'] ); ?></textarea>
+				<small>Brief description of your business (200-300 characters recommended)</small>
+			</div>
+
+			<div class="entisc-field">
+				<label for="universal_url">Website URL *</label>
+				<input type="url"
+					id="universal_url"
+					name="<?php echo esc_attr( $this->option_name ); ?>[url]"
+					value="<?php echo esc_attr( $data['url'] ); ?>">
+			</div>
+
+			<div class="entisc-field-row">
+				<div class="entisc-field">
+					<label for="universal_phone">Primary Phone *</label>
+					<input type="tel"
+						id="universal_phone"
+						name="<?php echo esc_attr( $this->option_name ); ?>[phone]"
+						value="<?php echo esc_attr( $data['phone'] ); ?>"
+						placeholder="(505) 555-0100">
+				</div>
+
+				<div class="entisc-field">
+					<label for="universal_email">Primary Email</label>
+					<input type="email"
+						id="universal_email"
+						name="<?php echo esc_attr( $this->option_name ); ?>[email]"
+						value="<?php echo esc_attr( $data['email'] ); ?>"
+						placeholder="info@yourbusiness.com">
+				</div>
+			</div>
+
+			<?php
+			// Logo.
+			$this->render_media_selector(
+				'logo_id',
+				'Logo',
+				$data['logo_id'],
+				'Square or horizontal logo, minimum 112x112 pixels',
+				$data['logo_id_url'] ?? ''
+			);
+
+			// Primary Image.
+			$this->render_media_selector(
+				'image_id',
+				'Primary Image',
+				$data['image_id'],
+				'Main image representing your business',
+				$data['image_id_url'] ?? ''
+			);
+			?>
+
+			<div class="entisc-button-row" style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #ddd;">
+				<button type="submit" class="button button-primary button-large">
+					<span class="dashicons dashicons-saved" style="margin-top: 3px; color: #fff;"></span> Save All Changes
+				</button>
+			</div>
+		</div>
+
+		<!-- Physical Location Toggle -->
+		<div class="entisc-section">
+			<h2>Business Type</h2>
+			<p>Does your business have a physical location that customers can visit?</p>
+
+			<div class="entisc-field" style="background: #f9f9f9; padding: 15px; border-radius: 4px; border: 1px solid #ddd;">
+				<label style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px; cursor: pointer;">
+					<input type="radio"
+						name="<?php echo esc_attr( $this->option_name ); ?>[has_physical_location]"
+						value="yes"
+						<?php checked( $data['has_physical_location'] ?? 'yes', 'yes' ); ?>
+						class="entisc-location-toggle">
+					<span style="font-weight: 500;">
+						<span class="dashicons dashicons-store" style="color: #2271b1;"></span>
+						Yes, customers visit my location(s)
+					</span>
+				</label>
+				<p class="description" style="margin-left: 25px; margin-top: 0; color: #666;">
+					Select this for retail stores, restaurants, offices, clinics, etc.
+				</p>
+
+				<label style="display: flex; align-items: center; gap: 10px; margin-top: 15px; cursor: pointer;">
+					<input type="radio"
+						name="<?php echo esc_attr( $this->option_name ); ?>[has_physical_location]"
+						value="no"
+						<?php checked( $data['has_physical_location'] ?? 'yes', 'no' ); ?>
+						class="entisc-location-toggle">
+					<span style="font-weight: 500;">
+						<span class="dashicons dashicons-admin-site-alt3" style="color: #2271b1;"></span>
+						No, I serve customers remotely or at their location
+					</span>
+				</label>
+				<p class="description" style="margin-left: 25px; margin-top: 0; color: #666;">
+					Select this for online-only, home service, or traveling businesses.
+				</p>
+			</div>
+
+			<div class="entisc-button-row" style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #ddd;">
+				<button type="submit" class="button button-primary button-large">
+					<span class="dashicons dashicons-saved" style="margin-top: 3px; color: #fff;"></span> Save All Changes
+				</button>
+			</div>
+		</div>
+
+		<!-- Locations -->
+		<div class="entisc-section entisc-locations-section" id="entisc-locations-section" style="<?php echo esc_attr( ( $data['has_physical_location'] ?? 'yes' ) === 'no' ? 'display: none;' : '' ); ?>">
+
+			<h2>Location</h2>
+			<p>Enter your business location details.</p>
+
+				<?php
+				$location = $data['locations'][0] ?? array();
+				if ( ! is_array( $location ) ) {
+					$location = array();
+				}
+				?>
+				<div class="entisc-location-item" style="border: 2px solid #2271b1; padding: 20px; margin-bottom: 20px; border-radius: 8px; background: #f9f9f9;">
+					<h3>
+						<span class="dashicons dashicons-location" style="color: #2271b1;"></span>
+						Your Location
+					</h3>
+
+					<div class="entisc-field">
+						<label>Location Name</label>
+						<input type="text" name="<?php echo esc_attr( $this->option_name ); ?>[locations][0][name]"
+							value="<?php echo esc_attr( $location['name'] ?? '' ); ?>"
+							placeholder="e.g., Downtown Office, Main Store">
+						<small>Optional: Helps identify this location</small>
+					</div>
+
+					<h4>Address</h4>
+
+					<div class="entisc-field">
+						<label>Street Address *</label>
+						<input type="text" name="<?php echo esc_attr( $this->option_name ); ?>[locations][0][street_address]"
+							value="<?php echo esc_attr( $location['street_address'] ?? '' ); ?>">
+					</div>
+
+					<div class="entisc-field-row">
+						<div class="entisc-field">
+							<label>City *</label>
+							<input type="text" name="<?php echo esc_attr( $this->option_name ); ?>[locations][0][city]"
+								value="<?php echo esc_attr( $location['city'] ?? '' ); ?>">
+						</div>
+
+						<div class="entisc-field">
+							<label>State/Province *</label>
+							<input type="text" name="<?php echo esc_attr( $this->option_name ); ?>[locations][0][state]"
+								value="<?php echo esc_attr( $location['state'] ?? '' ); ?>" placeholder="NM">
+						</div>
+					</div>
+
+					<div class="entisc-field-row">
+						<div class="entisc-field">
+							<label>Postal Code *</label>
+							<input type="text" name="<?php echo esc_attr( $this->option_name ); ?>[locations][0][zip]"
+								value="<?php echo esc_attr( $location['zip'] ?? '' ); ?>">
+						</div>
+
+						<div class="entisc-field">
+							<label>Country *</label>
+							<input type="text" name="<?php echo esc_attr( $this->option_name ); ?>[locations][0][country]"
+								value="<?php echo esc_attr( $location['country'] ?? 'US' ); ?>" placeholder="US">
+						</div>
+					</div>
+
+					<div class="entisc-field-row">
+						<div class="entisc-field">
+							<label>Phone</label>
+							<input type="tel" name="<?php echo esc_attr( $this->option_name ); ?>[locations][0][phone]"
+								value="<?php echo esc_attr( $location['phone'] ?? '' ); ?>" placeholder="(505) 555-0100">
+						</div>
+
+						<div class="entisc-field">
+							<label>Email</label>
+							<input type="email" name="<?php echo esc_attr( $this->option_name ); ?>[locations][0][email]"
+								value="<?php echo esc_attr( $location['email'] ?? '' ); ?>">
+						</div>
+					</div>
+
+					<h4>Geo Coordinates (Optional but Recommended)</h4>
+					<p><small>Add latitude and longitude for enhanced local search visibility. <a href="https://www.google.com/maps" target="_blank">Find coordinates on Google Maps</a></small></p>
+
+					<div class="entisc-field-row">
+						<div class="entisc-field">
+							<label>Latitude</label>
+							<input type="text" name="<?php echo esc_attr( $this->option_name ); ?>[locations][0][latitude]"
+								value="<?php echo esc_attr( $location['latitude'] ?? '' ); ?>">
+						</div>
+						<div class="entisc-field">
+							<label>Longitude</label>
+							<input type="text" name="<?php echo esc_attr( $this->option_name ); ?>[locations][0][longitude]"
+								value="<?php echo esc_attr( $location['longitude'] ?? '' ); ?>">
+						</div>
+					</div>
+
+					<?php $this->render_hours_ui( 0, $location['hours'] ?? array() ); ?>
+				</div>
+
+			<div class="entisc-button-row" style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #ddd;">
+				<button type="submit" class="button button-primary button-large">
+					<span class="dashicons dashicons-saved" style="margin-top: 3px; color: #fff;"></span> Save All Changes
+				</button>
+			</div>
+		</div>
+
+		<!-- Service Area -->
+		<div class="entisc-section">
+			<h2>Service Area</h2>
+			<p>Define the geographic areas your business serves. This helps search engines understand your coverage area.</p>
+			<p><small><?php esc_html_e( 'Add each city, county, or state you serve as a separate entry. Multiple specific entries create stronger search signals than a single broad one. Use AdministrativeArea for regions that don\'t fit the other categories, such as a metropolitan area or district.', 'entity-schema' ); ?></small></p>
+
+			<div id="entisc-service-areas-container">
+				<?php
+				$service_areas = ! empty( $data['service_areas'] ) ? $data['service_areas'] : array( array() );
+				foreach ( $service_areas as $sa_index => $area ) :
+					?>
+				<div class="entisc-service-area-item" style="background: #f9f9f9; padding: 15px; margin-bottom: 10px; border-radius: 4px; border: 1px solid #ddd;">
+					<div class="entisc-field-row">
+						<div class="entisc-field">
+							<label>Area Type</label>
+							<select name="<?php echo esc_attr( $this->option_name ); ?>[service_areas][<?php echo esc_attr( $sa_index ); ?>][type]" style="width: 200px;">
+								<option value="City" <?php selected( $area['type'] ?? 'City', 'City' ); ?>>City</option>
+								<option value="State" <?php selected( $area['type'] ?? '', 'State' ); ?>>State</option>
+								<option value="Country" <?php selected( $area['type'] ?? '', 'Country' ); ?>>Country</option>
+								<option value="AdministrativeArea" <?php selected( $area['type'] ?? '', 'AdministrativeArea' ); ?>>AdministrativeArea</option>
+							</select>
+						</div>
+						<div class="entisc-field" style="flex: 2;">
+							<label>Area Name *</label>
+							<input type="text"
+								name="<?php echo esc_attr( $this->option_name ); ?>[service_areas][<?php echo esc_attr( $sa_index ); ?>][name]"
+								value="<?php echo esc_attr( $area['name'] ?? '' ); ?>"
+								placeholder="e.g., Santa Fe, New Mexico">
+						</div>
+					</div>
+					<div class="entisc-field">
+						<label>Wikipedia/Wikidata URL (Optional)</label>
+						<input type="url"
+							name="<?php echo esc_attr( $this->option_name ); ?>[service_areas][<?php echo esc_attr( $sa_index ); ?>][same_as]"
+							value="<?php echo esc_attr( $area['same_as'] ?? '' ); ?>"
+							placeholder="https://en.wikipedia.org/wiki/Santa_Fe,_New_Mexico">
+						<small>Link to the Wikipedia or Wikidata page for this area for stronger entity signals.</small>
+					</div>
+					<?php if ( $sa_index > 0 ) : ?>
+					<button type="button" class="button button-small button-link-delete entisc-remove-service-area">
+						Remove Area
+					</button>
+					<?php endif; ?>
+				</div>
+				<?php endforeach; ?>
+			</div>
+
+			<div class="entisc-button-row">
+				<button type="button" class="button button-secondary entisc-add-service-area">
+					<span class="dashicons dashicons-plus-alt"></span> Add Service Area
+				</button>
+			</div>
+
+			<div class="entisc-button-row" style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #ddd;">
+				<button type="submit" class="button button-primary button-large">
+					<span class="dashicons dashicons-saved" style="margin-top: 3px; color: #fff;"></span> Save All Changes
+				</button>
+			</div>
+		</div>
+
+		<!-- Services -->
+		<div class="entisc-section">
+			<h2>Services / Products Offered</h2>
+			<p>List the main services or product categories you offer (optional but recommended).</p>
+
+			<div class="entisc-info-box" style="background: #e7f3ff; padding: 12px; border-left: 4px solid #2271b1; margin-bottom: 15px;">
+				<strong>ℹ️ Service vs Product:</strong>
+				<ul style="margin: 8px 0 0 20px; font-size: 13px;">
+					<li><strong>Service</strong> - Things you do for customers (consulting, classes, repairs, appointments)</li>
+					<li><strong>Product</strong> - Things customers purchase or own (physical goods, digital downloads, memberships)</li>
+				</ul>
+			</div>
+
+			<div class="entisc-services-container">
+				<?php
+				$services = ! empty( $data['services'] ) ? $data['services'] : array( array() );
+				foreach ( $services as $index => $service ) :
+					?>
+				<div class="entisc-service-item" style="background: #f9f9f9; padding: 15px; margin-bottom: 10px; border-radius: 4px; border: 1px solid #ddd;">
+					<div class="entisc-field">
+						<label>Service/Product Name</label>
+						<input type="text"
+							name="<?php echo esc_attr( $this->option_name ); ?>[services][<?php echo esc_attr( $index ); ?>][name]"
+							value="<?php echo esc_attr( $service['name'] ?? '' ); ?>"
+							placeholder="e.g., Managed IT Services, Computer Sales">
+					</div>
+
+					<div class="entisc-field">
+						<label>Type</label>
+						<select name="<?php echo esc_attr( $this->option_name ); ?>[services][<?php echo esc_attr( $index ); ?>][type]"
+							style="width: 200px;">
+							<option value="service" <?php selected( $service['type'] ?? 'service', 'service' ); ?>>
+								Service
+							</option>
+							<option value="product" <?php selected( $service['type'] ?? 'service', 'product' ); ?>>
+								Product
+							</option>
+						</select>
+						<span class="description" style="display: block; margin-top: 5px; color: #646970;">
+							Services are intangible (consulting, repairs). Products are tangible items or digital goods.
+						</span>
+					</div>
+
+					<div class="entisc-field">
+						<label>Description</label>
+						<textarea name="<?php echo esc_attr( $this->option_name ); ?>[services][<?php echo esc_attr( $index ); ?>][description]"
+							rows="2"
+							placeholder="Brief description of this service/product"><?php echo esc_textarea( $service['description'] ?? '' ); ?></textarea>
+					</div>
+
+					<div class="entisc-field">
+						<label>Price (optional)</label>
+						<input type="text"
+							name="<?php echo esc_attr( $this->option_name ); ?>[services][<?php echo esc_attr( $index ); ?>][price]"
+							value="<?php echo esc_attr( $service['price'] ?? '' ); ?>"
+							placeholder="e.g., 99.99"
+							style="width: 150px;">
+						<span class="description" style="display: inline-block; margin-left: 10px; color: #646970;">
+							Enter price without currency symbol. Required for Products to appear in rich results.
+						</span>
+					</div>
+
+					<?php
+					// Image field for this offering.
+					$image_id  = $service['image_id'] ?? '';
+					// Prefer the persisted URL (set whether the user pasted manually or chose from
+					// the media library); fall back to the attachment-ID lookup only if no URL is stored.
+					$image_url = $service['image_url'] ?? '';
+					if ( empty( $image_url ) && $image_id ) {
+						$image_url = wp_get_attachment_image_url( $image_id, 'medium' );
+					}
+					?>
+					<div class="entisc-field">
+						<label>Image</label>
+						<div class="entisc-media-field">
+							<input type="url"
+								id="service_image_<?php echo esc_attr( $index ); ?>_url"
+								name="<?php echo esc_attr( $this->option_name ); ?>[services][<?php echo esc_attr( $index ); ?>][image_url]"
+								value="<?php echo esc_attr( $image_url ?? '' ); ?>"
+								class="entisc-media-url"
+								data-id-field="#service_image_<?php echo esc_attr( $index ); ?>"
+								data-preview="#service_image_<?php echo esc_attr( $index ); ?>-preview"
+								placeholder="https://yoursite.com/image.jpg"
+								style="width: 100%; max-width: 500px;">
+
+							<input type="hidden"
+								id="service_image_<?php echo esc_attr( $index ); ?>"
+								name="<?php echo esc_attr( $this->option_name ); ?>[services][<?php echo esc_attr( $index ); ?>][image_id]"
+								value="<?php echo esc_attr( $image_id ); ?>"
+								class="entisc-media-id">
+
+							<div style="margin-top: 8px;">
+								<button type="button" class="button entisc-media-upload-btn"
+									data-target="#service_image_<?php echo esc_attr( $index ); ?>"
+									data-url-field="#service_image_<?php echo esc_attr( $index ); ?>_url">
+									<?php echo esc_html( $image_id ? 'Change Image' : 'Select from Media Library' ); ?>
+								</button>
+								<?php if ( $image_id ) : ?>
+								<button type="button" class="button button-link-delete entisc-media-remove-btn"
+									data-target="#service_image_<?php echo esc_attr( $index ); ?>"
+									data-url-field="#service_image_<?php echo esc_attr( $index ); ?>_url">
+									Delete Image
+								</button>
+								<?php endif; ?>
+							</div>
+
+							<div class="entisc-media-preview" id="service_image_<?php echo esc_attr( $index ); ?>-preview" style="margin-top: 10px;">
+								<?php if ( $image_url ) : ?>
+									<img src="<?php echo esc_url( $image_url ); ?>" alt="" style="max-width: 150px; height: auto; border: 1px solid #ddd; border-radius: 4px;">
+								<?php endif; ?>
+							</div>
+						</div>
+						<span class="description" style="display: block; margin-top: 5px; color: #646970;">
+							Required for Products to appear in rich results. Minimum 696x696 pixels recommended.
+						</span>
+					</div>
+
+					<div class="entisc-field-row">
+						<div class="entisc-field">
+							<label>Service URL (optional)</label>
+							<input type="url"
+								name="<?php echo esc_attr( $this->option_name ); ?>[services][<?php echo esc_attr( $index ); ?>][url]"
+								value="<?php echo esc_attr( $service['url'] ?? '' ); ?>"
+								placeholder="<?php echo esc_url( home_url( '/services/service-name' ) ); ?>">
+							<span class="description" style="display: block; margin-top: 5px; color: #646970;">
+								Set this to the page about this item. On that page Entity Schema outputs a standalone Product/Service node (with price &amp; image) &mdash; what Google needs for Product / Merchant Listing rich results. Listed here either way as part of your organization.
+							</span>
+						</div>
+
+						<div class="entisc-field">
+							<label>Category (optional)</label>
+							<input type="text"
+								name="<?php echo esc_attr( $this->option_name ); ?>[services][<?php echo esc_attr( $index ); ?>][category]"
+								value="<?php echo esc_attr( $service['category'] ?? '' ); ?>"
+								placeholder="e.g., IT Services, Sales">
+						</div>
+					</div>
+
+					<?php if ( $index > 0 ) : ?>
+					<button type="button" class="button button-small button-link-delete entisc-remove-service">
+						Remove Service/Product
+					</button>
+					<?php endif; ?>
+				</div>
+				<?php endforeach; ?>
+			</div>
+
+			<div class="entisc-button-row">
+				<button type="button" class="button button-secondary entisc-add-service">
+					<span class="dashicons dashicons-plus-alt"></span> Add Service/Product
+				</button>
+			</div>
+
+			<div class="entisc-button-row" style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #ddd;">
+				<button type="submit" class="button button-primary button-large">
+					<span class="dashicons dashicons-saved" style="margin-top: 3px; color: #fff;"></span> Save All Changes
+				</button>
+			</div>
+		</div>
+
+		<!-- Social Profiles -->
+		<div class="entisc-section">
+			<?php Entisc_Admin_UI::social_profile_fields( $data['social_profiles'], $this->option_name ); ?>
+
+			<div class="entisc-button-row" style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #ddd;">
+				<button type="submit" class="button button-primary button-large">
+					<span class="dashicons dashicons-saved" style="margin-top: 3px; color: #fff;"></span> Save All Changes
+				</button>
+			</div>
+		</div>
+
+		<!-- Google Business Profile -->
+		<div class="entisc-section">
+			<h2>Google Business Profile</h2>
+
+			<?php $this->render_gbp_field( $data['google_business_profile'] ?? '', $this->gbp_org_help_args( $data ) ); ?>
+
+			<div class="entisc-button-row" style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #ddd;">
+				<button type="submit" class="button button-primary button-large">
+					<span class="dashicons dashicons-saved" style="margin-top: 3px; color: #fff;"></span> Save All Changes
+				</button>
+			</div>
+		</div>
+
+		<!-- Business Details -->
+		<div class="entisc-section">
+			<h2>Additional Business Details</h2>
+
+			<?php Entisc_Admin_UI::payment_methods_fields( $data['payment_methods'], $this->option_name ); ?>
+
+			<?php Entisc_Admin_UI::price_range_field( $data['price_range'], $this->option_name ); ?>
+
+			<div class="entisc-field-row">
+				<div class="entisc-field">
+					<label for="universal_founded_date">Founded Date</label>
+					<input type="date"
+						id="universal_founded_date"
+						name="<?php echo esc_attr( $this->option_name ); ?>[founded_date]"
+						value="<?php echo esc_attr( $data['founded_date'] ); ?>">
+					<small>When your business was established</small>
+				</div>
+
+				<div class="entisc-field">
+					<label for="universal_tax_id">Tax ID / EIN</label>
+					<input type="text"
+						id="universal_tax_id"
+						name="<?php echo esc_attr( $this->option_name ); ?>[tax_id]"
+						value="<?php echo esc_attr( $data['tax_id'] ); ?>"
+						placeholder="12-3456789">
+					<small>Optional: US Tax ID or EIN</small>
+				</div>
+			</div>
+
+			<div class="entisc-field">
+				<label for="entisc-number-of-employees"><?php esc_html_e( 'Number of Employees', 'entity-schema' ); ?></label>
+				<select id="entisc-number-of-employees"
+					name="<?php echo esc_attr( $this->option_name ); ?>[number_of_employees]"
+					style="width: 200px;">
+					<option value="" <?php selected( $data['number_of_employees'] ?? '', '' ); ?>>
+						<?php esc_html_e( '-- Select Range --', 'entity-schema' ); ?>
+					</option>
+					<option value="1" <?php selected( $data['number_of_employees'] ?? '', '1' ); ?>>
+						<?php esc_html_e( '1 (Solo)', 'entity-schema' ); ?>
+					</option>
+					<option value="2-10" <?php selected( $data['number_of_employees'] ?? '', '2-10' ); ?>>
+						<?php esc_html_e( '2-10', 'entity-schema' ); ?>
+					</option>
+					<option value="11-50" <?php selected( $data['number_of_employees'] ?? '', '11-50' ); ?>>
+						<?php esc_html_e( '11-50', 'entity-schema' ); ?>
+					</option>
+					<option value="51-200" <?php selected( $data['number_of_employees'] ?? '', '51-200' ); ?>>
+						<?php esc_html_e( '51-200', 'entity-schema' ); ?>
+					</option>
+					<option value="201-500" <?php selected( $data['number_of_employees'] ?? '', '201-500' ); ?>>
+						<?php esc_html_e( '201-500', 'entity-schema' ); ?>
+					</option>
+					<option value="501-1000" <?php selected( $data['number_of_employees'] ?? '', '501-1000' ); ?>>
+						<?php esc_html_e( '501-1,000', 'entity-schema' ); ?>
+					</option>
+					<option value="1001-5000" <?php selected( $data['number_of_employees'] ?? '', '1001-5000' ); ?>>
+						<?php esc_html_e( '1,001-5,000', 'entity-schema' ); ?>
+					</option>
+					<option value="5001+" <?php selected( $data['number_of_employees'] ?? '', '5001+' ); ?>>
+						<?php esc_html_e( '5,001+', 'entity-schema' ); ?>
+					</option>
+				</select>
+				<p class="description">
+					<?php esc_html_e( 'Approximate number of employees. Helps establish organization size for search engines.', 'entity-schema' ); ?>
+				</p>
+			</div>
+
+			<div class="entisc-button-row" style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #ddd;">
+				<button type="submit" class="button button-primary button-large">
+					<span class="dashicons dashicons-saved" style="margin-top: 3px; color: #fff;"></span> Save All Changes
+				</button>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Generate schema markup.
+	 *
+	 * @param array $context {
+	 *     Optional. Per-page routing context.
+	 *
+	 *     @type string|null $location_filter      null = all locations; 'homepage' = locations with
+	 *                                             blank or home-page URL; a URL string = only the
+	 *                                             location(s) whose URL matches.
+	 *     @type bool        $include_organization Whether to include the Organization node. Default true.
+	 * }
+	 * @return array Schema markup.
+	 */
+	public function generate_schema( $context = array() ) {
+		$data = $this->settings;
+
+		$location_filter = array_key_exists( 'location_filter', $context ) ? $context['location_filter'] : null;
+		$include_org     = ! array_key_exists( 'include_organization', $context ) || ! empty( $context['include_organization'] );
+		$home_for_filter = home_url();
+
+		if ( empty( $data['business_name'] ) ) {
+			return array();
+		}
+
+		$schema = array(
+			'@context' => 'https://schema.org',
+			'@graph'   => array(),
+		);
+
+		// Determine business type.
+		$business_type = ! empty( $data['custom_business_type'] )
+			? $data['custom_business_type']
+			: $data['business_type'];
+
+		// A location entity is a place, not an organization. When the selected
+		// type is the parent Organization type or an online-business type
+		// (OnlineBusiness/OnlineStore are organizations, not places), render
+		// location entities as LocalBusiness.
+		$location_type = in_array( $business_type, array( 'Organization', 'OnlineBusiness', 'OnlineStore' ), true )
+			? 'LocalBusiness'
+			: $business_type;
+
+		// Additional co-equal types appended to each location node's @type
+		// (validated to LocalBusiness-side, non-premium types on save). They
+		// also append to the org node's @type in no-location mode — see
+		// $org_type below.
+		$additional_types = ! empty( $data['additional_business_types'] ) && is_array( $data['additional_business_types'] )
+			? array_values( $data['additional_business_types'] )
+			: array();
+
+		// Physical-location mode decides where the business typing lives: with
+		// location nodes it lives on the locations and the org node stays a
+		// bare Organization (S9 design); with none, the org node IS the
+		// business node and carries the resolved type. Same condition as the
+		// no-location services fallback below.
+		$has_physical_location = ( $data['has_physical_location'] ?? 'yes' ) === 'yes';
+		$org_is_business_node  = ! $has_physical_location || empty( $data['locations'] );
+
+		$org_type = 'Organization';
+		if ( $org_is_business_node ) {
+			// Additional types append even under a custom_business_type
+			// override — the user chose both deliberately (Option B), same as
+			// build_location_entity().
+			$org_type = ! empty( $additional_types )
+				? array_merge( array( $business_type ), $additional_types )
+				: $business_type;
+		}
+
+		// Organization entity.
+		$organization = array(
+			'@type' => $org_type,
+			'@id'   => trailingslashit( get_site_url() ) . '#organization',
+			'name'  => $data['business_name'],
+			'url'   => $data['url'],
+		);
+
+		if ( ! empty( $data['legal_name'] ) ) {
+			$organization['legalName'] = $data['legal_name'];
+		}
+
+		if ( ! empty( $data['description'] ) ) {
+			$organization['description'] = $data['description'];
+		}
+
+		if ( ! empty( $data['founded_date'] ) ) {
+			$organization['foundingDate'] = $data['founded_date'];
+		}
+
+		if ( ! empty( $data['tax_id'] ) ) {
+			$organization['taxID'] = $data['tax_id'];
+		}
+
+		if ( ! empty( $data['duns_number'] ) ) {
+			$organization['duns'] = $data['duns_number'];
+		}
+
+		// Number of employees.
+		if ( ! empty( $data['number_of_employees'] ) ) {
+			$employee_value = $data['number_of_employees'];
+
+			if ( '1' === $employee_value ) {
+				$organization['numberOfEmployees'] = array(
+					'@type' => 'QuantitativeValue',
+					'value' => 1,
+				);
+			} elseif ( '5001+' === $employee_value ) {
+				$organization['numberOfEmployees'] = array(
+					'@type'    => 'QuantitativeValue',
+					'minValue' => 5001,
+				);
+			} elseif ( strpos( $employee_value, '-' ) !== false ) {
+				$parts                             = explode( '-', $employee_value );
+				$organization['numberOfEmployees'] = array(
+					'@type'    => 'QuantitativeValue',
+					'minValue' => (int) $parts[0],
+					'maxValue' => (int) $parts[1],
+				);
+			}
+		}
+
+		if ( ! empty( $data['email'] ) ) {
+			$organization['email'] = sanitize_email( $data['email'] );
+		}
+
+		if ( ! empty( $data['phone'] ) ) {
+			$organization['telephone'] = $this->sanitize_phone( $data['phone'] );
+		}
+
+		// Logo - check URL field first, then ID field.
+		if ( ! empty( $data['logo_id_url'] ) ) {
+			// User pasted a URL directly.
+			$organization['logo'] = esc_url( $data['logo_id_url'] );
+		} elseif ( ! empty( $data['logo_id'] ) ) {
+			// User selected from media library.
+			$logo = $this->generate_image_schema( $data['logo_id'] );
+			if ( $logo ) {
+				$organization['logo'] = $logo;
+			}
+		}
+
+		// Primary image - check URL field first, then ID field.
+		if ( ! empty( $data['image_id_url'] ) ) {
+			// User pasted a URL directly.
+			$organization['image'] = esc_url( $data['image_id_url'] );
+		} elseif ( ! empty( $data['image_id'] ) ) {
+			// User selected from media library.
+			$image = $this->generate_image_schema( $data['image_id'] );
+			if ( $image ) {
+				$organization['image'] = $image;
+			}
+		}
+
+		// Social profiles and Google Business Profile.
+		$social_urls = array();
+		if ( ! empty( $data['social_profiles'] ) && is_array( $data['social_profiles'] ) ) {
+			foreach ( $data['social_profiles'] as $profile_url ) {
+				if ( ! empty( $profile_url ) ) {
+					$social_urls[] = esc_url( $profile_url );
+				}
+			}
+		}
+		// Add Google Business Profile URL.
+		if ( ! empty( $data['google_business_profile'] ) ) {
+			$social_urls[] = esc_url( $data['google_business_profile'] );
+		}
+		if ( ! empty( $social_urls ) ) {
+			$organization['sameAs'] = $social_urls;
+		}
+
+		// Add Organization address from first location to satisfy Google validation.
+		// Only if has_physical_location is yes.
+		if ( $has_physical_location && ! empty( $data['locations'] ) && isset( $data['locations'][0] ) ) {
+			$address = $this->generate_address_schema( $data['locations'][0] );
+			if ( $address ) {
+				$organization['address'] = $address;
+			}
+		}
+
+		if ( $include_org ) {
+			$schema['@graph'][] = $organization;
+		}
+
+		// LocalBusiness entities for each location.
+		// Only generate if business has physical locations.
+		if ( $has_physical_location && ! empty( $data['locations'] ) && is_array( $data['locations'] ) ) {
+			$built_locations = false;
+			if ( ! $built_locations && isset( $data['locations'][0] ) && is_array( $data['locations'][0] )
+				&& Entisc_Location_Router::location_passes_filter( $data['locations'][0]['url'] ?? '', $location_filter, $home_for_filter ) ) {
+				$location_entity = $this->build_location_entity( $data, 0, $data['locations'][0], $location_type, $additional_types );
+				if ( $location_entity ) {
+					$schema['@graph'][] = $location_entity;
+				}
+			}
+		}
+
+		// Fallback: Attach services to the Organization when there are no physical
+		// locations. This ensures Organization-only businesses still get
+		// hasOfferCatalog. (aggregateRating is no longer emitted on any node.)
+		if ( $include_org && $org_is_business_node ) {
+			// Services offered - attach to Organization entity.
+			if ( ! empty( $data['services'] ) && is_array( $data['services'] ) ) {
+				$offer_catalog = array(
+					'@type'           => 'OfferCatalog',
+					'name'            => 'Services & Products',
+					'itemListElement' => array(),
+				);
+
+				foreach ( $data['services'] as $service ) {
+					if ( ! is_array( $service ) || empty( $service['name'] ) ) {
+						continue;
+					}
+
+					// Determine type - default to 'Service' for backward compatibility.
+					$is_product    = ( ! empty( $service['type'] ) && 'product' === $service['type'] );
+					$offering_type = $is_product ? 'Product' : 'Service';
+
+					// Build the item offered (Product or Service).
+					$item_offered = array(
+						'@type' => $offering_type,
+						'name'  => $service['name'],
+					);
+
+					if ( ! empty( $service['description'] ) ) {
+						$item_offered['description'] = $service['description'];
+					}
+
+					if ( ! empty( $service['url'] ) ) {
+						$item_offered['url'] = esc_url( $service['url'] );
+					}
+
+					// Add image to Product/Service if provided.
+					if ( ! empty( $service['image_url'] ) ) {
+						$item_offered['image'] = esc_url( $service['image_url'] );
+					} elseif ( ! empty( $service['image_id'] ) ) {
+						$image = $this->generate_image_schema( $service['image_id'] );
+						if ( $image ) {
+							$item_offered['image'] = $image;
+						}
+					}
+
+					// For Products with price: nest offers INSIDE the Product entity.
+					if ( $is_product && ! empty( $service['price'] ) ) {
+						$price = preg_replace( '/[^0-9.]/', '', $service['price'] );
+						if ( ! empty( $price ) && is_numeric( $price ) ) {
+							$currency = 'USD';
+							if ( ! empty( $data['currencies_accepted'] ) && is_array( $data['currencies_accepted'] ) ) {
+								$currency = $data['currencies_accepted'][0];
+							}
+
+							$item_offered['offers'] = array(
+								'@type'         => 'Offer',
+								'price'         => $price,
+								'priceCurrency' => $currency,
+								'availability'  => 'https://schema.org/InStock',
+							);
+						}
+					}
+
+					// Build the catalog offer item.
+					$service_item = array(
+						'@type'       => 'Offer',
+						'itemOffered' => $item_offered,
+					);
+
+					if ( ! empty( $service['url'] ) ) {
+						$service_item['url'] = esc_url( $service['url'] );
+					}
+
+					$offer_catalog['itemListElement'][] = $service_item;
+				}
+
+				if ( ! empty( $offer_catalog['itemListElement'] ) ) {
+					$schema['@graph'][0]['hasOfferCatalog'] = $offer_catalog;
+				}
+			}
+
+			// Service-area businesses: with no location nodes, the global
+			// service areas have nowhere else to live — emit them on the
+			// Organization node.
+			$area_served = $this->build_area_served( $data['service_areas'] ?? array() );
+			if ( ! empty( $area_served ) ) {
+				$schema['@graph'][0]['areaServed'] = $area_served;
+			}
+
+			// aggregateRating is intentionally NOT emitted: self-serving review
+			// markup on LocalBusiness/Organization is ineligible for star
+			// snippets per Google's guidelines (and a manual-action risk). Any
+			// stored rating values are preserved (see validate_settings) but
+			// never rendered.
+		}
+
+		return $schema;
+	}
+
+	/**
+	 * Whether a location node of the given business type may carry the
+	 * LocalBusiness-only commerce properties (paymentAccepted, priceRange,
+	 * currenciesAccepted).
+	 *
+	 * The location node is typed with the selected business type. Those three
+	 * properties are defined on LocalBusiness; emitting them on an
+	 * Organization-side type (e.g. EducationalOrganization and its school
+	 * subtypes) fails Schema.org validation. This guards emit-time only — stored
+	 * values are left intact (same principle as the aggregateRating removal).
+	 *
+	 * The exclusion set lives in organization_side_types() (shared with the
+	 * additional_business_types constraint); see that method's doc for how it
+	 * mirrors the validate_settings() allowlist.
+	 *
+	 * @param string $business_type Schema.org type assigned to the location node.
+	 * @return bool False for Organization-side types, true otherwise.
+	 */
+	private function location_type_supports_commerce_props( $business_type ) {
+		// Note: additional_business_types are constrained to LocalBusiness-side
+		// types by UI filtering and validation, so checking only the primary
+		// type is sufficient here.
+		return ! in_array( $business_type, self::organization_side_types(), true );
+	}
+
+	/**
+	 * Schema.org Organization-side types the Universal template can assign to a
+	 * location node.
+	 *
+	 * Single source of truth shared by the commerce-prop emit gate
+	 * (location_type_supports_commerce_props) and the additional_business_types
+	 * constraint in validate_settings()/render_settings(), so the two can never
+	 * drift. Mirrors the "Organizations" section of the $valid_types allowlist
+	 * in validate_settings(), minus the bare 'Organization' pick and the
+	 * OnlineBusiness/OnlineStore picks, which are converted to 'LocalBusiness'
+	 * upstream (see the $location_type mapping in generate_schema) before they
+	 * reach any consumer of this list. If a new Organization-side type is
+	 * added to that allowlist section, add it here too.
+	 *
+	 * @return string[] Organization-side type values.
+	 */
+	private static function organization_side_types() {
+		return array(
+			'Corporation',
+			'EducationalOrganization',
+			'GovernmentOrganization',
+			'NGO',
+			'PerformingGroup',
+			'SportsOrganization',
+			'Preschool',
+			'ElementarySchool',
+			'MiddleSchool',
+			'HighSchool',
+			'School',
+			'CollegeOrUniversity',
+		);
+	}
+
+	/**
+	 * Primary types for which the additional-business-types feature is off:
+	 * the multi-select hides (render + JS) and validate_settings() empties the
+	 * stored set. The org-side list plus bare 'Organization' — Organization is
+	 * excluded from organization_side_types() because the commerce gate never
+	 * sees it (remapped to LocalBusiness upstream), but as a PRIMARY pick it
+	 * means "no physical customer-facing location", where co-equal
+	 * LocalBusiness types don't apply.
+	 *
+	 * OnlineBusiness/OnlineStore are excluded the same way (and for the same
+	 * reason kept out of organization_side_types(): the location-type remap
+	 * converts them to LocalBusiness before the commerce gate runs).
+	 *
+	 * @return string[] Primary type values that disable additional types.
+	 */
+	private static function additional_types_blocked_primaries() {
+		return array_merge(
+			self::organization_side_types(),
+			array( 'Organization', 'OnlineBusiness', 'OnlineStore' )
+		);
+	}
+
+	/**
+	 * Build a single LocalBusiness location entity for the schema graph.
+	 *
+	 * @param array  $data             Full schema data.
+	 * @param int    $index            Location index.
+	 * @param array  $location         Single location data.
+	 * @param string $business_type    Schema.org business type.
+	 * @param array  $additional_types Additional co-equal Schema.org types appended
+	 *                                 to @type (empty = scalar @type, unchanged output).
+	 * @return array|null Location entity array, or null if location is incomplete.
+	 */
+	private function build_location_entity( $data, $index, $location, $business_type, $additional_types = array() ) {
+		if ( empty( $location['street_address'] ) || empty( $location['city'] ) ) {
+			return null;
+		}
+
+		$location_entity = array(
+			// Multi-type @type is emitted as an array (Google's documented
+			// pattern for LocalBusiness; additionalType is not supported).
+			// Scalar when no additional types, so single-type installs render
+			// byte-identical output.
+			'@type' => ! empty( $additional_types )
+				? array_merge( array( $business_type ), $additional_types )
+				: $business_type,
+			'@id'   => trailingslashit( get_site_url() ) . '#location-' . ( $index + 1 ),
+			'name'  => ! empty( $location['name'] )
+				? $data['business_name'] . ' - ' . $location['name']
+				: $data['business_name'],
+		);
+
+		if ( ! empty( $data['description'] ) ) {
+			$location_entity['description'] = $data['description'];
+		}
+
+		// Address.
+		$address = $this->generate_address_schema( $location );
+		if ( $address ) {
+			$location_entity['address'] = $address;
+		}
+
+		// Geo coordinates.
+		if ( ! empty( $location['latitude'] ) && ! empty( $location['longitude'] ) ) {
+			$geo = $this->generate_geo_schema( $location['latitude'], $location['longitude'] );
+			if ( $geo ) {
+				$location_entity['geo'] = $geo;
+			}
+		}
+
+		// Contact info - inherit from business if not set at location level.
+		if ( ! empty( $location['phone'] ) ) {
+			$location_entity['telephone'] = $this->sanitize_phone( $location['phone'] );
+		} elseif ( ! empty( $data['phone'] ) ) {
+			$location_entity['telephone'] = $this->sanitize_phone( $data['phone'] );
+		}
+
+		if ( ! empty( $location['email'] ) ) {
+			$location_entity['email'] = sanitize_email( $location['email'] );
+		} elseif ( ! empty( $data['email'] ) ) {
+			$location_entity['email'] = sanitize_email( $data['email'] );
+		}
+
+		if ( ! empty( $location['url'] ) ) {
+			$location_entity['url'] = esc_url( $location['url'] );
+		} else {
+			$location_entity['url'] = $data['url'];
+		}
+
+		// This location's own Google Business Profile URL identifies the node,
+		// so it belongs in sameAs. Omitted when blank.
+		if ( ! empty( $location['gbp_url'] ) ) {
+			$location_entity['sameAs'] = array( esc_url( $location['gbp_url'] ) );
+		}
+
+		// Hours.
+		if ( ! empty( $location['hours'] ) ) {
+			$hours = $this->generate_hours_schema( $location['hours'] );
+			if ( ! empty( $hours ) ) {
+				$location_entity['openingHoursSpecification'] = $hours;
+			}
+		}
+
+		// Service areas: a location's own repeater overrides the global one
+		// (whole-set replacement); a blank location inherits the global set;
+		// both empty -> omit. Types are normalized so a legacy "County" never
+		// emits as an invalid areaServed target.
+		$area_served = $this->build_area_served( $location['service_areas'] ?? array() );
+		if ( empty( $area_served ) ) {
+			$area_served = $this->build_area_served( $data['service_areas'] ?? array() );
+		}
+		if ( ! empty( $area_served ) ) {
+			$location_entity['areaServed'] = $area_served;
+		}
+
+		// Services offered.
+		if ( ! empty( $data['services'] ) && is_array( $data['services'] ) ) {
+			$offer_catalog = array(
+				'@type'           => 'OfferCatalog',
+				'name'            => 'Services & Products',
+				'itemListElement' => array(),
+			);
+
+			foreach ( $data['services'] as $service ) {
+				if ( ! is_array( $service ) || empty( $service['name'] ) ) {
+					continue;
+				}
+
+				// Determine type - default to 'Service' for backward compatibility.
+				$is_product    = ( ! empty( $service['type'] ) && 'product' === $service['type'] );
+				$offering_type = $is_product ? 'Product' : 'Service';
+
+				// Build the item offered (Product or Service).
+				$item_offered = array(
+					'@type' => $offering_type,
+					'name'  => $service['name'],
+				);
+
+				if ( ! empty( $service['description'] ) ) {
+					$item_offered['description'] = $service['description'];
+				}
+
+				if ( ! empty( $service['url'] ) ) {
+					$item_offered['url'] = esc_url( $service['url'] );
+				}
+
+				// Add image to Product/Service if provided.
+				if ( ! empty( $service['image_url'] ) ) {
+					$item_offered['image'] = esc_url( $service['image_url'] );
+				} elseif ( ! empty( $service['image_id'] ) ) {
+					$image = $this->generate_image_schema( $service['image_id'] );
+					if ( $image ) {
+						$item_offered['image'] = $image;
+					}
+				}
+
+				// For Products with price: nest offers INSIDE the Product entity.
+				if ( $is_product && ! empty( $service['price'] ) ) {
+					$price = preg_replace( '/[^0-9.]/', '', $service['price'] );
+					if ( ! empty( $price ) && is_numeric( $price ) ) {
+						$currency = 'USD';
+						if ( ! empty( $data['currencies_accepted'] ) && is_array( $data['currencies_accepted'] ) ) {
+							$currency = $data['currencies_accepted'][0];
+						}
+
+						$item_offered['offers'] = array(
+							'@type'         => 'Offer',
+							'price'         => $price,
+							'priceCurrency' => $currency,
+							'availability'  => 'https://schema.org/InStock',
+						);
+					}
+				}
+
+				// Build the catalog offer item.
+				$service_item = array(
+					'@type'       => 'Offer',
+					'itemOffered' => $item_offered,
+				);
+
+				if ( ! empty( $service['url'] ) ) {
+					$service_item['url'] = esc_url( $service['url'] );
+				}
+
+				$offer_catalog['itemListElement'][] = $service_item;
+			}
+
+			if ( ! empty( $offer_catalog['itemListElement'] ) ) {
+				$location_entity['hasOfferCatalog'] = $offer_catalog;
+			}
+		}
+
+		// aggregateRating is intentionally NOT emitted on location nodes:
+		// self-serving review markup is ineligible for stars on
+		// LocalBusiness/Organization per Google's guidelines.
+
+		// Commerce properties (paymentAccepted, priceRange, currenciesAccepted)
+		// are LocalBusiness-only. Suppress them on Organization-side location
+		// types (e.g. EducationalOrganization) where they fail validation. Stored
+		// values are untouched; this is emit-time suppression only.
+		if ( $this->location_type_supports_commerce_props( $business_type ) ) {
+			// Payment methods.
+			if ( ! empty( $data['payment_methods'] ) ) {
+				$location_entity['paymentAccepted'] = implode( ', ', $data['payment_methods'] );
+			}
+
+			// Price range.
+			if ( ! empty( $data['price_range'] ) ) {
+				$location_entity['priceRange'] = $data['price_range'];
+			}
+
+			// Currencies accepted.
+			if ( ! empty( $data['currencies_accepted'] ) ) {
+				$location_entity['currenciesAccepted'] = implode( ', ', $data['currencies_accepted'] );
+			}
+		}
+
+		// Logo and image.
+		if ( ! empty( $data['logo_id_url'] ) ) {
+			$location_entity['logo'] = esc_url( $data['logo_id_url'] );
+		} elseif ( ! empty( $data['logo_id'] ) ) {
+			$logo = $this->generate_image_schema( $data['logo_id'] );
+			if ( $logo ) {
+				$location_entity['logo'] = $logo;
+			}
+		}
+
+		if ( ! empty( $data['image_id_url'] ) ) {
+			$location_entity['image'] = esc_url( $data['image_id_url'] );
+		} elseif ( ! empty( $data['image_id'] ) ) {
+			$image = $this->generate_image_schema( $data['image_id'] );
+			if ( $image ) {
+				$location_entity['image'] = $image;
+			}
+		}
+
+		return $location_entity;
+	}
+
+	/**
+	 * Sanitize a single location's input data.
+	 *
+	 * @param array $location        Raw location input.
+	 * @param array $prior_locations Previously stored locations (to retain a
+	 *                               rejected per-location GBP URL on save).
+	 * @return array Sanitized location data.
+	 */
+	private function sanitize_location( $location, $prior_locations = array() ) {
+		$clean                   = array();
+		$clean['name']           = sanitize_text_field( $location['name'] ?? '' );
+		$clean['street_address'] = sanitize_text_field( $location['street_address'] ?? '' );
+		$clean['city']           = sanitize_text_field( $location['city'] ?? '' );
+		$clean['state']          = sanitize_text_field( $location['state'] ?? '' );
+		$clean['zip']            = sanitize_text_field( $location['zip'] ?? '' );
+		$clean['country']        = sanitize_text_field( $location['country'] ?? 'US' );
+		$clean['phone']          = sanitize_text_field( $location['phone'] ?? '' );
+		$clean['email']          = sanitize_email( $location['email'] ?? '' );
+		$clean['url']            = esc_url_raw( $location['url'] ?? '' );
+		$clean['gbp_url']        = $this->validate_location_gbp( $location, $prior_locations );
+		$clean['latitude']       = sanitize_text_field( $location['latitude'] ?? '' );
+		$clean['longitude']      = sanitize_text_field( $location['longitude'] ?? '' );
+		// Hours sub-array.
+		$hours = $location['hours'] ?? array();
+		if ( ! empty( $hours ) && is_array( $hours ) ) {
+			$clean['hours'] = array();
+			foreach ( $hours as $day => $times ) {
+				if ( is_array( $times ) ) {
+					$clean['hours'][ sanitize_text_field( $day ) ] = array(
+						'open'   => sanitize_text_field( $times['open'] ?? '' ),
+						'close'  => sanitize_text_field( $times['close'] ?? '' ),
+						// Persist the "Closed" checkbox so a day marked closed
+						// survives a save (matches base sanitize_hours()); without
+						// it the flag reset itself on every reload.
+						'closed' => ! empty( $times['closed'] ),
+					);
+				}
+			}
+		} else {
+			$clean['hours'] = array();
+		}
+		// Per-location service-area override (typed repeater). Empty -> the
+		// location inherits the global service areas at output time.
+		$clean['service_areas'] = $this->sanitize_service_areas( $location['service_areas'] ?? array() );
+		return $clean;
+	}
+
+	/**
+	 * Validate settings before saving.
+	 *
+	 * @param array $input Raw input.
+	 * @return array Validated settings.
+	 */
+	public function validate_settings( $input ) {
+		$validated = array();
+
+		// Physical location toggle. Resolve the value once (defaulting to 'yes')
+		// so the key is never re-read unguarded -- an absent key previously passed
+		// the in_array() check via the coalesce, then the ternary's true branch
+		// accessed the missing key, emitting an undefined-key warning and storing null.
+		$has_physical_location              = $input['has_physical_location'] ?? 'yes';
+		$validated['has_physical_location'] = in_array( $has_physical_location, array( 'yes', 'no' ), true )
+			? $has_physical_location
+			: 'yes';
+
+		// Business type.
+		$validated['business_type']        = sanitize_text_field( $input['business_type'] ?? 'LocalBusiness' );
+		$validated['custom_business_type'] = sanitize_text_field( $input['custom_business_type'] ?? '' );
+
+		// Additional business types (multi-@type output only; never routing).
+		// Constrained to: known dropdown values, LocalBusiness-side types only,
+		// no duplicate of the primary type, and no type that routes to a
+		// specialized template (those carry their own multi-entity logic).
+		// An Organization-side primary empties the set entirely — the UI hides
+		// the control in that state, this is the belt-and-suspenders behind it.
+		$additional = isset( $input['additional_business_types'] ) && is_array( $input['additional_business_types'] )
+			? array_map( 'sanitize_text_field', $input['additional_business_types'] )
+			: array();
+		$additional = array_intersect( $additional, Entisc_Admin_UI::all_business_type_values() );
+		// Never additional: the primary itself, plus every blocked-primary value
+		// (org-side types + Organization + OnlineBusiness/OnlineStore) — single
+		// source of truth shared with the render exclusion.
+		$additional = array_diff( $additional, array( $validated['business_type'] ) );
+		$additional = array_diff( $additional, self::additional_types_blocked_primaries() );
+		$additional = array_diff( $additional, array_keys( Entisc_Admin_UI::get_business_template_map() ) );
+		if ( in_array( $validated['business_type'], self::additional_types_blocked_primaries(), true ) ) {
+			$additional = array();
+		}
+		// Cap AFTER filtering so stripped entries never consume slots. The UI
+		// disables further selections at the cap; this is the server-side
+		// belt-and-suspenders behind it.
+		$validated['additional_business_types'] = array_slice( array_values( $additional ), 0, self::MAX_ADDITIONAL_TYPES );
+
+		// Validate custom business type if provided.
+		if ( ! empty( $validated['custom_business_type'] ) ) {
+			// Known-valid schema.org types = the complete dropdown catalog.
+			// include_all bypasses the Freemius plan gate so every build
+			// validates the full set — the whitelist can never drift from
+			// get_business_types() (single source of truth; see the spec
+			// 2026-07-05-remote-business-type-output-design.md §5).
+			$valid_types = Entisc_Admin_UI::all_business_type_values( true );
+
+			$custom_type = $validated['custom_business_type'];
+
+			// Check if it's a known valid type (case-insensitive).
+			$is_valid = false;
+			foreach ( $valid_types as $valid_type ) {
+				if ( strcasecmp( $custom_type, $valid_type ) === 0 ) {
+					$is_valid = true;
+					// Normalize to proper case.
+					$validated['custom_business_type'] = $valid_type;
+					break;
+				}
+			}
+
+			// If not in our list, show a warning (not an error - allow it but warn).
+			if ( ! $is_valid ) {
+				set_transient( 'entisc_custom_type_warning', $custom_type, 60 );
+			}
+		}
+
+		// Basic info.
+		$validated['business_name'] = sanitize_text_field( $input['business_name'] ?? '' );
+		$validated['legal_name']    = sanitize_text_field( $input['legal_name'] ?? '' );
+		$validated['description']   = sanitize_textarea_field( $input['description'] ?? '' );
+		$validated['url']           = esc_url_raw( $input['url'] ?? home_url() );
+
+		// Contact.
+		$validated['phone'] = $this->sanitize_phone( $input['phone'] ?? '' );
+		$validated['email'] = sanitize_email( $input['email'] ?? '' );
+
+		// Media - both IDs and URLs.
+		$validated['logo_id']      = absint( $input['logo_id'] ?? 0 );
+		$validated['logo_id_url']  = esc_url_raw( $input['logo_id_url'] ?? '' );
+		$validated['image_id']     = absint( $input['image_id'] ?? 0 );
+		$validated['image_id_url'] = esc_url_raw( $input['image_id_url'] ?? '' );
+
+		// Locations - sanitize each field per entry.
+		$validated['locations'] = array();
+		$first_location_input   = $input['locations'][0] ?? null;
+		$validated_multi        = false;
+		// Prior locations let a rejected per-location GBP URL fall back to its
+		// previously-stored value (matched by page URL / name on re-index).
+		$prior_locations = $this->get_settings()['locations'] ?? array();
+		if ( ! $validated_multi && is_array( $first_location_input ) ) {
+			$validated['locations'][0] = $this->sanitize_location( $first_location_input, $prior_locations );
+		}
+
+		// Service areas - validate each entry.
+		$validated['service_areas'] = $this->sanitize_service_areas( $input['service_areas'] ?? array() );
+
+		// Services - validate each service/product item.
+		if ( ! empty( $input['services'] ) && is_array( $input['services'] ) ) {
+			$validated['services'] = array();
+
+			foreach ( $input['services'] as $service ) {
+				if ( empty( $service['name'] ) ) {
+					continue; // Skip items without names.
+				}
+
+				$validated_service = array(
+					'name'        => sanitize_text_field( $service['name'] ),
+					'type'        => ( ! empty( $service['type'] ) && 'product' === $service['type'] ) ? 'product' : 'service',
+					'description' => sanitize_textarea_field( $service['description'] ?? '' ),
+					'price'       => ! empty( $service['price'] ) ? sanitize_text_field( $service['price'] ) : '',
+					'image_id'    => absint( $service['image_id'] ?? 0 ),
+					'image_url'   => esc_url_raw( $service['image_url'] ?? '' ),
+					'url'         => esc_url_raw( $service['url'] ?? '' ),
+					'category'    => sanitize_text_field( $service['category'] ?? '' ),
+				);
+
+				$validated['services'][] = $validated_service;
+			}
+		} else {
+			$validated['services'] = array();
+		}
+
+		// Social profiles.
+		$validated['social_profiles'] = array();
+		if ( ! empty( $input['social_profiles'] ) && is_array( $input['social_profiles'] ) ) {
+			foreach ( $input['social_profiles'] as $key => $url ) {
+				$validated['social_profiles'][ $key ] = esc_url_raw( $url );
+			}
+		}
+
+		// Aggregate rating is no longer editable or emitted (self-serving review
+		// markup is ineligible for stars on LocalBusiness/Organization per
+		// Google's guidelines). Non-destructive removal: carry forward any
+		// previously-stored values rather than wiping them on save, so the data
+		// survives if the feature is ever restored.
+		$existing_settings             = $this->get_settings();
+		$validated['aggregate_rating'] = ( isset( $existing_settings['aggregate_rating'] ) && is_array( $existing_settings['aggregate_rating'] ) )
+			? $existing_settings['aggregate_rating']
+			: array(
+				'rating_value' => '',
+				'review_count' => '',
+				'best_rating'  => '5',
+				'worst_rating' => '1',
+			);
+
+		// Business details. payment_methods is a checkbox array; sanitize each
+		// element (and guard the type) rather than storing raw POST values.
+		$validated['payment_methods']     = ! empty( $input['payment_methods'] ) && is_array( $input['payment_methods'] )
+			? array_map( 'sanitize_text_field', $input['payment_methods'] )
+			: array();
+		$validated['currencies_accepted'] = array( 'USD' );
+		$validated['price_range']         = sanitize_text_field( $input['price_range'] ?? '' );
+		$validated['founded_date']        = sanitize_text_field( $input['founded_date'] ?? '' );
+		$validated['tax_id']              = sanitize_text_field( $input['tax_id'] ?? '' );
+		$validated['duns_number']         = sanitize_text_field( $input['duns_number'] ?? '' );
+
+		// Google Business Profile URL (validate + light clean; feeds sameAs).
+		// On reject, retain the prior stored value rather than wiping it, and
+		// surface the error so a fumbled re-save never loses a valid link.
+		$validated['google_business_profile'] = $this->apply_gbp_validation(
+			$input['google_business_profile'] ?? '',
+			$this->get_settings()['google_business_profile'] ?? '',
+			function () {
+				return __( 'Google Business Profile', 'entity-schema' );
+			},
+			'org'
+		);
+
+		// Number of employees.
+		$valid_employee_ranges            = array( '', '1', '2-10', '11-50', '51-200', '201-500', '501-1000', '1001-5000', '5001+' );
+		$validated['number_of_employees'] = '';
+		if ( ! empty( $input['number_of_employees'] ) && in_array( $input['number_of_employees'], $valid_employee_ranges, true ) ) {
+			$validated['number_of_employees'] = $input['number_of_employees'];
+		}
+
+		return $validated;
+	}
+}

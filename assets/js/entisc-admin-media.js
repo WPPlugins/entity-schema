@@ -1,0 +1,325 @@
+// Entity Schema v2.0 - Admin JavaScript
+jQuery(document).ready(function ($) {
+    var entiscMediaFrame;
+
+    /**
+     * =========================================================================
+     * MEDIA LIBRARY FUNCTIONS
+     * =========================================================================
+     */
+
+    // Media upload for URL-based fields (legacy v1 compatibility)
+    function openMediaFrame(targetSelector, previewSelector) {
+        if (entiscMediaFrame) {
+            entiscMediaFrame.off('select');
+        }
+
+        entiscMediaFrame = wp.media({
+            title: 'Select Image',
+            button: { text: 'Use this image' },
+            multiple: false
+        });
+
+        entiscMediaFrame.on('select', function () {
+            var attachment = entiscMediaFrame.state().get('selection').first().toJSON();
+            if (!attachment || !attachment.url) {
+                return;
+            }
+
+            var $input = $(targetSelector);
+            var $preview = $(previewSelector);
+
+            $input.val(attachment.url).trigger('change');
+
+            if ($preview.length) {
+                // Use jQuery attr() for safe URL insertion
+                var $img = $('<img>').attr({
+                    src: attachment.url,
+                    alt: ''
+                }).css({
+                    maxWidth: '150px',
+                    height: 'auto'
+                });
+                $preview.empty().append($img);
+            }
+        });
+
+        entiscMediaFrame.open();
+    }
+
+    // Media upload for ID-based fields (new v2 base class)
+    function openMediaFrameForID($button) {
+        var $input = $($button.data('target'));
+        var $urlField = $($button.data('url-field'));
+        var $preview = $($button.data('target') + '-preview');
+
+        if (entiscMediaFrame) {
+            entiscMediaFrame.off('select');
+        }
+
+        entiscMediaFrame = wp.media({
+            title: 'Select Image',
+            button: { text: 'Use this image' },
+            multiple: false
+        });
+
+        entiscMediaFrame.on('select', function () {
+            var attachment = entiscMediaFrame.state().get('selection').first().toJSON();
+
+            // Set the media ID
+            $input.val(attachment.id);
+
+            // Update URL field if it exists
+            if ($urlField.length) {
+                $urlField.val(attachment.url);
+            }
+
+            // Update preview - use jQuery attr() for safe URL insertion
+            if ($preview.length) {
+                var $img = $('<img>').attr({
+                    src: attachment.url,
+                    alt: ''
+                }).css({
+                    maxWidth: '150px',
+                    height: 'auto',
+                    border: '1px solid #ddd',
+                    borderRadius: '4px'
+                });
+                $preview.empty().append($img);
+            }
+
+            // Update button text and show remove button
+            $button.text('Change Image');
+            $button.next('.entisc-media-remove-btn').show();
+        });
+
+        entiscMediaFrame.open();
+    }
+
+    // Handle legacy media upload buttons (URL-based)
+    $(document).on('click', '.entisc-media-upload', function (e) {
+        e.preventDefault();
+        var target = $(this).data('target');
+        var preview = $(this).data('preview');
+        if (target) {
+            openMediaFrame(target, preview);
+        }
+    });
+
+    // Handle new media upload buttons (ID-based)
+    $(document).on('click', '.entisc-media-upload-btn', function (e) {
+        e.preventDefault();
+        openMediaFrameForID($(this));
+    });
+
+    // Handle media remove button
+    $(document).on('click', '.entisc-media-remove-btn', function (e) {
+        e.preventDefault();
+        var $button = $(this);
+        var $uploadBtn = $button.prev('.entisc-media-upload-btn');
+        var $input = $($uploadBtn.data('target'));
+        var $urlField = $($uploadBtn.data('url-field'));
+        var $preview = $($uploadBtn.data('target') + '-preview');
+
+        // Clear the input fields
+        $input.val('');
+        if ($urlField.length) {
+            $urlField.val('');
+        }
+
+        // Clear preview
+        $preview.empty();
+
+        // Update button text and hide remove button
+        $uploadBtn.text('Select from Media Library');
+        $button.hide();
+    });
+
+    // Update preview when URL field changes (for both legacy and new fields)
+    $(document).on('change input', '.entisc-media-url', function () {
+        var $input = $(this);
+        var previewSelector = $input.data('preview');
+        if (!previewSelector) return;
+
+        var $preview = $(previewSelector);
+        var url = $input.val();
+
+        if (url) {
+            // Validate URL format. Accept any http(s) URL (covers externally
+            // hosted logos and SVGs, which WordPress blocks from the media
+            // library by default) plus relative paths ending in a known image
+            // extension, including vector (svg) and avif.
+            if (url.match(/\.(jpeg|jpg|gif|png|webp|svg|avif)$/i) || url.indexOf('http') === 0) {
+                // Use jQuery attr() for safe URL insertion
+                var $img = $('<img>').attr({
+                    src: url,
+                    alt: ''
+                }).css({
+                    maxWidth: '150px',
+                    height: 'auto',
+                    border: '1px solid #ddd',
+                    borderRadius: '4px'
+                });
+                $preview.empty().append($img);
+
+                // Update the "Change/Select" button text if image is set
+                var idField = $input.data('id-field');
+                if (idField) {
+                    var $btn = $('button.entisc-media-upload-btn[data-url-field="#' + $input.attr('id') + '"]');
+                    if ($btn.length) {
+                        $btn.text('Change Image');
+                        $btn.next('.entisc-media-remove-btn').show();
+                    }
+                }
+            }
+        } else {
+            $preview.empty();
+
+            // Update button text if URL is cleared
+            var idField = $input.data('id-field');
+            if (idField) {
+                var $btn = $('button.entisc-media-upload-btn[data-url-field="#' + $input.attr('id') + '"]');
+                if ($btn.length) {
+                    $btn.text('Select from Media Library');
+                    $btn.next('.entisc-media-remove-btn').hide();
+                }
+            }
+        }
+    });
+
+    // Trigger change on page load to show existing images
+    $('.entisc-media-url').trigger('change');
+
+    /**
+     * =========================================================================
+     * HOURS OF OPERATION
+     * =========================================================================
+     */
+
+    // Copy Monday hours to all days
+    $(document).on('click', '.entisc-copy-hours', function (e) {
+        e.preventDefault();
+
+        var target = $(this).data('target');
+        var $mondayRow = $('.entisc-hours-row[data-day="monday"][data-group="' + target + '"]');
+
+        if (!$mondayRow.length) return;
+
+        var mondayOpen = $mondayRow.find('.entisc-hours-open').val();
+        var mondayClose = $mondayRow.find('.entisc-hours-close').val();
+        var mondayClosed = $mondayRow.find('.entisc-hours-closed').prop('checked');
+
+        $('.entisc-hours-row[data-group="' + target + '"]').each(function() {
+            if ($(this).data('day') !== 'monday') {
+                $(this).find('.entisc-hours-open').val(mondayOpen);
+                $(this).find('.entisc-hours-close').val(mondayClose);
+                $(this).find('.entisc-hours-closed').prop('checked', mondayClosed);
+
+                // Trigger the closed checkbox change to disable/enable times
+                $(this).find('.entisc-hours-closed').trigger('change');
+            }
+        });
+
+        alert('Monday hours copied to all days!');
+    });
+
+    // Disable time fields when "Closed" is checked
+    $(document).on('change', '.entisc-hours-closed', function() {
+        var $row = $(this).closest('.entisc-hours-row');
+        var $openTime = $row.find('.entisc-hours-open');
+        var $closeTime = $row.find('.entisc-hours-close');
+
+        if ($(this).prop('checked')) {
+            $openTime.prop('disabled', true).val('');
+            $closeTime.prop('disabled', true).val('');
+        } else {
+            $openTime.prop('disabled', false);
+            $closeTime.prop('disabled', false);
+        }
+    });
+
+    // Initialize closed checkboxes on page load
+    $('.entisc-hours-closed:checked').each(function() {
+        var $row = $(this).closest('.entisc-hours-row');
+        $row.find('.entisc-hours-open, .entisc-hours-close').prop('disabled', true);
+    });
+
+    /**
+     * =========================================================================
+     * SERVICE AREA TYPE SWITCHING
+     * =========================================================================
+     */
+
+    $(document).on('change', '.entisc-service-area-type', function() {
+        var $section = $(this).closest('.entisc-service-area-section');
+        var type = $(this).val();
+
+        $section.find('.entisc-service-area-radius').hide();
+        $section.find('.entisc-service-area-named').hide();
+
+        if (type === 'radius') {
+            $section.find('.entisc-service-area-radius').show();
+        } else if (type === 'named') {
+            $section.find('.entisc-service-area-named').show();
+        }
+    });
+
+    /**
+     * =========================================================================
+     * TEMPLATE SELECTION
+     * =========================================================================
+     */
+
+    // Template card click handling
+    $('.entisc-template-card').click(function() {
+        $('.entisc-template-card').removeClass('active');
+        $(this).addClass('active');
+        $(this).find('input[type="radio"]').prop('checked', true);
+    });
+
+    /**
+     * =========================================================================
+     * SCROLL RESTORATION
+     * =========================================================================
+     */
+
+    // Save scroll position before form submission. Every template renders its
+    // in-section "Save All Changes" controls as <button type="submit">, while
+    // WordPress's submit_button() at the foot of the form is an
+    // <input type="submit">; bind both so saving from ANY button restores the
+    // user's place (previously only the lone <input> qualified, so saving from a
+    // section button — e.g. the one under the Google Business Profile field —
+    // dropped them back at the top).
+    $(document).on('click', 'input[type="submit"], button[type="submit"]', function() {
+        localStorage.setItem('entisc_scroll_position', $(window).scrollTop());
+    });
+
+    // A field-level validation error (e.g. a rejected Google Business Profile
+    // URL) takes precedence over scroll restoration: jump to the FIRST errored
+    // field and focus its input so the user lands on what needs fixing instead
+    // of wherever they happened to be when they hit Save. The top-of-page
+    // summary still lists every error.
+    // Flag every errored field so the input gets a red highlight (CSS).
+    $('.entisc-field-error').closest('.entisc-field').addClass('entisc-has-error');
+
+    var $firstError = $('.entisc-field-error').first();
+    if ($firstError.length) {
+        // Discard any saved position so the two don't fight.
+        localStorage.removeItem('entisc_scroll_position');
+        var $erroredField = $firstError.closest('.entisc-field');
+        var $scrollTarget = $erroredField.length ? $erroredField : $firstError;
+        if ($scrollTarget[0] && $scrollTarget[0].scrollIntoView) {
+            $scrollTarget[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else {
+            $(window).scrollTop($scrollTarget.offset().top - 60);
+        }
+        $erroredField.find('input, textarea, select').first().focus();
+    } else {
+        // No errors: restore the pre-submit scroll position as before.
+        var savedScrollPos = localStorage.getItem('entisc_scroll_position');
+        if (savedScrollPos) {
+            $(window).scrollTop(savedScrollPos);
+            localStorage.removeItem('entisc_scroll_position');
+        }
+    }
+});

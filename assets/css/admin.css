@@ -1,0 +1,380 @@
+/**
+ * Entity Schema - Admin Styles
+ * Consistent styling across all templates
+ */
+
+/* ============================================
+   LAYOUT & CONTAINERS
+   ============================================ */
+
+.entisc-wrap {
+    max-width: 1400px;
+    margin: 20px 0;
+}
+
+.entisc-section {
+    background: #fff;
+    padding: 20px;
+    margin-bottom: 40px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+/* ============================================
+   TYPOGRAPHY
+   ============================================ */
+
+.entisc-section h2 {
+    margin: 0 0 30px 0;
+    padding-bottom: 15px;
+    border-bottom: 2px solid #0073aa;
+    font-size: 20px;
+    font-weight: 600;
+    color: #23282d;
+}
+
+.entisc-section h3 {
+    margin: 30px 0 20px 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: #23282d;
+}
+
+.entisc-section p.section-description,
+.entisc-section > p {
+    margin: -20px 0 20px 0;
+    color: #666;
+    font-size: 14px;
+}
+
+/* ============================================
+   FORM FIELDS
+   ============================================ */
+
+.entisc-field {
+    margin-bottom: 20px;
+}
+
+.entisc-field label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #23282d;
+}
+
+.entisc-field input[type="text"],
+.entisc-field input[type="url"],
+.entisc-field input[type="email"],
+.entisc-field input[type="tel"],
+.entisc-field input[type="number"],
+.entisc-field input[type="date"],
+.entisc-field input[type="time"],
+.entisc-field textarea,
+.entisc-field select {
+    width: 100%;
+    max-width: 600px;
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 14px;
+    transition: border-color 0.2s;
+}
+
+/* Inline field-level validation error (e.g. a rejected GBP URL). */
+.entisc-field-error {
+    margin: 6px 0 0;
+    color: #b32d2e;
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.entisc-field-error .dashicons-warning {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    vertical-align: text-bottom;
+}
+
+/* Highlight the input of a field flagged by the admin JS (entisc-has-error). */
+.entisc-field.entisc-has-error input[type="url"],
+.entisc-field.entisc-has-error input[type="text"] {
+    border-color: #b32d2e;
+    box-shadow: 0 0 0 1px #b32d2e;
+}
+
+.entisc-field input[type="text"]:focus,
+.entisc-field input[type="url"]:focus,
+.entisc-field input[type="email"]:focus,
+.entisc-field input[type="tel"]:focus,
+.entisc-field input[type="number"]:focus,
+.entisc-field textarea:focus,
+.entisc-field select:focus {
+    border-color: #0073aa;
+    outline: none;
+    box-shadow: 0 0 0 1px #0073aa;
+}
+
+.entisc-field small {
+    display: block;
+    margin-top: 6px;
+    color: #666;
+    font-size: 13px;
+    font-style: italic;
+}
+
+.entisc-field-row {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.entisc-field-row > .entisc-field {
+    flex: 1;
+    min-width: 250px;
+}
+
+/* ============================================
+   INLINE FIELDS (for coordinates, etc.)
+   ============================================ */
+
+.entisc-inline-fields {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.entisc-inline-fields .entisc-field {
+    flex: 1;
+    min-width: 200px;
+}
+
+/* ============================================
+   CHECKBOXES & RADIOS
+   ============================================ */
+
+.entisc-field input[type="checkbox"],
+.entisc-field input[type="radio"] {
+    margin-right: 8px;
+}
+
+.entisc-field label.checkbox-label,
+.entisc-field label.radio-label {
+    display: inline;
+    font-weight: normal;
+}
+
+/* ============================================
+   BUTTON ROWS
+   ============================================ */
+
+.entisc-button-row {
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid #ddd;
+}
+
+.entisc-button-row .button-primary {
+    background: #0073aa;
+    border-color: #0073aa;
+    color: #fff;
+    padding: 8px 20px;
+    font-size: 14px;
+    height: auto;
+    transition: background-color 0.2s;
+}
+
+.entisc-button-row .button-primary:hover {
+    background: #005a87;
+    border-color: #005a87;
+}
+
+.entisc-button-row .dashicons {
+    margin-right: 5px;
+    font-size: 16px;
+    /* Force white explicitly rather than relying on color inheritance from the
+       button: every template renders the save button identically, so a single
+       rule keeps the dashicons-saved checkmark visible on all four (Universal,
+       Healthcare, Casino, Nonprofit) regardless of admin color scheme. */
+    color: #fff;
+}
+
+/* ============================================
+   MEDIA UPLOAD FIELDS
+   ============================================ */
+
+.entisc-media-field {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+}
+
+.entisc-media-field input[type="url"] {
+    flex: 1;
+}
+
+.entisc-media-field .button {
+    white-space: nowrap;
+}
+
+.entisc-media-preview {
+    margin-top: 10px;
+}
+
+.entisc-media-preview img {
+    max-width: 200px;
+    height: auto;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+}
+
+/* ============================================
+   REPEATER FIELDS (Locations, Programs, etc.)
+   ============================================ */
+
+.entisc-repeater-container {
+    margin-top: 20px;
+}
+
+.entisc-repeater-item {
+    background: #f9f9f9;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 20px;
+    margin-bottom: 15px;
+}
+
+.entisc-repeater-item h4 {
+    margin: 0 0 15px 0;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.entisc-repeater-item .button-secondary {
+    margin-top: 10px;
+}
+
+/* ============================================
+   BUSINESS TYPE SELECTOR
+   ============================================ */
+
+.entisc-business-type-dropdown {
+    flex: 1;
+    max-width: 400px;
+}
+
+/* ============================================
+   INFO BOXES
+   ============================================ */
+
+.entisc-info-box {
+    background: #e7f5fe;
+    border-left: 4px solid #0073aa;
+    padding: 15px;
+    margin-bottom: 20px;
+    border-radius: 4px;
+}
+
+.entisc-info-box strong {
+    color: #0073aa;
+}
+
+/* ============================================
+   NOTICES & ALERTS
+   ============================================ */
+
+.entisc-notice {
+    padding: 12px;
+    margin: 20px 0;
+    border-left: 4px solid;
+    border-radius: 4px;
+}
+
+.entisc-notice-info {
+    background: #e7f5fe;
+    border-color: #0073aa;
+}
+
+.entisc-notice-success {
+    background: #ecf7ed;
+    border-color: #46b450;
+}
+
+.entisc-notice-warning {
+    background: #fff8e5;
+    border-color: #ffb900;
+}
+
+.entisc-notice-error {
+    background: #fbeaea;
+    border-color: #dc3232;
+}
+
+/* ============================================
+   HEADER
+   ============================================ */
+
+.entisc-header {
+    margin-bottom: 30px;
+    padding-bottom: 20px;
+    border-bottom: 2px solid #0073aa;
+}
+
+.entisc-header h1 {
+    margin: 0 0 10px 0;
+    font-size: 28px;
+}
+
+.entisc-header p {
+    margin: 0;
+    color: #666;
+    font-size: 15px;
+}
+
+/* ============================================
+   RESPONSIVE ADJUSTMENTS
+   ============================================ */
+
+@media screen and (max-width: 782px) {
+    .entisc-section {
+        padding: 15px;
+    }
+
+    .entisc-field-row,
+    .entisc-inline-fields {
+        flex-direction: column;
+    }
+
+    .entisc-field input[type="text"],
+    .entisc-field input[type="url"],
+    .entisc-field input[type="email"],
+    .entisc-field input[type="tel"],
+    .entisc-field textarea,
+    .entisc-field select {
+        max-width: 100%;
+    }
+}
+
+/* ============================================
+   UTILITY CLASSES
+   ============================================ */
+
+.entisc-hidden {
+    display: none !important;
+}
+
+.entisc-text-muted {
+    color: #666;
+}
+
+.entisc-text-small {
+    font-size: 13px;
+}
+
+.entisc-mt-20 {
+    margin-top: 20px;
+}
+
+.entisc-mb-20 {
+    margin-bottom: 20px;
+}
