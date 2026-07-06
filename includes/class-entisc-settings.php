@@ -19,6 +19,27 @@ if ( ! defined( 'WPINC' ) ) {
 class Entisc_Settings {
 
 	/**
+	 * Valid FAQ display styles. Single source of truth shared by the settings
+	 * sanitizer, the FAQ metabox save, and the shortcode's display resolver so
+	 * the accepted set can never drift between layers.
+	 *
+	 * @return string[]
+	 */
+	public static function valid_faq_styles() {
+		return array( 'list', 'accordion', 'minimal' );
+	}
+
+	/**
+	 * Valid FAQ question heading levels (same sharing rationale as
+	 * valid_faq_styles).
+	 *
+	 * @return string[]
+	 */
+	public static function valid_faq_heading_levels() {
+		return array( 'h2', 'h3', 'h4' );
+	}
+
+	/**
 	 * Sanitize the `entisc_settings` form input.
 	 *
 	 * Checkboxes are the important case: an unchecked checkbox is absent from the
@@ -46,6 +67,14 @@ class Entisc_Settings {
 		$clean['conflict_management'] = ! empty( $input['conflict_management'] );
 		$clean['delete_on_uninstall'] = ! empty( $input['delete_on_uninstall'] );
 
+		// FAQ display defaults (whitelisted; invalid or absent stores '' which
+		// the shortcode's resolver treats as "fall through to built-in").
+		$faq_style          = $input['faq_style'] ?? '';
+		$clean['faq_style'] = in_array( $faq_style, self::valid_faq_styles(), true ) ? $faq_style : '';
+
+		$faq_level                  = $input['faq_heading_level'] ?? '';
+		$clean['faq_heading_level'] = in_array( $faq_level, self::valid_faq_heading_levels(), true ) ? $faq_level : '';
+
 		return $clean;
 	}
 
@@ -62,6 +91,10 @@ class Entisc_Settings {
 			// a reset) never alters another plugin's schema until the user enables it.
 			'conflict_management' => false,
 			'delete_on_uninstall' => false,
+			// FAQ display defaults: '' means "use the built-in default"
+			// (list / h3) via the shortcode resolver's layer 4.
+			'faq_style'           => '',
+			'faq_heading_level'   => '',
 		);
 	}
 

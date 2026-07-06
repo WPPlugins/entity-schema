@@ -28,6 +28,22 @@
     border-radius: 4px;
     overflow: hidden;
 }
+/* Heading wrapper around the accordion toggle button (ARIA APG pattern).
+   Full reset: theme heading chains style h2/h3/h4 aggressively, and none of
+   that may leak into the button it wraps. */
+.entisc-faq-style-accordion .entisc-faq-heading {
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    font-size: 16px;
+    font-weight: 600;
+    font-family: inherit;
+    line-height: normal;
+    letter-spacing: normal;
+    text-transform: none;
+    color: inherit;
+}
 .entisc-faq-style-accordion .entisc-faq-question {
     width: 100%;
     padding: 15px 20px;
@@ -111,6 +127,13 @@
     font-weight: 700;
     cursor: default;
     margin: 0;
+    /* Heading resets: the question is now an <hN>; reproduce the button
+       rendering exactly and block theme heading-chain styles. */
+    font-family: inherit;
+    line-height: normal;
+    letter-spacing: normal;
+    text-transform: none;
+    color: inherit;
 }
 .entisc-faq-style-list .entisc-faq-icon {
     display: none;
@@ -119,7 +142,7 @@
     max-height: none;
     overflow: visible;
     transition: none;
-    display: block !important;
+    display: block !important; /* TODO: Remove in v2.5.0 — safety net for button→heading transition (list markup no longer emits `hidden`) */
 }
 .entisc-faq-style-list .entisc-faq-answer-content {
     padding: 0;
@@ -144,6 +167,13 @@
     font-weight: 600;
     cursor: default;
     margin: 0;
+    /* Heading resets: the question is now an <hN>; reproduce the button
+       rendering exactly and block theme heading-chain styles. */
+    font-family: inherit;
+    line-height: normal;
+    letter-spacing: normal;
+    text-transform: none;
+    color: inherit;
 }
 .entisc-faq-style-minimal .entisc-faq-icon {
     display: none;
@@ -152,7 +182,7 @@
     max-height: none;
     overflow: visible;
     transition: none;
-    display: block !important;
+    display: block !important; /* TODO: Remove in v2.5.0 — safety net for button→heading transition (minimal markup no longer emits `hidden`) */
 }
 .entisc-faq-style-minimal .entisc-faq-answer-content {
     padding: 10px 0 0 0;

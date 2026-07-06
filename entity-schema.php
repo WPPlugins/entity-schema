@@ -3,7 +3,7 @@
  * Plugin Name: Entity Schema
  * Plugin URI: https://entityschema.com
  * Description: Professional schema markup for WordPress. LocalBusiness, FAQ, Products, and Services.
- * Version: 2.4.0
+ * Version: 2.4.1
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Author: Entity Schema
@@ -92,7 +92,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 			global $wpdb;
 
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->query( "DELETE FROM {$wpdb->postmeta} WHERE meta_key = 'entisc_faqs'" );
+			$wpdb->query( "DELETE FROM {$wpdb->postmeta} WHERE meta_key IN ( 'entisc_faqs', 'entisc_faq_style', 'entisc_faq_heading_level' )" );
 
 			// For multisite installations, clean up all sites.
 			if ( is_multisite() ) {
@@ -107,7 +107,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 					delete_option( 'entisc_welcome_dismissed' );
 
                     // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-					$wpdb->query( "DELETE FROM {$wpdb->postmeta} WHERE meta_key = 'entisc_faqs'" );
+					$wpdb->query( "DELETE FROM {$wpdb->postmeta} WHERE meta_key IN ( 'entisc_faqs', 'entisc_faq_style', 'entisc_faq_heading_level' )" );
 
 					restore_current_blog();
 				}
@@ -119,7 +119,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 	}
 
 	// Plugin version.
-	define( 'ENTISC_VERSION', '2.4.0' );
+	define( 'ENTISC_VERSION', '2.4.1' );
 
 	define( 'ENTISC_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 	define( 'ENTISC_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -2853,6 +2853,49 @@ if ( function_exists( 'entisc_fs' ) ) {
 					</div>
 					<?php endif; ?>
 
+					<!-- FAQ Display Defaults. Lives INSIDE the entisc_settings form:
+						Entisc_Settings::sanitize_general() rebuilds the whole option
+						on save, so a separate form would clobber these keys. -->
+					<div style="margin-top: 40px; padding-top: 30px; border-top: 2px solid #ddd;">
+						<h3 style="margin-top: 0; margin-bottom: 15px; font-size: 16px;"><?php esc_html_e( 'FAQ Display Defaults', 'entity-schema' ); ?></h3>
+						<p class="description" style="margin-bottom: 15px;"><?php esc_html_e( 'Site-wide defaults for the [entisc_faq] shortcode. Each page can override these in its FAQ metabox, and shortcode attributes override both.', 'entity-schema' ); ?></p>
+
+						<?php
+						// '' (never saved) means the built-in default — render the
+						// effective value so the checked state matches real output.
+						$faq_style_setting = ! empty( $settings['faq_style'] ) ? $settings['faq_style'] : 'list';
+						$faq_level_setting = ! empty( $settings['faq_heading_level'] ) ? $settings['faq_heading_level'] : 'h3';
+						?>
+						<div class="entisc-field">
+							<strong><?php esc_html_e( 'Default display style', 'entity-schema' ); ?></strong><br>
+							<label style="margin-right: 15px; font-weight: normal;">
+								<input type="radio" name="<?php echo esc_attr( $this->option_name ); ?>[faq_style]" value="list" <?php checked( $faq_style_setting, 'list' ); ?>>
+								<?php esc_html_e( 'List', 'entity-schema' ); ?>
+							</label>
+							<label style="margin-right: 15px; font-weight: normal;">
+								<input type="radio" name="<?php echo esc_attr( $this->option_name ); ?>[faq_style]" value="accordion" <?php checked( $faq_style_setting, 'accordion' ); ?>>
+								<?php esc_html_e( 'Accordion', 'entity-schema' ); ?>
+							</label>
+							<label style="font-weight: normal;">
+								<input type="radio" name="<?php echo esc_attr( $this->option_name ); ?>[faq_style]" value="minimal" <?php checked( $faq_style_setting, 'minimal' ); ?>>
+								<?php esc_html_e( 'Minimal', 'entity-schema' ); ?>
+							</label>
+							<small><?php esc_html_e( 'List keeps every answer visible (Google-recommended for snippet eligibility).', 'entity-schema' ); ?></small>
+						</div>
+
+						<div class="entisc-field">
+							<label>
+								<strong><?php esc_html_e( 'Default question heading level', 'entity-schema' ); ?></strong>
+								<select name="<?php echo esc_attr( $this->option_name ); ?>[faq_heading_level]" style="margin-left: 10px;">
+									<option value="h2" <?php selected( $faq_level_setting, 'h2' ); ?>>H2</option>
+									<option value="h3" <?php selected( $faq_level_setting, 'h3' ); ?>>H3</option>
+									<option value="h4" <?php selected( $faq_level_setting, 'h4' ); ?>>H4</option>
+								</select>
+							</label>
+							<small><?php esc_html_e( 'The HTML heading tag used for each question on the page. H3 fits under the H2 section headings the shortcode already outputs.', 'entity-schema' ); ?></small>
+						</div>
+					</div>
+
 					<!-- Advanced Options Section -->
 					<div style="margin-top: 40px; padding-top: 30px; border-top: 2px solid #ddd;">
 						<h3 style="margin-top: 0; margin-bottom: 15px; font-size: 16px;"><?php esc_html_e( 'Advanced Options', 'entity-schema' ); ?></h3>
@@ -2870,7 +2913,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 
 					</div>
 
-						<?php submit_button( __( 'Save Conflict Settings', 'entity-schema' ) ); ?>
+						<?php submit_button( __( 'Save Settings', 'entity-schema' ) ); ?>
 				</form>
 			</div>
 		</div>
@@ -3132,12 +3175,51 @@ if ( function_exists( 'entisc_fs' ) ) {
 				<br><strong>💡 <?php esc_html_e( 'Tip:', 'entity-schema' ); ?></strong> <?php esc_html_e( 'Drag the ⋮⋮ handle to reorder FAQs without deleting them.', 'entity-schema' ); ?>
 			</p>
 			<p class="description">
-				<strong><?php esc_html_e( 'Shortcode Options:', 'entity-schema' ); ?></strong><br>
-				<code>[entisc_faq]</code> - <?php esc_html_e( 'Default list style (Google-recommended for snippet eligibility)', 'entity-schema' ); ?><br>
-				<code>[entisc_faq style="accordion"]</code> - <?php esc_html_e( 'Accordion with expand/collapse', 'entity-schema' ); ?><br>
-				<code>[entisc_faq style="minimal"]</code> - <?php esc_html_e( 'Minimal styling', 'entity-schema' ); ?><br>
+				<strong><?php esc_html_e( 'Shortcode:', 'entity-schema' ); ?></strong><br>
+				<code>[entisc_faq]</code> - <?php esc_html_e( 'Uses the Display settings below (or the site default from Entity Schema → Tools)', 'entity-schema' ); ?><br>
 				<code>[entisc_faq accent_color="#0073aa"]</code> - <?php esc_html_e( 'Custom accent color (optional)', 'entity-schema' ); ?>
 			</p>
+
+			<?php
+			// Per-post display overrides. '' = "Default (site setting)": the
+			// save handler DELETES the meta key for '' (and for any invalid
+			// value), so the shortcode resolver falls through to the Tools-page
+			// default. Both controls are saved by save_faq_metabox() under the
+			// metabox nonce above.
+			$faq_style_meta = get_post_meta( $post->ID, 'entisc_faq_style', true );
+			$faq_level_meta = get_post_meta( $post->ID, 'entisc_faq_heading_level', true );
+			$style_options  = array(
+				''          => __( 'Default (site setting)', 'entity-schema' ),
+				'list'      => __( 'List', 'entity-schema' ),
+				'accordion' => __( 'Accordion', 'entity-schema' ),
+				'minimal'   => __( 'Minimal', 'entity-schema' ),
+			);
+			$level_options  = array(
+				''   => __( 'Default (site setting)', 'entity-schema' ),
+				'h2' => __( 'H2', 'entity-schema' ),
+				'h3' => __( 'H3', 'entity-schema' ),
+				'h4' => __( 'H4', 'entity-schema' ),
+			);
+			?>
+			<div class="entisc-faq-display-bar" style="display: flex; gap: 30px; flex-wrap: wrap; align-items: center; background: #f6f7f7; border: 1px solid #dcdcde; border-radius: 4px; padding: 10px 14px; margin-bottom: 15px;">
+				<span style="font-weight: 600;"><?php esc_html_e( 'Display:', 'entity-schema' ); ?></span>
+				<span>
+					<?php foreach ( $style_options as $value => $label ) : ?>
+					<label style="margin-right: 12px; font-weight: normal;">
+						<input type="radio" name="entisc_faq_style" value="<?php echo esc_attr( $value ); ?>" <?php checked( $faq_style_meta, $value ); ?>>
+						<?php echo esc_html( $label ); ?>
+					</label>
+					<?php endforeach; ?>
+				</span>
+				<label>
+					<?php esc_html_e( 'Question heading level:', 'entity-schema' ); ?>
+					<select name="entisc_faq_heading_level">
+						<?php foreach ( $level_options as $value => $label ) : ?>
+						<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $faq_level_meta, $value ); ?>><?php echo esc_html( $label ); ?></option>
+						<?php endforeach; ?>
+					</select>
+				</label>
+			</div>
 
 			<div id="entisc-faq-repeater">
 				<?php
@@ -3310,6 +3392,24 @@ if ( function_exists( 'entisc_fs' ) ) {
 				update_post_meta( $post_id, 'entisc_faqs', $faqs );
 			} else {
 				delete_post_meta( $post_id, 'entisc_faqs' );
+			}
+
+			// Per-post display overrides. "Default (site setting)" submits '' and
+			// DELETES the meta key (no orphan rows) — get_post_meta() then returns
+			// '' and the shortcode resolver falls through to the Tools default.
+			// Invalid values are treated identically to Default.
+			$style_in = isset( $_POST['entisc_faq_style'] ) ? sanitize_text_field( wp_unslash( $_POST['entisc_faq_style'] ) ) : '';
+			if ( in_array( $style_in, Entisc_Settings::valid_faq_styles(), true ) ) {
+				update_post_meta( $post_id, 'entisc_faq_style', $style_in );
+			} else {
+				delete_post_meta( $post_id, 'entisc_faq_style' );
+			}
+
+			$level_in = isset( $_POST['entisc_faq_heading_level'] ) ? sanitize_text_field( wp_unslash( $_POST['entisc_faq_heading_level'] ) ) : '';
+			if ( in_array( $level_in, Entisc_Settings::valid_faq_heading_levels(), true ) ) {
+				update_post_meta( $post_id, 'entisc_faq_heading_level', $level_in );
+			} else {
+				delete_post_meta( $post_id, 'entisc_faq_heading_level' );
 			}
 
 			// Invalidate FAQ schema cache for this post (performance optimization).
@@ -3535,19 +3635,30 @@ if ( function_exists( 'entisc_fs' ) ) {
 			$theme_bg      = $this->get_theme_bg_color();
 			$theme_text    = $this->get_theme_text_color();
 
-			// Parse shortcode attributes (theme colors as defaults, allow manual override).
+			// Parse shortcode attributes (theme colors as defaults, allow manual
+			// override). style/heading_level default to '' — only an EXPLICITLY
+			// written attribute counts as an override; the built-in defaults
+			// (list/h3) live in layer 4 of resolve_faq_display(), otherwise the
+			// post-meta and Tools-page layers would be unreachable.
 			$atts = shortcode_atts(
 				array(
-					'style'        => 'list',
-					'accent_color' => $theme_primary,
-					'bg_color'     => $theme_bg,
-					'text_color'   => $theme_text,
-					'answer_bg'    => '#ffffff',
-					'answer_text'  => '#666666',
+					'style'         => '',
+					'heading_level' => '',
+					'accent_color'  => $theme_primary,
+					'bg_color'      => $theme_bg,
+					'text_color'    => $theme_text,
+					'answer_bg'     => '#ffffff',
+					'answer_text'   => '#666666',
 				),
 				$atts,
 				'entisc_faq'
 			);
+
+			// Resolve display style + question heading level across the four
+			// precedence layers (attr > post meta > Tools default > built-in).
+			$display       = $this->resolve_faq_display( $atts, $post->ID );
+			$style         = $display['style'];
+			$heading_level = $display['heading_level'];
 
 			// Store colors for use in CSS output.
 			$this->faq_colors = array(
@@ -3562,8 +3673,9 @@ if ( function_exists( 'entisc_fs' ) ) {
 			$this->faq_shortcode_used = true;
 			$this->enqueue_faq_frontend_assets();
 
-			// Build output.
-			$output    = '<div class="entisc-faq-container entisc-faq-style-' . esc_attr( $atts['style'] ) . '">';
+			// Build output. $heading_level is whitelisted (h2|h3|h4) by the
+			// resolver, so interpolating it as a tag name is safe.
+			$output    = '<div class="entisc-faq-container entisc-faq-style-' . esc_attr( $style ) . '">';
 			$faq_index = 0; // Track FAQ items separately for aria IDs.
 
 			foreach ( $faqs as $item ) {
@@ -3582,13 +3694,31 @@ if ( function_exists( 'entisc_fs' ) ) {
 					}
 
 					$output .= '<div class="entisc-faq-item">';
-					$output .= '<button class="entisc-faq-question" aria-expanded="false" aria-controls="entisc-faq-answer-' . $faq_index . '">';
-					$output .= '<span class="entisc-faq-question-text">' . esc_html( $item['question'] ) . '</span>';
-					$output .= '<span class="entisc-faq-icon" aria-hidden="true">+</span>';
-					$output .= '</button>';
-					$output .= '<div class="entisc-faq-answer" id="entisc-faq-answer-' . $faq_index . '" hidden>';
-					$output .= '<div class="entisc-faq-answer-content">' . wpautop( wp_kses_post( $item['answer'] ) ) . '</div>';
-					$output .= '</div>';
+
+					if ( 'accordion' === $style ) {
+						// ARIA Authoring Practices accordion pattern: heading
+						// wraps the toggle button. The .entisc-faq-question
+						// class stays on the BUTTON so the frontend JS selector
+						// and existing custom CSS keep working; the answer is
+						// located by aria-controls/id (no DOM traversal).
+						$output .= '<' . $heading_level . ' class="entisc-faq-heading"><button class="entisc-faq-question" aria-expanded="false" aria-controls="entisc-faq-answer-' . $faq_index . '">';
+						$output .= '<span class="entisc-faq-question-text">' . esc_html( $item['question'] ) . '</span>';
+						$output .= '<span class="entisc-faq-icon" aria-hidden="true">+</span>';
+						$output .= '</button></' . $heading_level . '>';
+						$output .= '<div class="entisc-faq-answer" id="entisc-faq-answer-' . $faq_index . '" hidden>';
+						$output .= '<div class="entisc-faq-answer-content">' . wpautop( wp_kses_post( $item['answer'] ) ) . '</div>';
+						$output .= '</div>';
+					} else {
+						// list/minimal: answers are always visible, so the
+						// question is a plain heading — no button, no hidden
+						// attribute, no ARIA toggle plumbing (a non-interactive
+						// "button, collapsed" is wrong for AT users).
+						$output .= '<' . $heading_level . ' class="entisc-faq-question">' . esc_html( $item['question'] ) . '</' . $heading_level . '>';
+						$output .= '<div class="entisc-faq-answer">';
+						$output .= '<div class="entisc-faq-answer-content">' . wpautop( wp_kses_post( $item['answer'] ) ) . '</div>';
+						$output .= '</div>';
+					}
+
 					$output .= '</div>';
 
 					++$faq_index;
@@ -3598,6 +3728,58 @@ if ( function_exists( 'entisc_fs' ) ) {
 			$output .= '</div>';
 
 			return $output;
+		}
+
+		/**
+		 * Resolve the FAQ display style and question heading level across the
+		 * four precedence layers — first VALID value wins:
+		 *
+		 *   1. shortcode attribute (style / heading_level)
+		 *   2. post meta          (entisc_faq_style / entisc_faq_heading_level)
+		 *   3. entisc_settings    (faq_style / faq_heading_level, Tools page)
+		 *   4. built-in           (list / h3)
+		 *
+		 * Whitelist enforcement happens HERE at every layer (not only at write
+		 * time): an invalid value at any layer is treated as empty and falls
+		 * through, never clamped sideways.
+		 *
+		 * @param array $atts    Shortcode atts after shortcode_atts() ('' = absent).
+		 * @param int   $post_id Post ID for the meta layer.
+		 * @return array { style: string, heading_level: string }
+		 */
+		private function resolve_faq_display( $atts, $post_id ) {
+			$settings = get_option( 'entisc_settings', array() );
+			$settings = is_array( $settings ) ? $settings : array();
+
+			$pick = static function ( $layers, $valid, $fallback ) {
+				foreach ( $layers as $value ) {
+					if ( is_string( $value ) && in_array( $value, $valid, true ) ) {
+						return $value;
+					}
+				}
+				return $fallback;
+			};
+
+			return array(
+				'style'         => $pick(
+					array(
+						$atts['style'] ?? '',
+						get_post_meta( $post_id, 'entisc_faq_style', true ),
+						$settings['faq_style'] ?? '',
+					),
+					Entisc_Settings::valid_faq_styles(),
+					'list'
+				),
+				'heading_level' => $pick(
+					array(
+						$atts['heading_level'] ?? '',
+						get_post_meta( $post_id, 'entisc_faq_heading_level', true ),
+						$settings['faq_heading_level'] ?? '',
+					),
+					Entisc_Settings::valid_faq_heading_levels(),
+					'h3'
+				),
+			);
 		}
 
 		/**

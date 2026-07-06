@@ -4,7 +4,7 @@ Tags: schema, structured data, local seo, faq, seo
 Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 2.4.0
+Stable tag: 2.4.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -270,6 +270,10 @@ Green checkmarks = success!
 
 == Changelog ==
 
+= 2.4.1 - 2026-07-05 =
+
+* Added: FAQ Display Defaults on the Tools page — set the site-wide default FAQ display style (List, Accordion, or Minimal) and the default question heading level (H2, H3, or H4). Each page can still override these in its FAQ metabox, and shortcode attributes override both.
+
 = 2.4.0 - 2026-07-03 =
 
 * Added: Additional Business Types — select up to 3 extra schema.org types that also describe your business (e.g., a restaurant that's also a bar). Output uses Google's documented multi-type pattern: `"@type": ["Restaurant", "BarOrPub"]`. Single-type setups are unchanged.
@@ -315,6 +319,9 @@ Green checkmarks = success!
 * No external API dependencies
 
 == Upgrade Notice ==
+
+= 2.4.1 =
+Adds site-wide FAQ Display Defaults (style + question heading level) under Tools. Existing shortcodes and per-page FAQ settings are unaffected.
 
 = 2.1.0 =
 List and Minimal FAQ styles are now free. Default FAQ style changes from Accordion to List for better Google visibility. To keep accordion behavior, add style="accordion" to your shortcode.
