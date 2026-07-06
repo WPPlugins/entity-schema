@@ -634,7 +634,7 @@ Disable all other plugins temporarily. If accordion works, you have a plugin con
 ### Need More Help?
 
 **Documentation:**
-Visit [entityschema.com/documentation](https://entityschema.com/documentation) for more guides.
+Visit [entityschema.com/docs](https://entityschema.com/docs/) for more guides.
 
 **Support:**
 Contact us at [entityschema.com/support](https://entityschema.com/support) with:

@@ -4,7 +4,7 @@ Tags: schema, structured data, local seo, faq, seo
 Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 2.4.1
+Stable tag: 2.4.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -269,6 +269,12 @@ Green checkmarks = success!
 6. Schema output in page source - clean JSON-LD markup without bloat
 
 == Changelog ==
+
+= 2.4.2 - 2026-07-05 =
+
+* Changed: Welcome notice "Get Started" button now opens the Quickstart guide at entityschema.com (previously linked back to the settings page).
+* Changed: Updated bundled Freemius SDK to 2.13.3 (currency handling improvements, configurable API timeout, PHP warning fixes).
+* Removed: Leftover unused code from the old radius-based service-area system, fully replaced by typed service areas (City, State, Country, AdministrativeArea). No behavior change.
 
 = 2.4.1 - 2026-07-05 =
 

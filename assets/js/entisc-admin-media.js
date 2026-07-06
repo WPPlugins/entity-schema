@@ -246,26 +246,6 @@ jQuery(document).ready(function ($) {
 
     /**
      * =========================================================================
-     * SERVICE AREA TYPE SWITCHING
-     * =========================================================================
-     */
-
-    $(document).on('change', '.entisc-service-area-type', function() {
-        var $section = $(this).closest('.entisc-service-area-section');
-        var type = $(this).val();
-
-        $section.find('.entisc-service-area-radius').hide();
-        $section.find('.entisc-service-area-named').hide();
-
-        if (type === 'radius') {
-            $section.find('.entisc-service-area-radius').show();
-        } else if (type === 'named') {
-            $section.find('.entisc-service-area-named').show();
-        }
-    });
-
-    /**
-     * =========================================================================
      * TEMPLATE SELECTION
      * =========================================================================
      */

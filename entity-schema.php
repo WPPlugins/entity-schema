@@ -3,7 +3,7 @@
  * Plugin Name: Entity Schema
  * Plugin URI: https://entityschema.com
  * Description: Professional schema markup for WordPress. LocalBusiness, FAQ, Products, and Services.
- * Version: 2.4.1
+ * Version: 2.4.2
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Author: Entity Schema
@@ -119,7 +119,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 	}
 
 	// Plugin version.
-	define( 'ENTISC_VERSION', '2.4.1' );
+	define( 'ENTISC_VERSION', '2.4.2' );
 
 	define( 'ENTISC_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 	define( 'ENTISC_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -2376,11 +2376,11 @@ if ( function_exists( 'entisc_fs' ) ) {
 						<li><strong><?php esc_html_e( 'Universal Schema Builder', 'entity-schema' ); ?></strong> - <?php esc_html_e( 'Flexible template supporting 150+ business types', 'entity-schema' ); ?></li>
 						<li><strong><?php esc_html_e( 'FAQ Schema', 'entity-schema' ); ?></strong> - <?php esc_html_e( 'Drag-and-drop reordering with section headings', 'entity-schema' ); ?></li>
 						<li><strong><?php esc_html_e( 'Conflict Management', 'entity-schema' ); ?></strong> - <?php esc_html_e( 'Works seamlessly with popular SEO plugins', 'entity-schema' ); ?></li>
-						<li><strong><?php esc_html_e( 'Service Areas', 'entity-schema' ); ?></strong> - <?php esc_html_e( 'Define your service radius or specific areas served', 'entity-schema' ); ?></li>
+						<li><strong><?php esc_html_e( 'Service Areas', 'entity-schema' ); ?></strong> - <?php esc_html_e( 'Define the cities, states, or regions you serve', 'entity-schema' ); ?></li>
 					</ul>
 
 					<p style="margin-bottom: 10px;">
-						<a href="<?php echo esc_url( admin_url( 'admin.php?page=entity-schema' ) ); ?>" class="button button-primary"><?php esc_html_e( 'Get Started', 'entity-schema' ); ?></a>
+						<a href="https://entityschema.com/quickstart/" class="button button-primary" target="_blank" rel="noopener"><?php esc_html_e( 'Get Started', 'entity-schema' ); ?></a>
 						<a href="https://entityschema.com/docs/" class="button" target="_blank" rel="noopener"><?php esc_html_e( 'View Documentation', 'entity-schema' ); ?></a>
 					</p>
 				</div>
