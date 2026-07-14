@@ -638,8 +638,7 @@ class Entisc_Admin_UI {
 	 * @return array<string,string>
 	 */
 	public static function specialized_template_labels() {
-		$class_labels = array(
-		);
+		$class_labels = array();
 
 		$labels = array();
 		foreach ( self::get_business_template_map() as $type => $class ) {

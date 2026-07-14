@@ -78,7 +78,7 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 			'business_name'             => '',
 			'legal_name'                => '',
 			'description'               => '',
-			'url'                       => home_url(),
+			'url'                       => '',
 			'logo_id'                   => '',
 			'logo_id_url'               => '',
 			'image_id'                  => '',
@@ -116,7 +116,6 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 
 			// Business Details.
 			'payment_methods'           => array(),
-			'currencies_accepted'       => array( 'USD' ),
 			'price_range'               => '',
 			'founded_date'              => '',
 			'tax_id'                    => '',
@@ -157,9 +156,11 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 				// switch-template dialog names the same destination routing uses.
 				'specializedTemplates' => Entisc_Admin_UI::specialized_template_labels(),
 				// Primaries that disable additional types: the multi-select
-				// hides (and clears) when the primary is one of these — the
-				// org-side set plus bare 'Organization'. validate_settings()
-				// empties the stored set for the same list.
+				// hides (and clears) when the primary is one of these.
+				// validate_settings() empties the stored set for the same
+				// list. Education-group types are deliberately absent — an
+				// edu primary may carry additional types (key name kept for
+				// JS compatibility; the list is no longer the full org side).
 				'orgSideTypes'         => self::additional_types_blocked_primaries(),
 				// Selection cap for the additional-types multi-select; mirrors
 				// the array_slice guard in validate_settings().
@@ -225,15 +226,20 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 
 			<?php
 			// Additional co-equal business types (multi-@type output, e.g. a
-			// restaurant that is also a bar). Options come from the same source
-			// as the primary dropdown, minus blocked-primary types (org-side
-			// types, bare 'Organization', and OnlineBusiness/OnlineStore) and
-			// types that route to specialized templates.
+			// restaurant that is also a bar, or a preschool that is also a
+			// childcare). Options come from the same source as the primary
+			// dropdown, minus excluded-option types (non-edu org-side types,
+			// bare 'Organization', and OnlineBusiness/OnlineStore — the
+			// Education group IS offered) and types that route to specialized
+			// templates.
 			// The option matching the current primary renders disabled (not
 			// omitted) so the JS can re-enable it when the primary changes
 			// without a reload; validate_settings() dedups it regardless. The
-			// whole field hides when the primary is a blocked-primary type.
+			// whole field hides when the primary is a blocked-primary type
+			// (a distinct policy that currently matches the option exclusion;
+			// see additional_types_blocked_primaries()).
 			$blocked_primaries   = self::additional_types_blocked_primaries();
+			$excluded_options    = self::additional_types_excluded_options();
 			$premium_types       = array_keys( Entisc_Admin_UI::get_business_template_map() );
 			$selected_additional = ! empty( $data['additional_business_types'] ) && is_array( $data['additional_business_types'] )
 				? $data['additional_business_types']
@@ -259,7 +265,7 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 						// renders no empty optgroup.
 						$eligible = array();
 						foreach ( $types as $value => $label ) {
-							if ( in_array( $value, $blocked_primaries, true )
+							if ( in_array( $value, $excluded_options, true )
 								|| in_array( $value, $premium_types, true ) ) {
 								continue;
 							}
@@ -481,7 +487,7 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 						<div class="entisc-field">
 							<label>Country *</label>
 							<input type="text" name="<?php echo esc_attr( $this->option_name ); ?>[locations][0][country]"
-								value="<?php echo esc_attr( $location['country'] ?? 'US' ); ?>" placeholder="US">
+								value="<?php echo esc_attr( $location['country'] ?? '' ); ?>" placeholder="US">
 						</div>
 					</div>
 
@@ -649,7 +655,7 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 
 					<?php
 					// Image field for this offering.
-					$image_id  = $service['image_id'] ?? '';
+					$image_id = $service['image_id'] ?? '';
 					// Prefer the persisted URL (set whether the user pasted manually or chose from
 					// the media library); fall back to the attachment-ID lookup only if no URL is stored.
 					$image_url = $service['image_url'] ?? '';
@@ -895,13 +901,40 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 			? array_values( $data['additional_business_types'] )
 			: array();
 
+		// Deep LocalBusiness subtypes (and place types outside the
+		// LocalBusiness branch, e.g. VeterinaryCare) get LocalBusiness
+		// auto-added as a co-type so schema.org's validator resolves inherited
+		// properties. Emit-time only: appended here so it flows to both the
+		// org-node and location-node @type, but it is never stored, never a
+		// user selection, and does not count against MAX_ADDITIONAL_TYPES.
+		if ( ! in_array( 'LocalBusiness', $additional_types, true )
+			&& self::needs_localbusiness_cotype( $business_type ) ) {
+			$additional_types[] = 'LocalBusiness';
+		}
+
 		// Physical-location mode decides where the business typing lives: with
 		// location nodes it lives on the locations and the org node stays a
 		// bare Organization (S9 design); with none, the org node IS the
 		// business node and carries the resolved type. Same condition as the
 		// no-location services fallback below.
 		$has_physical_location = ( $data['has_physical_location'] ?? 'yes' ) === 'yes';
-		$org_is_business_node  = ! $has_physical_location || empty( $data['locations'] );
+
+		// Only locations with street + city produce location nodes
+		// (build_location_entity() rejects the rest), so this decision must
+		// look at renderable rows, not stored rows: the settings form always
+		// submits location row 0, and an untouched or partially-filled row
+		// would otherwise strand the business type, areaServed and services
+		// on no node at all (the org node stays a bare Organization while
+		// every location node is rejected).
+		$renderable_locations = array();
+		if ( ! empty( $data['locations'] ) && is_array( $data['locations'] ) ) {
+			foreach ( $data['locations'] as $location ) {
+				if ( is_array( $location ) && ! empty( $location['street_address'] ) && ! empty( $location['city'] ) ) {
+					$renderable_locations[] = $location;
+				}
+			}
+		}
+		$org_is_business_node = ! $has_physical_location || empty( $renderable_locations );
 
 		$org_type = 'Organization';
 		if ( $org_is_business_node ) {
@@ -913,13 +946,20 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 				: $business_type;
 		}
 
-		// Organization entity.
+		// Organization entity. name/url are omitted when unconfigured rather
+		// than emitted as empty strings.
 		$organization = array(
 			'@type' => $org_type,
 			'@id'   => trailingslashit( get_site_url() ) . '#organization',
-			'name'  => $data['business_name'],
-			'url'   => $data['url'],
 		);
+
+		if ( ! empty( $data['business_name'] ) ) {
+			$organization['name'] = $data['business_name'];
+		}
+
+		if ( ! empty( $data['url'] ) ) {
+			$organization['url'] = $data['url'];
+		}
 
 		if ( ! empty( $data['legal_name'] ) ) {
 			$organization['legalName'] = $data['legal_name'];
@@ -1014,10 +1054,12 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 			$organization['sameAs'] = $social_urls;
 		}
 
-		// Add Organization address from first location to satisfy Google validation.
-		// Only if has_physical_location is yes.
-		if ( $has_physical_location && ! empty( $data['locations'] ) && isset( $data['locations'][0] ) ) {
-			$address = $this->generate_address_schema( $data['locations'][0] );
+		// Add Organization address from the first renderable location to
+		// satisfy Google validation. Only if has_physical_location is yes.
+		// Uses $renderable_locations so an incomplete row 0 (which the form
+		// always submits) can't shadow a complete later row.
+		if ( $has_physical_location && ! empty( $renderable_locations ) ) {
+			$address = $this->generate_address_schema( $renderable_locations[0] );
 			if ( $address ) {
 				$organization['address'] = $address;
 			}
@@ -1046,9 +1088,10 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 		if ( $include_org && $org_is_business_node ) {
 			// Services offered - attach to Organization entity.
 			if ( ! empty( $data['services'] ) && is_array( $data['services'] ) ) {
+				// No catalog-name field exists in the UI, so the node carries no
+				// name rather than a plugin-invented placeholder.
 				$offer_catalog = array(
 					'@type'           => 'OfferCatalog',
-					'name'            => 'Services & Products',
 					'itemListElement' => array(),
 				);
 
@@ -1086,19 +1129,14 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 					}
 
 					// For Products with price: nest offers INSIDE the Product entity.
+					// Only the user-entered price is emitted — there is no UI for
+					// currency or availability, so neither is invented here.
 					if ( $is_product && ! empty( $service['price'] ) ) {
 						$price = preg_replace( '/[^0-9.]/', '', $service['price'] );
 						if ( ! empty( $price ) && is_numeric( $price ) ) {
-							$currency = 'USD';
-							if ( ! empty( $data['currencies_accepted'] ) && is_array( $data['currencies_accepted'] ) ) {
-								$currency = $data['currencies_accepted'][0];
-							}
-
 							$item_offered['offers'] = array(
-								'@type'         => 'Offer',
-								'price'         => $price,
-								'priceCurrency' => $currency,
-								'availability'  => 'https://schema.org/InStock',
+								'@type' => 'Offer',
+								'price' => $price,
 							);
 						}
 					}
@@ -1141,10 +1179,9 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 
 	/**
 	 * Whether a location node of the given business type may carry the
-	 * LocalBusiness-only commerce properties (paymentAccepted, priceRange,
-	 * currenciesAccepted).
+	 * LocalBusiness-only commerce properties (paymentAccepted, priceRange).
 	 *
-	 * The location node is typed with the selected business type. Those three
+	 * The location node is typed with the selected business type. Those
 	 * properties are defined on LocalBusiness; emitting them on an
 	 * Organization-side type (e.g. EducationalOrganization and its school
 	 * subtypes) fails Schema.org validation. This guards emit-time only — stored
@@ -1158,9 +1195,13 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 	 * @return bool False for Organization-side types, true otherwise.
 	 */
 	private function location_type_supports_commerce_props( $business_type ) {
-		// Note: additional_business_types are constrained to LocalBusiness-side
-		// types by UI filtering and validation, so checking only the primary
-		// type is sufficient here.
+		// Checking only the primary type stays valid even though Education-
+		// group types may now appear in additional_business_types: a
+		// LocalBusiness-side primary makes the multi-typed node a
+		// LocalBusiness regardless of any edu co-type (properties take the
+		// union across @type members, so priceRange etc. remain valid), and
+		// an org-side primary withholds the props — conservative when a
+		// LocalBusiness-side additional is present, but never invalid.
 		return ! in_array( $business_type, self::organization_side_types(), true );
 	}
 
@@ -1200,22 +1241,70 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 	/**
 	 * Primary types for which the additional-business-types feature is off:
 	 * the multi-select hides (render + JS) and validate_settings() empties the
-	 * stored set. The org-side list plus bare 'Organization' — Organization is
-	 * excluded from organization_side_types() because the commerce gate never
-	 * sees it (remapped to LocalBusiness upstream), but as a PRIMARY pick it
-	 * means "no physical customer-facing location", where co-equal
-	 * LocalBusiness types don't apply.
+	 * stored set.
 	 *
-	 * OnlineBusiness/OnlineStore are excluded the same way (and for the same
-	 * reason kept out of organization_side_types(): the location-type remap
-	 * converts them to LocalBusiness before the commerce gate runs).
+	 * This list governs whether the multi-select SHOWS; what appears IN it is
+	 * governed by additional_types_excluded_options(). The two are distinct
+	 * policies that currently evaluate to the same set — the Education group
+	 * is carved out of both (edu primaries may carry additional types, AND
+	 * edu types may be selected as additional values) — so this delegates
+	 * rather than duplicating. Keep the methods separate: a future type may
+	 * legitimately be blocked as a primary but still be a valid option, or
+	 * vice versa.
+	 *
+	 * Bare 'Organization' is blocked but lives outside organization_side_types()
+	 * because the commerce gate never sees it (remapped to LocalBusiness
+	 * upstream); as a PRIMARY pick it means "no physical customer-facing
+	 * location", where co-equal LocalBusiness types don't apply.
+	 * OnlineBusiness/OnlineStore are handled the same way (same remap).
 	 *
 	 * @return string[] Primary type values that disable additional types.
 	 */
 	private static function additional_types_blocked_primaries() {
-		return array_merge(
-			self::organization_side_types(),
-			array( 'Organization', 'OnlineBusiness', 'OnlineStore' )
+		return self::additional_types_excluded_options();
+	}
+
+	/**
+	 * Types never offered (or accepted) as additional_business_types values.
+	 *
+	 * This list governs what appears IN the multi-select (render option
+	 * filter + validate_settings() strip); whether the multi-select shows at
+	 * all is governed by additional_types_blocked_primaries(). The base set
+	 * is the org-side list plus bare 'Organization' and the online types,
+	 * minus the Education group: edu types have real-world crossover both as
+	 * primaries and as additional values (a ChildCare that is also a
+	 * Preschool; a CollegeOrUniversity that is also a HighSchool), so they
+	 * are offered like LocalBusiness-side types. They stay in
+	 * organization_side_types(), so an edu PRIMARY still fails the
+	 * commerce-prop gate — see location_type_supports_commerce_props() for
+	 * why edu ADDITIONAL values never make that gate emit invalid output.
+	 * Derived by subtraction so a new org-side type added to
+	 * organization_side_types() is excluded here by default (the safe
+	 * default) unless it is also added to the edu carve-out.
+	 *
+	 * @return string[] Type values excluded from the additional-types set.
+	 */
+	private static function additional_types_excluded_options() {
+		$education_types = array(
+			'EducationalOrganization',
+			'Preschool',
+			'ElementarySchool',
+			'MiddleSchool',
+			'HighSchool',
+			'School',
+			'CollegeOrUniversity',
+		);
+		// Re-index: this array reaches JS via additional_types_blocked_primaries()
+		// (orgSideTypes), where gappy keys would JSON-encode as an object and
+		// break indexOf().
+		return array_values(
+			array_diff(
+				array_merge(
+					self::organization_side_types(),
+					array( 'Organization', 'OnlineBusiness', 'OnlineStore' )
+				),
+				$education_types
+			)
 		);
 	}
 
@@ -1244,10 +1333,14 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 				? array_merge( array( $business_type ), $additional_types )
 				: $business_type,
 			'@id'   => trailingslashit( get_site_url() ) . '#location-' . ( $index + 1 ),
-			'name'  => ! empty( $location['name'] )
-				? $data['business_name'] . ' - ' . $location['name']
-				: $data['business_name'],
 		);
+
+		// Omit name entirely when no business name is configured.
+		if ( ! empty( $data['business_name'] ) ) {
+			$location_entity['name'] = ! empty( $location['name'] )
+				? $data['business_name'] . ' - ' . $location['name']
+				: $data['business_name'];
+		}
 
 		if ( ! empty( $data['description'] ) ) {
 			$location_entity['description'] = $data['description'];
@@ -1282,7 +1375,7 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 
 		if ( ! empty( $location['url'] ) ) {
 			$location_entity['url'] = esc_url( $location['url'] );
-		} else {
+		} elseif ( ! empty( $data['url'] ) ) {
 			$location_entity['url'] = $data['url'];
 		}
 
@@ -1314,9 +1407,10 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 
 		// Services offered.
 		if ( ! empty( $data['services'] ) && is_array( $data['services'] ) ) {
+			// No catalog-name field exists in the UI, so the node carries no
+			// name rather than a plugin-invented placeholder.
 			$offer_catalog = array(
 				'@type'           => 'OfferCatalog',
-				'name'            => 'Services & Products',
 				'itemListElement' => array(),
 			);
 
@@ -1354,19 +1448,14 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 				}
 
 				// For Products with price: nest offers INSIDE the Product entity.
+				// Only the user-entered price is emitted — there is no UI for
+				// currency or availability, so neither is invented here.
 				if ( $is_product && ! empty( $service['price'] ) ) {
 					$price = preg_replace( '/[^0-9.]/', '', $service['price'] );
 					if ( ! empty( $price ) && is_numeric( $price ) ) {
-						$currency = 'USD';
-						if ( ! empty( $data['currencies_accepted'] ) && is_array( $data['currencies_accepted'] ) ) {
-							$currency = $data['currencies_accepted'][0];
-						}
-
 						$item_offered['offers'] = array(
-							'@type'         => 'Offer',
-							'price'         => $price,
-							'priceCurrency' => $currency,
-							'availability'  => 'https://schema.org/InStock',
+							'@type' => 'Offer',
+							'price' => $price,
 						);
 					}
 				}
@@ -1393,10 +1482,12 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 		// self-serving review markup is ineligible for stars on
 		// LocalBusiness/Organization per Google's guidelines.
 
-		// Commerce properties (paymentAccepted, priceRange, currenciesAccepted)
-		// are LocalBusiness-only. Suppress them on Organization-side location
+		// Commerce properties (paymentAccepted, priceRange) are
+		// LocalBusiness-only. Suppress them on Organization-side location
 		// types (e.g. EducationalOrganization) where they fail validation. Stored
 		// values are untouched; this is emit-time suppression only.
+		// currenciesAccepted is never emitted: no UI field exists for it, so any
+		// value would be plugin-invented rather than user-configured.
 		if ( $this->location_type_supports_commerce_props( $business_type ) ) {
 			// Payment methods.
 			if ( ! empty( $data['payment_methods'] ) ) {
@@ -1406,11 +1497,6 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 			// Price range.
 			if ( ! empty( $data['price_range'] ) ) {
 				$location_entity['priceRange'] = $data['price_range'];
-			}
-
-			// Currencies accepted.
-			if ( ! empty( $data['currencies_accepted'] ) ) {
-				$location_entity['currenciesAccepted'] = implode( ', ', $data['currencies_accepted'] );
 			}
 		}
 
@@ -1451,7 +1537,7 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 		$clean['city']           = sanitize_text_field( $location['city'] ?? '' );
 		$clean['state']          = sanitize_text_field( $location['state'] ?? '' );
 		$clean['zip']            = sanitize_text_field( $location['zip'] ?? '' );
-		$clean['country']        = sanitize_text_field( $location['country'] ?? 'US' );
+		$clean['country']        = sanitize_text_field( $location['country'] ?? '' );
 		$clean['phone']          = sanitize_text_field( $location['phone'] ?? '' );
 		$clean['email']          = sanitize_email( $location['email'] ?? '' );
 		$clean['url']            = esc_url_raw( $location['url'] ?? '' );
@@ -1506,20 +1592,23 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 		$validated['custom_business_type'] = sanitize_text_field( $input['custom_business_type'] ?? '' );
 
 		// Additional business types (multi-@type output only; never routing).
-		// Constrained to: known dropdown values, LocalBusiness-side types only,
-		// no duplicate of the primary type, and no type that routes to a
-		// specialized template (those carry their own multi-entity logic).
-		// An Organization-side primary empties the set entirely — the UI hides
-		// the control in that state, this is the belt-and-suspenders behind it.
+		// Constrained to: known dropdown values, LocalBusiness-side and
+		// Education-group types only, no duplicate of the primary type, and no
+		// type that routes to a specialized template (those carry their own
+		// multi-entity logic).
+		// A blocked-primary type empties the set entirely — the UI hides the
+		// control in that state, this is the belt-and-suspenders behind it.
+		// (Education-group primaries are NOT blocked; see
+		// additional_types_blocked_primaries().)
 		$additional = isset( $input['additional_business_types'] ) && is_array( $input['additional_business_types'] )
 			? array_map( 'sanitize_text_field', $input['additional_business_types'] )
 			: array();
 		$additional = array_intersect( $additional, Entisc_Admin_UI::all_business_type_values() );
-		// Never additional: the primary itself, plus every blocked-primary value
-		// (org-side types + Organization + OnlineBusiness/OnlineStore) — single
-		// source of truth shared with the render exclusion.
+		// Never additional: the primary itself, plus every excluded-option value
+		// (non-edu org-side types + Organization + OnlineBusiness/OnlineStore)
+		// — single source of truth shared with the render exclusion.
 		$additional = array_diff( $additional, array( $validated['business_type'] ) );
-		$additional = array_diff( $additional, self::additional_types_blocked_primaries() );
+		$additional = array_diff( $additional, self::additional_types_excluded_options() );
 		$additional = array_diff( $additional, array_keys( Entisc_Admin_UI::get_business_template_map() ) );
 		if ( in_array( $validated['business_type'], self::additional_types_blocked_primaries(), true ) ) {
 			$additional = array();
@@ -1638,14 +1727,13 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 
 		// Business details. payment_methods is a checkbox array; sanitize each
 		// element (and guard the type) rather than storing raw POST values.
-		$validated['payment_methods']     = ! empty( $input['payment_methods'] ) && is_array( $input['payment_methods'] )
+		$validated['payment_methods'] = ! empty( $input['payment_methods'] ) && is_array( $input['payment_methods'] )
 			? array_map( 'sanitize_text_field', $input['payment_methods'] )
 			: array();
-		$validated['currencies_accepted'] = array( 'USD' );
-		$validated['price_range']         = sanitize_text_field( $input['price_range'] ?? '' );
-		$validated['founded_date']        = sanitize_text_field( $input['founded_date'] ?? '' );
-		$validated['tax_id']              = sanitize_text_field( $input['tax_id'] ?? '' );
-		$validated['duns_number']         = sanitize_text_field( $input['duns_number'] ?? '' );
+		$validated['price_range']     = sanitize_text_field( $input['price_range'] ?? '' );
+		$validated['founded_date']    = sanitize_text_field( $input['founded_date'] ?? '' );
+		$validated['tax_id']          = sanitize_text_field( $input['tax_id'] ?? '' );
+		$validated['duns_number']     = sanitize_text_field( $input['duns_number'] ?? '' );
 
 		// Google Business Profile URL (validate + light clean; feeds sameAs).
 		// On reject, retain the prior stored value rather than wiping it, and

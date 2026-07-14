@@ -4,22 +4,22 @@ Tags: schema, structured data, local seo, faq, seo
 Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 2.4.2
+Stable tag: 2.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Professional LocalBusiness and FAQ schema markup for WordPress. Clean JSON-LD output with no external dependencies.
+LocalBusiness schema with multi-type support (up to 4 @type values), 135+ business types, and FAQ schema. Clean JSON-LD, no dependencies.
 
 == Description ==
 
 **Professional schema markup made simple.**
 
-Entity Schema provides complete LocalBusiness and FAQ schema for WordPress sites. No external API dependencies, no tracking, and a clean interface that outputs valid JSON-LD structured data.
+Entity Schema gives WordPress sites multi-type LocalBusiness schema (up to 4 @type values across 135+ business types) and FAQ markup. No external API dependencies, no tracking, and a clean interface that outputs valid JSON-LD structured data.
 
 = Why Entity Schema? =
 
 * **Full-Featured Core** - LocalBusiness schema, FAQ schema with drag-and-drop reordering, and conflict management all included in the free version
-* **Flexible Template** - Universal template supports 150+ business types with all the fields you need
+* **Flexible Template** - Universal template supports 135+ business types with all the fields you need
 * **Zero Coding Required** - Clean admin interface that anyone can use, no JSON or code editing needed
 * **SEO Plugin Friendly** - Built-in conflict management works seamlessly with Yoast, Rank Math, and All in One SEO
 * **Translation Ready** - Fully internationalized with proper i18n support for global audiences
@@ -28,7 +28,7 @@ Entity Schema provides complete LocalBusiness and FAQ schema for WordPress sites
 
 **Organization & LocalBusiness Schema**
 ✓ Single location with full address details
-✓ 150+ business types supported
+✓ 135+ business types supported
 ✓ Multi-type support — combine up to four business types in a single @type array
 ✓ Operating hours configuration
 ✓ Service areas (City, State, Country, or AdministrativeArea)
@@ -92,7 +92,7 @@ Entity Schema provides complete LocalBusiness and FAQ schema for WordPress sites
 
 1. Click **Entity Schema** in your WordPress admin sidebar
 2. The Universal Template will load automatically
-3. Select your business type from the dropdown (150+ options)
+3. Select your business type from the dropdown (135+ options)
 4. Fill in your business information (name, address, phone, etc.)
 5. Click **Save All Changes**
 
@@ -157,7 +157,7 @@ The FAQ shortcode `[entisc_faq]` works anywhere you can add shortcodes. The sche
 
 = What business types are supported? =
 
-Entity Schema supports 150+ business types organized into categories:
+Entity Schema supports 135+ business types organized into categories:
 
 **Professional Services:** Attorney, AccountingService, RealEstateAgent, InsuranceAgency, Notary, etc.
 
@@ -261,7 +261,7 @@ Green checkmarks = success!
 
 == Screenshots ==
 
-1. Business type selector - 150+ categorized business types with proper schema.org mapping
+1. Business type selector - 135+ categorized business types with proper schema.org mapping
 2. FAQ Schema editor - drag-and-drop reordering with full HTML link support in answers
 3. Location fields - address, contact, and geo coordinates with auto-split paste from Google Maps
 4. Service/Product Offerings - define services and products with proper schema types
@@ -269,6 +269,14 @@ Green checkmarks = success!
 6. Schema output in page source - clean JSON-LD markup without bloat
 
 == Changelog ==
+
+= 2.5.0 - 2026-07-13 =
+
+* Added: Education types (Preschool, School, CollegeOrUniversity, etc.) can now be combined with additional business types — e.g. a preschool that is also a childcare facility (`"@type": ["Preschool", "ChildCare"]`) or a college-affiliated prep school (`["CollegeOrUniversity", "HighSchool"]`). Education types also now appear in the Additional Business Types selector.
+* Added: LocalBusiness is now automatically included as a second @type for deep schema.org subtypes (e.g. `"@type": ["VeterinaryCare", "LocalBusiness"]`). This clears schema.org validator warnings about properties like geo and openingHoursSpecification on those types; Google's Rich Results Test is unaffected. Nothing changes in your settings — it's output-only and doesn't count against the 4-type limit.
+* Changed: The JSON-LD output now includes only the fields you've actually configured. Empty values and plugin defaults (like `currenciesAccepted: "USD"` and `addressCountry: "US"` when you never set a country) no longer appear in the markup. A one-time cleanup removes previously stored defaults — a country saved next to a filled state/ZIP is kept.
+* Fixed: An incomplete location row (e.g. city but no street address) no longer causes the business type, service areas, and services to disappear from the output. They now stay on the organization entity until the address is complete.
+* Fixed: Healthcare template — service areas no longer disappear when no clinic location has a name; they appear on the organization entity instead.
 
 = 2.4.2 - 2026-07-05 =
 
@@ -323,14 +331,3 @@ Green checkmarks = success!
 * GPL licensed
 * WordPress coding standards compliant
 * No external API dependencies
-
-== Upgrade Notice ==
-
-= 2.4.1 =
-Adds site-wide FAQ Display Defaults (style + question heading level) under Tools. Existing shortcodes and per-page FAQ settings are unaffected.
-
-= 2.1.0 =
-List and Minimal FAQ styles are now free. Default FAQ style changes from Accordion to List for better Google visibility. To keep accordion behavior, add style="accordion" to your shortcode.
-
-= 2.0.0 =
-Initial release! Professional LocalBusiness schema with drag-and-drop FAQ management. No coding required.

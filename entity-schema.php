@@ -2,8 +2,8 @@
 /**
  * Plugin Name: Entity Schema
  * Plugin URI: https://entityschema.com
- * Description: Professional schema markup for WordPress. LocalBusiness, FAQ, Products, and Services.
- * Version: 2.4.2
+ * Description: LocalBusiness schema with multi-type support (up to 4 @type values), 135+ business types, and FAQ schema. Clean JSON-LD, no dependencies.
+ * Version: 2.5.0
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Author: Entity Schema
@@ -119,7 +119,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 	}
 
 	// Plugin version.
-	define( 'ENTISC_VERSION', '2.4.2' );
+	define( 'ENTISC_VERSION', '2.5.0' );
 
 	define( 'ENTISC_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 	define( 'ENTISC_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -294,6 +294,76 @@ if ( function_exists( 'entisc_fs' ) ) {
 				$schema_data['_schema_version'] = '1.0';
 				update_option( $this->schema_option, $schema_data, false ); // No autoload - large data.
 			}
+
+			$this->migrate_unconfigured_defaults();
+		}
+
+		/**
+		 * One-time cleanup of plugin-injected defaults in stored schema data.
+		 *
+		 * Older versions stored values the user never entered: validate_settings
+		 * force-wrote currencies_accepted = array('USD') (no UI field exists for
+		 * it), and the sanitizers substituted 'US' when a country field was left
+		 * blank. Those stored defaults are indistinguishable from user input at
+		 * emit time, so they are cleaned here once; the emit paths now treat
+		 * empty as "omit the property".
+		 *
+		 * A country of 'US' is only cleared when the sibling state and postal
+		 * fields are also blank: a user who filled in state + zip almost
+		 * certainly meant US, while 'US' attached to a bare street + city is
+		 * the sanitizer's injection.
+		 */
+		private function migrate_unconfigured_defaults() {
+			if ( get_option( 'entisc_defaults_migrated' ) ) {
+				return;
+			}
+
+			$schema_data = get_option( $this->schema_option, array() );
+
+			if ( is_array( $schema_data ) && ! empty( $schema_data ) ) {
+				// No UI field has ever existed for currency; the stored value was
+				// always the forced 'USD'.
+				unset( $schema_data['currencies_accepted'] );
+
+				// Top-level country fields and their sibling state/postal keys.
+				// 'country' covers both the Casino main address and the Nonprofit
+				// legacy single-location fields (same key names in both).
+				$country_fields = array(
+					'country'        => array( 'state', 'postal' ),
+					'hotel_country'  => array( 'hotel_state', 'hotel_postal' ),
+					'golf_country'   => array( 'golf_state', 'golf_postal' ),
+					'org_country'    => array( 'org_state', 'org_postal' ),
+					'parent_country' => array( 'parent_state', 'parent_postal' ),
+				);
+				foreach ( $country_fields as $country_key => $siblings ) {
+					if ( ( $schema_data[ $country_key ] ?? '' ) === 'US'
+						&& empty( $schema_data[ $siblings[0] ] )
+						&& empty( $schema_data[ $siblings[1] ] ) ) {
+						$schema_data[ $country_key ] = '';
+					}
+				}
+
+				// Per-location country (Universal locations use state/zip;
+				// Nonprofit locations use state/postal_code).
+				if ( ! empty( $schema_data['locations'] ) && is_array( $schema_data['locations'] ) ) {
+					foreach ( $schema_data['locations'] as &$location ) {
+						if ( ! is_array( $location ) ) {
+							continue;
+						}
+						$postal = ! empty( $location['zip'] ) ? $location['zip'] : ( $location['postal_code'] ?? '' );
+						if ( ( $location['country'] ?? '' ) === 'US'
+							&& empty( $location['state'] )
+							&& empty( $postal ) ) {
+							$location['country'] = '';
+						}
+					}
+					unset( $location );
+				}
+
+				update_option( $this->schema_option, $schema_data, false ); // No autoload - large data.
+			}
+
+			update_option( 'entisc_defaults_migrated', 1, false );
 		}
 
 		/**
@@ -1075,7 +1145,6 @@ if ( function_exists( 'entisc_fs' ) ) {
 				'entity-schema-tools',
 				array( $this, 'render_conflicts_page' )
 			);
-
 		}
 
 		/**
@@ -1240,7 +1309,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 					if ( is_array( $value ) ) {
 						$stack[] = $value;
 					} else {
-						$count++;
+						++$count;
 					}
 				}
 			}

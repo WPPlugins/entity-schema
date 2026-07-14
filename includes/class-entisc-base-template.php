@@ -521,14 +521,25 @@ abstract class Entisc_Base_Template {
 			return null;
 		}
 
-		return array(
+		$address = array(
 			'@type'           => 'PostalAddress',
 			'streetAddress'   => $location_data['street_address'],
 			'addressLocality' => $location_data['city'],
-			'addressRegion'   => $location_data['state'] ?? '',
-			'postalCode'      => $location_data['zip'] ?? '',
-			'addressCountry'  => $location_data['country'] ?? 'US',
 		);
+
+		// Optional sub-fields: omit rather than emit empty strings, and never
+		// substitute a country the user didn't enter.
+		if ( ! empty( $location_data['state'] ) ) {
+			$address['addressRegion'] = $location_data['state'];
+		}
+		if ( ! empty( $location_data['zip'] ) ) {
+			$address['postalCode'] = $location_data['zip'];
+		}
+		if ( ! empty( $location_data['country'] ) ) {
+			$address['addressCountry'] = $location_data['country'];
+		}
+
+		return $address;
 	}
 
 	/**
@@ -762,6 +773,186 @@ abstract class Entisc_Base_Template {
 		}
 
 		return $image_object;
+	}
+
+	/**
+	 * Schema.org types that get LocalBusiness auto-added as an @type co-type.
+	 *
+	 * Schema.org's validator does not reliably resolve inherited LocalBusiness
+	 * properties (geo, openingHoursSpecification, paymentAccepted, ...) through
+	 * deep type chains, so it warns on types two or more levels below
+	 * LocalBusiness. Direct children resolve fine. Adding LocalBusiness as a
+	 * co-type in the @type array clears the warnings; Google's Rich Results
+	 * Test is unaffected either way.
+	 *
+	 * The list was derived from the schema.org 30.0 vocabulary
+	 * (tests/fixtures/schemaorg-30.0.jsonld) crossed with the plugin's full
+	 * business-type catalog (Entisc_Admin_UI::all_business_type_values(true)):
+	 *
+	 * - Every catalog type whose minimum subClassOf depth below LocalBusiness
+	 *   is >= 2 (100 types; includes the MedicalBusiness specialty types such
+	 *   as Dermatology/PrimaryCare, which the vocabulary types as
+	 *   MedicalSpecialty but still subclasses under MedicalBusiness).
+	 * - Five place types the catalog sells as business types that are NOT
+	 *   LocalBusiness subtypes at all in the current vocabulary, so property
+	 *   inheritance genuinely never reaches LocalBusiness: VeterinaryCare
+	 *   (MedicalOrganization branch), Museum / Zoo / ParkingFacility / RVPark
+	 *   (CivicStructure branch; RVPark appears only as a Casino venue node).
+	 *
+	 * Deliberately EXCLUDED: LocalBusiness itself, its 30 direct children
+	 * (Store, MedicalBusiness, Dentist, RealEstateAgent, ...), and
+	 * Organization-side types (Organization, Corporation, NGO,
+	 * MedicalOrganization, EducationalOrganization and its schools,
+	 * OnlineBusiness/OnlineStore) which are organizations, not places.
+	 *
+	 * @return string[] Types needing the LocalBusiness co-type.
+	 */
+	protected static function localbusiness_cotype_types() {
+		return array(
+			// Depth >= 2 below LocalBusiness.
+			'AccountingService',
+			'AmusementPark',
+			'ArtGallery',
+			'Attorney',
+			'AutoBodyShop',
+			'AutoDealer',
+			'AutoPartsStore',
+			'AutoRental',
+			'AutoRepair',
+			'AutoWash',
+			'AutomatedTeller',
+			'Bakery',
+			'BankOrCreditUnion',
+			'BarOrPub',
+			'BeautySalon',
+			'BedAndBreakfast',
+			'BikeStore',
+			'BookStore',
+			'BowlingAlley',
+			'Brewery',
+			'CafeOrCoffeeShop',
+			'Campground',
+			'Casino',
+			'ClothingStore',
+			'ComedyClub',
+			'CommunityHealth',
+			'ComputerStore',
+			'ConvenienceStore',
+			'DaySpa',
+			'DepartmentStore',
+			'Dermatology',
+			'Distillery',
+			'Electrician',
+			'ElectronicsStore',
+			'ExerciseGym',
+			'FastFoodRestaurant',
+			'Florist',
+			'FurnitureStore',
+			'GardenStore',
+			'GasStation',
+			'GeneralContractor',
+			'GolfCourse',
+			'GroceryStore',
+			'Gynecologic',
+			'HVACBusiness',
+			'HairSalon',
+			'HardwareStore',
+			'HealthClub',
+			'HobbyShop',
+			'HomeGoodsStore',
+			'Hospital',
+			'Hostel',
+			'Hotel',
+			'HousePainter',
+			'IceCreamShop',
+			'InsuranceAgency',
+			'JewelryStore',
+			'LiquorStore',
+			'Locksmith',
+			'MedicalClinic',
+			'MobilePhoneStore',
+			'Motel',
+			'MotorcycleDealer',
+			'MotorcycleRepair',
+			'MovieTheater',
+			'MovingCompany',
+			'MusicStore',
+			'NailSalon',
+			'NightClub',
+			'Notary',
+			'Obstetric',
+			'OfficeEquipmentStore',
+			'Oncologic',
+			'Optician',
+			'OutletStore',
+			'PawnShop',
+			'Pediatric',
+			'PetStore',
+			'Pharmacy',
+			'Physician',
+			'Physiotherapy',
+			'Plumber',
+			'PrimaryCare',
+			'Psychiatric',
+			'PublicSwimmingPool',
+			'Resort',
+			'Restaurant',
+			'RoofingContractor',
+			'ShoeStore',
+			'SkiResort',
+			'SportingGoodsStore',
+			'SportsClub',
+			'StadiumOrArena',
+			'TattooParlor',
+			'TennisComplex',
+			'TireShop',
+			'ToyStore',
+			'VacationRental',
+			'WholesaleStore',
+			'Winery',
+			// Not LocalBusiness subtypes in the vocabulary, but sold as
+			// business types (VeterinaryCare) or emitted as venue nodes
+			// (RVPark); co-typing is what makes inheritance resolve at all.
+			'Museum',
+			'ParkingFacility',
+			'RVPark',
+			'VeterinaryCare',
+			'Zoo',
+		);
+	}
+
+	/**
+	 * Whether a business type needs LocalBusiness auto-added as a co-type.
+	 *
+	 * @param string $type Schema.org business type.
+	 * @return bool
+	 */
+	public static function needs_localbusiness_cotype( $type ) {
+		return in_array( (string) $type, self::localbusiness_cotype_types(), true );
+	}
+
+	/**
+	 * Append LocalBusiness to an @type value when its primary type needs the
+	 * co-type and LocalBusiness is not already present.
+	 *
+	 * Emit-time only: the result is never stored, never shown in the admin
+	 * type selector, and does not count against any user-facing type limit.
+	 *
+	 * @param string|array $type Current @type value (scalar or co-type array).
+	 * @return string|array Unchanged value, or an array with LocalBusiness appended.
+	 */
+	public static function maybe_add_localbusiness_cotype( $type ) {
+		$types   = array_values( (array) $type );
+		$primary = $types[0] ?? '';
+
+		if ( '' === $primary
+			|| in_array( 'LocalBusiness', $types, true )
+			|| ! self::needs_localbusiness_cotype( $primary ) ) {
+			return $type;
+		}
+
+		$types[] = 'LocalBusiness';
+		return $types;
 	}
 
 	/**
@@ -1132,9 +1323,9 @@ abstract class Entisc_Base_Template {
 		$normalize = static function ( $value ) {
 			return trim( (string) preg_replace( '/\s+/', ' ', (string) $value ) );
 		};
-		$url  = $normalize( $location['url'] ?? '' );
-		$name = $normalize( $location['name'] ?? '' );
-		$city = $normalize( $location['city'] ?? '' );
+		$url       = $normalize( $location['url'] ?? '' );
+		$name      = $normalize( $location['name'] ?? '' );
+		$city      = $normalize( $location['city'] ?? '' );
 		return 'loc:' . $url . '|' . $name . '|' . $city;
 	}
 

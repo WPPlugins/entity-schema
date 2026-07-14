@@ -4,8 +4,10 @@
  *
  * Expects entiscUniversalAdmin object to be localized with:
  * - optionName: The option name prefix for form fields
- * - orgSideTypes: Organization-side business types (hide additional-types
- *   multi-select when the primary type is one of these)
+ * - orgSideTypes: blocked-primary business types (hide additional-types
+ *   multi-select when the primary type is one of these). Not the full
+ *   Organization side: Education-group types are absent by design — an
+ *   edu primary may carry additional types.
  * - maxAdditionalTypes: selection cap for the additional-types multi-select
  */
 jQuery(document).ready(function($) {
