@@ -9,11 +9,13 @@
     margin: 20px 0;
 }
 
-/* Section Headings - visually separate groups of FAQs */
+/* Section Headings - visually separate groups of FAQs.
+   No font-size: renders at the theme's H2 size, matching the theme-
+   inherited question headings below it (h2 > h3/h4 in any sane theme
+   scale, so hierarchy comes from the theme, not the plugin). */
 .entisc-faq-section-heading {
     margin: 30px 0 15px 0;
     padding-bottom: 10px;
-    font-size: 1.4em;
     font-weight: 600;
 }
 .entisc-faq-section-heading:first-child {
@@ -29,14 +31,14 @@
     overflow: hidden;
 }
 /* Heading wrapper around the accordion toggle button (ARIA APG pattern).
-   Full reset: theme heading chains style h2/h3/h4 aggressively, and none of
-   that may leak into the button it wraps. */
+   Questions are natural-language sentences, so theme heading transforms
+   (uppercase, wide tracking) are normalized away — but font-size is
+   deliberately NOT set, so the theme's heading size applies. */
 .entisc-faq-style-accordion .entisc-faq-heading {
     margin: 0;
     padding: 0;
     border: none;
     background: none;
-    font-size: 16px;
     font-weight: 600;
     font-family: inherit;
     line-height: normal;
@@ -44,12 +46,16 @@
     text-transform: none;
     color: inherit;
 }
+/* font-size/font-family: inherit — buttons do NOT inherit typography from
+   the UA stylesheet (~13px system font), so pull the themed size/family
+   down from the wrapping heading explicitly. */
 .entisc-faq-style-accordion .entisc-faq-question {
     width: 100%;
     padding: 15px 20px;
     border: none;
     text-align: left;
-    font-size: 16px;
+    font-size: inherit;
+    font-family: inherit;
     font-weight: 600;
     cursor: pointer;
     display: flex;
@@ -98,7 +104,6 @@
 @media (max-width: 768px) {
     .entisc-faq-style-accordion .entisc-faq-question {
         padding: 12px 15px;
-        font-size: 15px;
     }
     .entisc-faq-style-accordion .entisc-faq-answer-content {
         padding: 15px;
@@ -123,12 +128,12 @@
     background: none;
     border: none;
     text-align: left;
-    font-size: 18px;
     font-weight: 700;
     cursor: default;
     margin: 0;
-    /* Heading resets: the question is now an <hN>; reproduce the button
-       rendering exactly and block theme heading-chain styles. */
+    /* Questions are natural-language sentences: normalize theme heading
+       transforms/tracking, but leave font-size to the theme's heading
+       styles for the chosen hN level. */
     font-family: inherit;
     line-height: normal;
     letter-spacing: normal;
@@ -163,12 +168,12 @@
     background: none;
     border: none;
     text-align: left;
-    font-size: 16px;
     font-weight: 600;
     cursor: default;
     margin: 0;
-    /* Heading resets: the question is now an <hN>; reproduce the button
-       rendering exactly and block theme heading-chain styles. */
+    /* Questions are natural-language sentences: normalize theme heading
+       transforms/tracking, but leave font-size to the theme's heading
+       styles for the chosen hN level. */
     font-family: inherit;
     line-height: normal;
     letter-spacing: normal;
@@ -188,17 +193,4 @@
     padding: 10px 0 0 0;
     background: none;
     line-height: 1.7;
-    font-size: 15px;
-}
-
-/* ============================================
-   Responsive - Pro styles
-   ============================================ */
-@media (max-width: 768px) {
-    .entisc-faq-style-list .entisc-faq-question {
-        font-size: 17px;
-    }
-    .entisc-faq-style-minimal .entisc-faq-question {
-        font-size: 15px;
-    }
 }

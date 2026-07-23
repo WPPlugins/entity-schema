@@ -4,7 +4,7 @@ Tags: schema, structured data, local seo, faq, seo
 Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 2.5.0
+Stable tag: 2.5.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -269,6 +269,15 @@ Green checkmarks = success!
 6. Schema output in page source - clean JSON-LD markup without bloat
 
 == Changelog ==
+
+= 2.5.1 - 2026-07-22 =
+
+* Added: Cuisine Type and Menu URL fields for food businesses (Restaurant, Bakery, Bar or Pub, Brewery, Cafe or Coffee Shop, Fast Food Restaurant, Ice Cream Shop, Winery, Distillery, and Food Establishment). The fields appear automatically when a food business type is selected — as the primary type, an additional type, or a custom type — and output as `servesCuisine` and `menu` in the JSON-LD. Values are kept (not deleted) if you switch to a non-food type and back.
+* Added: Business Name and Website URL now pre-fill from your site title and site address when empty. Both stay editable, and your saved values always take precedence.
+* Added: Per-location "Open 24/7" checkbox on the Universal, Healthcare, and Nonprofit templates. Checking it hides the day-by-day hours editor (your entries are preserved) and outputs a seven-day Mo–Su 00:00–23:59 `openingHoursSpecification`. Healthcare gets it on both clinic and pharmacy hours, independently per location.
+* Changed: Business-type counts shown in the admin (welcome notice, features box, template description) are now derived from the actual catalog — the free version correctly says 135+ instead of the overstated 150+, and the number updates automatically as types are added.
+* Changed: FAQ shortcode typography now inherits from your theme — question headings use the theme's heading sizes for the chosen level (H2/H3/H4) and answer text uses the theme's body size, consistently across accordion, list, and minimal styles. The FAQ section header now renders at your theme's H2 size as well (previously fixed at 1.4em), so the size relationship between section headers and questions follows your theme's own heading scale.
+* Fixed: Accordion FAQ questions rendered in the browser's default font instead of the theme's font on themes that don't normalize `<button>` elements (including block themes like Twenty Twenty-Five).
 
 = 2.5.0 - 2026-07-13 =
 

@@ -31,7 +31,7 @@ FAQ Schema (FAQPage structured data) is a special type of markup that tells sear
 ✓ **Unlimited FAQs** - Add as many questions as you need, no artificial limits
 ✓ **Drag-and-Drop Reordering** - Rearrange questions without deleting/recreating
 ✓ **Multiple Display Styles** - List (the default), accordion, and minimal layouts
-✓ **Automatic Theme Colors** - FAQs match your WordPress theme automatically
+✓ **Automatic Theme Matching** - FAQs inherit your theme's colors and font sizing automatically
 ✓ **Clean Schema Output** - Properly formatted, valid FAQPage JSON-LD
 ✓ **Conflict Management** - Works with your existing SEO plugin
 
@@ -231,7 +231,7 @@ A stripped-back layout with lighter styling, for when you want the FAQ content t
 - Tightly themed pages
 - Designers who prefer minimal plugin styling
 
-All three styles support automatic theme colors and the manual color overrides described below.
+All three styles support automatic theme colors and typography, plus the manual color overrides described below.
 
 ---
 
@@ -292,6 +292,16 @@ Entity Schema automatically detects your WordPress theme's colors and applies th
 
 **Result:**
 Your FAQs look like they were custom-designed for your site.
+
+### Automatic Theme Typography
+
+FAQ text also inherits your theme's typography — no configuration needed:
+
+- **Questions** use your theme's heading size for whichever heading level you selected (H2, H3, or H4), in your theme's font family
+- **Answers** use your theme's body text size and font family
+- **Readability guardrail:** decorative heading treatments some themes apply (UPPERCASE transforms, wide letter-spacing) are normalized away, because FAQ questions are full sentences, not short display headings
+
+Font weight is set by the plugin (semi-bold/bold questions) so questions stay visually distinct from answers regardless of theme.
 
 ### Manual Color Override
 
@@ -656,7 +666,7 @@ Entity Schema gives you **completely free** FAQ schema that competitors charge $
 ✓ Unlimited FAQs on unlimited pages
 ✓ Drag-and-drop reordering (unique feature!)
 ✓ List, accordion, and minimal display styles
-✓ Automatic theme color matching
+✓ Automatic theme color and typography matching
 ✓ Clean, valid FAQPage output
 ✓ Conflict management with SEO plugins
 

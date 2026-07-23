@@ -618,6 +618,48 @@ class Entisc_Admin_UI {
 	}
 
 	/**
+	 * Number of business types in the catalog, derived so user-facing count
+	 * strings can never drift from the real dropdown contents again (shipped
+	 * "150+" strings sat next to a 135-type free catalog for two releases).
+	 * Gate-aware by default: the free build counts its own catalog (135),
+	 * the pro build its superset (151, and growing with catalog additions).
+	 *
+	 * @param bool $include_all Forwarded to all_business_type_values(); true
+	 *                          bypasses the plan gate for the full catalog.
+	 * @return int
+	 */
+	public static function business_type_count( $include_all = false ) {
+		return count( self::all_business_type_values( $include_all ) );
+	}
+
+	/**
+	 * Business-type values of the 'Food Service' dropdown optgroup — the
+	 * FoodEstablishment subtypes eligible for food-specific schema properties
+	 * (servesCuisine, menu).
+	 *
+	 * This is the SEMANTIC accessor for the group: consumers (the Universal
+	 * template's type-conditional field registry) reference this method, never
+	 * the optgroup label, so the label string lives only here and in the
+	 * definition directly above. If the group is renamed or emptied this fails
+	 * loudly (_doing_it_wrong + empty return -> harness test failure) instead
+	 * of silently dropping the fields. include_all bypasses the plan gate so
+	 * the set never varies between free and pro builds (same principle as the
+	 * custom-type whitelist in Universal validate_settings()).
+	 *
+	 * @return string[] Food Service business-type values.
+	 */
+	public static function food_establishment_types() {
+		$groups = self::get_business_types( true );
+		if ( empty( $groups['Food Service'] ) || ! is_array( $groups['Food Service'] ) ) {
+			if ( function_exists( '_doing_it_wrong' ) ) {
+				_doing_it_wrong( __METHOD__, "The 'Food Service' business-type optgroup is missing or empty; type-conditional food fields are disabled.", '2.5.1' );
+			}
+			return array();
+		}
+		return array_keys( $groups['Food Service'] );
+	}
+
+	/**
 	 * Resolve the template class for a business type. Falls back to the Universal
 	 * template for any type not claimed by a specialized template (and for every
 	 * type in the free build, where no specialized optgroups exist).

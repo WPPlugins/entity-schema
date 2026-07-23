@@ -9,6 +9,8 @@
  *   Organization side: Education-group types are absent by design — an
  *   edu primary may carry additional types.
  * - maxAdditionalTypes: selection cap for the additional-types multi-select
+ * - typeConditionalFields: field key => applicable business types, for the
+ *   generic show/hide of [data-entisc-conditional-field] wrappers
  */
 jQuery(document).ready(function($) {
     'use strict';
@@ -84,6 +86,39 @@ jQuery(document).ready(function($) {
 
     // Selection change: enforce the cap live.
     $('#entisc-additional-business-types').on('change', syncAdditionalTypeOptions);
+
+    // Type-specific conditional fields (registry-driven). Each entry in
+    // config.typeConditionalFields maps a field key to the business types it
+    // applies to; the wrapper [data-entisc-conditional-field="<key>"] shows
+    // when any current @type member matches (custom type overrides the
+    // primary; additional types count — same union resolution as the PHP
+    // render and emit paths). Values are NOT cleared on hide: storage is
+    // preserved across type switches, gating is emit-time only.
+    var typeConditionalFields = config.typeConditionalFields || {};
+
+    function syncTypeConditionalFields() {
+        var custom = ($('#universal_custom_business_type').val() || '').trim();
+        var nodeTypes = [custom || $('#entisc-business-type').val()];
+        var additional = $('#entisc-additional-business-types').val() || [];
+        nodeTypes = nodeTypes.concat(additional);
+        $.each(typeConditionalFields, function(fieldKey, fieldTypes) {
+            var matches = nodeTypes.some(function(t) {
+                return fieldTypes.indexOf(t) !== -1;
+            });
+            $('[data-entisc-conditional-field="' + fieldKey + '"]').toggle(matches);
+        });
+    }
+
+    $('#entisc-business-type, #entisc-additional-business-types').on('change', syncTypeConditionalFields);
+    $('#universal_custom_business_type').on('input change', syncTypeConditionalFields);
+
+    // Toggle a location's hours editor when "Open 24/7" is (un)checked. The
+    // hours wrapper is hidden while 24/7 is on, mirroring the server-rendered
+    // state (Casino amenity pattern; delegated because location rows are
+    // added dynamically).
+    $(document).on('change', '.entisc-open-24-7-check', function() {
+        $(this).closest('.entisc-field').next('.entisc-hours-wrap').toggle(!this.checked);
+    });
 
     // Copy hours from Monday to all days (existing locations)
     $(document).on('click', '.entisc-copy-hours', function(e) {

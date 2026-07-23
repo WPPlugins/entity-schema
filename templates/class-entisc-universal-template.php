@@ -2,8 +2,9 @@
 /**
  * Universal Schema Builder Template.
  *
- * Flexible template for 150+ business types including professional services,
- * retail stores, and most standard business models.
+ * Flexible template for every business type in the catalog (see
+ * Entisc_Admin_UI::get_business_types()) — professional services, retail
+ * stores, and most standard business models.
  *
  * @package Entity_Schema
  * @since 1.0.0
@@ -18,7 +19,7 @@ if ( ! defined( 'WPINC' ) ) {
 /**
  * Universal schema builder template.
  *
- * Flexible template for 150+ business types.
+ * Flexible template for every business type in the catalog.
  */
 class Entisc_Universal_Template extends Entisc_Base_Template {
 
@@ -47,11 +48,30 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 	protected $template_name = 'Universal Schema Builder';
 
 	/**
-	 * Template description.
+	 * Template description. Placeholder only: the constructor rewrites it with
+	 * the count derived from the business-type catalog, so it can never drift
+	 * from the real dropdown contents.
 	 *
 	 * @var string
 	 */
-	protected $template_description = 'Flexible template for 150+ business types';
+	protected $template_description = 'Flexible template for your business type';
+
+	/**
+	 * Derive the catalog-count description before the base constructor runs
+	 * its settings load. Entisc_Admin_UI is required at plugin boot in
+	 * production; the fallback require keeps partial loads (standalone
+	 * harness) working — same pattern as field_types().
+	 */
+	public function __construct() {
+		if ( ! class_exists( 'Entisc_Admin_UI' ) ) {
+			require_once dirname( __DIR__ ) . '/includes/class-entisc-admin-ui.php';
+		}
+		$this->template_description = sprintf(
+			'Flexible template for %d+ business types',
+			Entisc_Admin_UI::business_type_count()
+		);
+		parent::__construct();
+	}
 
 	/**
 	 * Settings option name.
@@ -66,7 +86,11 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 	 * @return array Default settings.
 	 */
 	protected function get_default_settings() {
-		return array(
+		// Every registry key defaults to '' so the type-conditional fields can
+		// never become orphan keys (stored but absent from defaults/sanitizer).
+		$type_conditional_defaults = array_fill_keys( array_keys( self::type_conditional_fields() ), '' );
+
+		return $type_conditional_defaults + array(
 			// Business Information.
 			'has_physical_location'     => 'yes', // Default to yes - most users are local businesses.
 			'business_type'             => 'LocalBusiness',
@@ -149,22 +173,31 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 			'entisc-universal-admin',
 			'entiscUniversalAdmin',
 			array(
-				'serviceIndex'         => ! empty( $services ) ? count( $services ) : 0,
-				'serviceAreaIndex'     => ! empty( $service_areas ) ? count( $service_areas ) : 1,
-				'optionName'           => $this->option_name,
+				'serviceIndex'          => ! empty( $services ) ? count( $services ) : 0,
+				'serviceAreaIndex'      => ! empty( $service_areas ) ? count( $service_areas ) : 1,
+				'optionName'            => $this->option_name,
 				// type => "Healthcare" etc., derived from the dropdown so the
 				// switch-template dialog names the same destination routing uses.
-				'specializedTemplates' => Entisc_Admin_UI::specialized_template_labels(),
+				'specializedTemplates'  => Entisc_Admin_UI::specialized_template_labels(),
 				// Primaries that disable additional types: the multi-select
 				// hides (and clears) when the primary is one of these.
 				// validate_settings() empties the stored set for the same
 				// list. Education-group types are deliberately absent — an
 				// edu primary may carry additional types (key name kept for
 				// JS compatibility; the list is no longer the full org side).
-				'orgSideTypes'         => self::additional_types_blocked_primaries(),
+				'orgSideTypes'          => self::additional_types_blocked_primaries(),
 				// Selection cap for the additional-types multi-select; mirrors
 				// the array_slice guard in validate_settings().
-				'maxAdditionalTypes'   => self::MAX_ADDITIONAL_TYPES,
+				'maxAdditionalTypes'    => self::MAX_ADDITIONAL_TYPES,
+				// field key => applicable business types, for the generic
+				// show/hide handler over [data-entisc-conditional-field]
+				// wrappers. array_values() so JSON encodes as arrays.
+				'typeConditionalFields' => array_map(
+					function ( $field_def ) {
+						return array_values( self::field_types( $field_def ) );
+					},
+					self::type_conditional_fields()
+				),
 			)
 		);
 	}
@@ -308,9 +341,9 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 				<input type="text"
 					id="universal_business_name"
 					name="<?php echo esc_attr( $this->option_name ); ?>[business_name]"
-					value="<?php echo esc_attr( $data['business_name'] ); ?>"
+					value="<?php echo esc_attr( '' !== $data['business_name'] ? $data['business_name'] : get_bloginfo( 'name' ) ); ?>"
 					required>
-				<small>The official name of your business</small>
+				<small>The official name of your business (pre-filled from your site title until saved)</small>
 			</div>
 
 			<div class="entisc-field">
@@ -335,7 +368,8 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 				<input type="url"
 					id="universal_url"
 					name="<?php echo esc_attr( $this->option_name ); ?>[url]"
-					value="<?php echo esc_attr( $data['url'] ); ?>">
+					value="<?php echo esc_attr( '' !== $data['url'] ? $data['url'] : home_url() ); ?>">
+				<small>Pre-filled from your site address until saved</small>
 			</div>
 
 			<div class="entisc-field-row">
@@ -357,6 +391,36 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 						placeholder="info@yourbusiness.com">
 				</div>
 			</div>
+
+			<?php
+			// Type-specific conditional fields (registry-driven). Server-side
+			// initial visibility mirrors the additional-types field pattern:
+			// inline display:none when no current @type member matches, with the
+			// live toggle handled by the generic JS handler (see
+			// typeConditionalFields in enqueue_admin_assets()). Matching uses
+			// the same type resolution as generate_schema(): custom type
+			// overrides the primary, and additional types count (union).
+			$current_node_types = array_merge(
+				array( ! empty( $data['custom_business_type'] ) ? $data['custom_business_type'] : $data['business_type'] ),
+				! empty( $data['additional_business_types'] ) && is_array( $data['additional_business_types'] )
+					? array_values( $data['additional_business_types'] )
+					: array()
+			);
+			foreach ( self::type_conditional_fields() as $field_key => $field_def ) :
+				$field_visible = self::field_applies_to_types( self::field_types( $field_def ), $current_node_types[0], array_slice( $current_node_types, 1 ) );
+				?>
+			<div class="entisc-field entisc-type-conditional-field"
+				data-entisc-conditional-field="<?php echo esc_attr( $field_key ); ?>"
+				style="<?php echo esc_attr( $field_visible ? '' : 'display:none;' ); ?>">
+				<label for="universal_tcf_<?php echo esc_attr( $field_key ); ?>"><?php echo esc_html( $field_def['label'] ); ?></label>
+				<input type="<?php echo esc_attr( 'url' === $field_def['input'] ? 'url' : 'text' ); ?>"
+					id="universal_tcf_<?php echo esc_attr( $field_key ); ?>"
+					name="<?php echo esc_attr( $this->option_name ); ?>[<?php echo esc_attr( $field_key ); ?>]"
+					value="<?php echo esc_attr( $data[ $field_key ] ?? '' ); ?>"
+					placeholder="<?php echo esc_attr( $field_def['placeholder'] ); ?>">
+				<small><?php echo esc_html( $field_def['help'] ); ?></small>
+			</div>
+			<?php endforeach; ?>
 
 			<?php
 			// Logo.
@@ -521,7 +585,16 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 						</div>
 					</div>
 
-					<?php $this->render_hours_ui( 0, $location['hours'] ?? array() ); ?>
+					<div class="entisc-field">
+						<label>
+							<input type="checkbox" class="entisc-open-24-7-check" name="<?php echo esc_attr( $this->option_name ); ?>[locations][0][open_24_7]" value="1"
+								<?php checked( ! empty( $location['open_24_7'] ) ); ?>>
+							Open 24/7
+						</label>
+					</div>
+					<div class="entisc-hours-wrap" style="<?php echo esc_attr( ! empty( $location['open_24_7'] ) ? 'display:none;' : '' ); ?>">
+						<?php $this->render_hours_ui( 0, $location['hours'] ?? array() ); ?>
+					</div>
 				</div>
 
 			<div class="entisc-button-row" style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #ddd;">
@@ -1065,6 +1138,15 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 			}
 		}
 
+		// Type-specific conditional fields (registry-driven): when the org node
+		// IS the business node (no location nodes render), it carries the
+		// business typing, so the fields emit here. With location nodes, the
+		// org node stays a bare Organization and the same loop in
+		// build_location_entity() emits them on each location instead.
+		if ( $org_is_business_node ) {
+			$organization = self::apply_type_conditional_fields( $organization, $data, $business_type, $additional_types );
+		}
+
 		if ( $include_org ) {
 			$schema['@graph'][] = $organization;
 		}
@@ -1239,6 +1321,127 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 	}
 
 	/**
+	 * Registry of type-specific conditional fields.
+	 *
+	 * Each entry declares one stored settings key that only applies to certain
+	 * business types. The registry is the single source of truth for FOUR
+	 * consumers: get_default_settings() (key defaults), render_settings()
+	 * (conditional admin fields + the JS visibility map), validate_settings()
+	 * (sanitization — values are ALWAYS stored regardless of current type;
+	 * gating is emit-time only, matching the commerce-props precedent), and
+	 * build_location_entity() (JSON-LD emission when the node's @type union
+	 * matches and the value is non-empty). Adding a future type-specific field
+	 * means adding one entry here.
+	 *
+	 * Entry shape:
+	 *   'label'       Field label (admin UI).
+	 *   'input'       Input renderer: 'text' | 'url'.
+	 *   'schema_prop' Schema.org property emitted on matching nodes.
+	 *   'sanitize'    Callable applied on save.
+	 *   'emit'        Optional callable applied at output time (e.g. esc_url).
+	 *   'types'       Callable returning the business-type values the field
+	 *                 applies to. Always a semantic Entisc_Admin_UI accessor
+	 *                 (never an optgroup label string or inline list) so
+	 *                 catalog additions propagate and renames fail loudly —
+	 *                 see food_establishment_types(). Resolved lazily via
+	 *                 field_types() only on the paths that need it (render,
+	 *                 emit, JS map): the registry itself stays a pure literal
+	 *                 so defaults/validation never depend on load order.
+	 *   'help'        Helper text under the input.
+	 *   'placeholder' Input placeholder.
+	 *
+	 * @return array<string,array> field key => definition.
+	 */
+	private static function type_conditional_fields() {
+		return array(
+			'serves_cuisine' => array(
+				'label'       => 'Cuisine Type',
+				'input'       => 'text',
+				'schema_prop' => 'servesCuisine',
+				'sanitize'    => 'sanitize_text_field',
+				'types'       => array( 'Entisc_Admin_UI', 'food_establishment_types' ),
+				'help'        => 'The cuisine(s) served, e.g. New Mexican, Italian, Steakhouse.',
+				'placeholder' => 'e.g., New Mexican',
+			),
+			'menu_url'       => array(
+				'label'       => 'Menu URL',
+				'input'       => 'url',
+				'schema_prop' => 'menu',
+				'sanitize'    => 'esc_url_raw',
+				'emit'        => 'esc_url',
+				'types'       => array( 'Entisc_Admin_UI', 'food_establishment_types' ),
+				'help'        => 'Link to the page with your full menu.',
+				'placeholder' => 'https://example.com/menu/',
+			),
+		);
+	}
+
+	/**
+	 * Resolve a registry entry's applicable business types. Entisc_Admin_UI is
+	 * required at plugin boot in production; the fallback require keeps the
+	 * template self-sufficient under partial loads (standalone harness).
+	 *
+	 * @param array $field_def Registry entry.
+	 * @return string[] Business-type values.
+	 */
+	private static function field_types( $field_def ) {
+		if ( ! class_exists( 'Entisc_Admin_UI' ) ) {
+			require_once dirname( __DIR__ ) . '/includes/class-entisc-admin-ui.php';
+		}
+		return call_user_func( $field_def['types'] );
+	}
+
+	/**
+	 * Emit every applicable type-conditional field onto a schema entity.
+	 *
+	 * A field emits when its stored value is non-empty AND the node's @type
+	 * union (resolved primary + additional types) includes a type the field
+	 * applies to; the optional 'emit' escaper runs at output time. Used by
+	 * both node builders: the org-as-business-node path in generate_schema()
+	 * and build_location_entity(). $additional_types may include the
+	 * auto-injected LocalBusiness co-type; harmless, it matches no registry
+	 * entry's type set on its own.
+	 *
+	 * @param array  $entity           Schema entity under construction.
+	 * @param array  $data             Stored settings.
+	 * @param string $business_type    Resolved primary type of the node.
+	 * @param array  $additional_types Additional co-equal types on the node.
+	 * @return array Entity with applicable fields added.
+	 */
+	private static function apply_type_conditional_fields( $entity, $data, $business_type, $additional_types ) {
+		foreach ( self::type_conditional_fields() as $field_key => $field_def ) {
+			if ( empty( $data[ $field_key ] ) ) {
+				continue;
+			}
+			if ( ! self::field_applies_to_types( self::field_types( $field_def ), $business_type, $additional_types ) ) {
+				continue;
+			}
+			$entity[ $field_def['schema_prop'] ] = ! empty( $field_def['emit'] )
+				? call_user_func( $field_def['emit'], $data[ $field_key ] )
+				: $data[ $field_key ];
+		}
+		return $entity;
+	}
+
+	/**
+	 * Whether a conditional field applies to a node typed with the given
+	 * primary + additional types. Membership is checked against the UNION of
+	 *
+	 * @type members: properties take the union across a multi-typed node (same
+	 * reasoning as location_type_supports_commerce_props()), so a LocalBusiness
+	 * primary with a BarOrPub additional type IS a food establishment.
+	 *
+	 * @param array  $field_types      Types the field applies to.
+	 * @param string $business_type    Resolved primary type of the node.
+	 * @param array  $additional_types Additional co-equal types on the node.
+	 * @return bool
+	 */
+	private static function field_applies_to_types( $field_types, $business_type, $additional_types = array() ) {
+		$node_types = array_merge( array( $business_type ), (array) $additional_types );
+		return (bool) array_intersect( $node_types, $field_types );
+	}
+
+	/**
 	 * Primary types for which the additional-business-types feature is off:
 	 * the multi-select hides (render + JS) and validate_settings() empties the
 	 * stored set.
@@ -1385,8 +1588,11 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 			$location_entity['sameAs'] = array( esc_url( $location['gbp_url'] ) );
 		}
 
-		// Hours.
-		if ( ! empty( $location['hours'] ) ) {
+		// Hours. "Open 24/7" wins over the (preserved but hidden) day fields,
+		// emitting the same seven-day spec as the Casino amenity checkboxes.
+		if ( ! empty( $location['open_24_7'] ) ) {
+			$location_entity['openingHoursSpecification'] = $this->generate_hours_schema( $this->full_week_hours( '00:00', '23:59' ) );
+		} elseif ( ! empty( $location['hours'] ) ) {
 			$hours = $this->generate_hours_schema( $location['hours'] );
 			if ( ! empty( $hours ) ) {
 				$location_entity['openingHoursSpecification'] = $hours;
@@ -1500,6 +1706,10 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 			}
 		}
 
+		// Type-specific conditional fields (registry-driven; see
+		// apply_type_conditional_fields for the emit rules).
+		$location_entity = self::apply_type_conditional_fields( $location_entity, $data, $business_type, $additional_types );
+
 		// Logo and image.
 		if ( ! empty( $data['logo_id_url'] ) ) {
 			$location_entity['logo'] = esc_url( $data['logo_id_url'] );
@@ -1563,6 +1773,9 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 		} else {
 			$clean['hours'] = array();
 		}
+		// "Open 24/7" flag (Casino amenity pattern): persisted as an explicit
+		// bool so an unchecked box is stored false, never dropped.
+		$clean['open_24_7'] = ! empty( $location['open_24_7'] );
 		// Per-location service-area override (typed repeater). Empty -> the
 		// location inherits the global service areas at output time.
 		$clean['service_areas'] = $this->sanitize_service_areas( $location['service_areas'] ?? array() );
@@ -1644,6 +1857,14 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 			if ( ! $is_valid ) {
 				set_transient( 'entisc_custom_type_warning', $custom_type, 60 );
 			}
+		}
+
+		// Type-specific conditional fields (registry-driven). Always sanitized
+		// and stored regardless of the current business type — switching types
+		// never destroys data; non-matching types are gated at emit time only
+		// (same principle as commerce props / aggregateRating).
+		foreach ( self::type_conditional_fields() as $field_key => $field_def ) {
+			$validated[ $field_key ] = call_user_func( $field_def['sanitize'], $input[ $field_key ] ?? '' );
 		}
 
 		// Basic info.

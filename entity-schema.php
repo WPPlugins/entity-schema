@@ -3,7 +3,7 @@
  * Plugin Name: Entity Schema
  * Plugin URI: https://entityschema.com
  * Description: LocalBusiness schema with multi-type support (up to 4 @type values), 135+ business types, and FAQ schema. Clean JSON-LD, no dependencies.
- * Version: 2.5.0
+ * Version: 2.5.1
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Author: Entity Schema
@@ -119,7 +119,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 	}
 
 	// Plugin version.
-	define( 'ENTISC_VERSION', '2.5.0' );
+	define( 'ENTISC_VERSION', '2.5.1' );
 
 	define( 'ENTISC_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 	define( 'ENTISC_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -2442,7 +2442,15 @@ if ( function_exists( 'entisc_fs' ) ) {
 					<p><strong><?php esc_html_e( 'Professional schema markup features:', 'entity-schema' ); ?></strong></p>
 
 					<ul style="list-style-type: disc; margin-left: 20px;">
-						<li><strong><?php esc_html_e( 'Universal Schema Builder', 'entity-schema' ); ?></strong> - <?php esc_html_e( 'Flexible template supporting 150+ business types', 'entity-schema' ); ?></li>
+						<li><strong><?php esc_html_e( 'Universal Schema Builder', 'entity-schema' ); ?></strong> - 
+						<?php
+						printf(
+						/* translators: %d: number of business types in the catalog */
+							esc_html__( 'Flexible template supporting %d+ business types', 'entity-schema' ),
+							(int) Entisc_Admin_UI::business_type_count()
+						);
+						?>
+					</li>
 						<li><strong><?php esc_html_e( 'FAQ Schema', 'entity-schema' ); ?></strong> - <?php esc_html_e( 'Drag-and-drop reordering with section headings', 'entity-schema' ); ?></li>
 						<li><strong><?php esc_html_e( 'Conflict Management', 'entity-schema' ); ?></strong> - <?php esc_html_e( 'Works seamlessly with popular SEO plugins', 'entity-schema' ); ?></li>
 						<li><strong><?php esc_html_e( 'Service Areas', 'entity-schema' ); ?></strong> - <?php esc_html_e( 'Define the cities, states, or regions you serve', 'entity-schema' ); ?></li>
@@ -2483,6 +2491,11 @@ if ( function_exists( 'entisc_fs' ) ) {
 		 * @return array{cost:int,label:string,unit:string,key:string}
 		 */
 		private function capacity_profile_for_template( $template_class ) {
+			// Default-unchecked checkboxes (has_pharmacy, the per-location
+			// "Open 24/7" flag) are NOT counted: unchecked boxes never POST, so
+			// the default-state row cost is unchanged. A row with them checked
+			// costs +1 each — an advisory-only gap; the Layer 2 truncation
+			// guard still blocks a genuinely truncated save.
 			$map = array(
 				'Entisc_Healthcare_Template' => array(
 					'cost'  => 50,
@@ -2749,7 +2762,13 @@ if ( function_exists( 'entisc_fs' ) ) {
 
 			<div class="entisc-info-box" style="background: #f0f6fc; border-left: 4px solid #2271b1; padding: 12px 15px;">
 				<strong><?php esc_html_e( 'Features:', 'entity-schema' ); ?></strong>
-				<?php esc_html_e( 'Drag-and-drop FAQ reordering, conflict management, service areas, and 150+ supported business types.', 'entity-schema' ); ?>
+				<?php
+				printf(
+					/* translators: %d: number of business types in the catalog */
+					esc_html__( 'Drag-and-drop FAQ reordering, conflict management, service areas, and %d+ supported business types.', 'entity-schema' ),
+					(int) Entisc_Admin_UI::business_type_count()
+				);
+				?>
 			</div>
 
 			<!-- Template Configuration -->
