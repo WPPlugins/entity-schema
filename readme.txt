@@ -4,7 +4,7 @@ Tags: schema, structured data, local seo, faq, seo
 Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 2.5.1
+Stable tag: 2.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -269,6 +269,16 @@ Green checkmarks = success!
 6. Schema output in page source - clean JSON-LD markup without bloat
 
 == Changelog ==
+
+= 2.6.0 - 2026-08-02 =
+
+* Added (Pro): Bowling Alley venue block on the Casino template — name, description, number of lanes, and its own hours (including Open 24/7), output as a `BowlingAlley` node contained in the casino.
+* Added (Pro): Casino Features checkboxes for offerings without their own schema.org type (sports betting, poker room, bingo, and more), output as `amenityFeature` on the casino itself.
+* Added (Pro): Ten new medical business types in the Healthcare group — Diet & Nutrition, Emergency Clinic, Geriatric Care, Midwifery, Nursing Care, Optometry, Ear Nose & Throat, Plastic Surgery, Podiatry, and Public Health — bringing the Pro catalog to 161 types.
+* Added (Pro): Per-location Country field on the Healthcare template. Locations without their own country inherit the organization's country; existing saved locations pick this up automatically.
+* Fixed (Pro): The saved Healthcare business type could silently revert on save in certain licensing states; the type list used for validation no longer depends on the license gate.
+* Fixed (Pro): Healthcare location and pharmacy phone numbers now inherit from the main phone number when left empty, matching the other templates.
+* Changed: Updated the bundled Freemius SDK to 2.13.4 (upstream re-release of 2.13.3 with a checkout fix and PHP compatibility improvements).
 
 = 2.5.1 - 2026-07-22 =
 

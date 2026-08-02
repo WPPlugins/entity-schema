@@ -23,7 +23,7 @@ Get started with Entity Schema in minutes!
 
 ### Step 1: Business Information
 
-1. **Business Type**: Select from 150+ options or enter custom Schema.org type
+1. **Business Type**: Select from 135+ options or enter custom Schema.org type
 2. **Business Name**: Your official business name
 3. **Legal Name** (optional): If different from business name
 4. **Description**: 200-300 character description

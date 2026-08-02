@@ -790,7 +790,7 @@ abstract class Entisc_Base_Template {
 	 * business-type catalog (Entisc_Admin_UI::all_business_type_values(true)):
 	 *
 	 * - Every catalog type whose minimum subClassOf depth below LocalBusiness
-	 *   is >= 2 (100 types; includes the MedicalBusiness specialty types such
+	 *   is >= 2 (110 types; includes the MedicalBusiness specialty types such
 	 *   as Dermatology/PrimaryCare, which the vocabulary types as
 	 *   MedicalSpecialty but still subclasses under MedicalBusiness).
 	 * - Five place types the catalog sells as business types that are NOT
@@ -841,9 +841,11 @@ abstract class Entisc_Base_Template {
 			'DaySpa',
 			'DepartmentStore',
 			'Dermatology',
+			'DietNutrition',
 			'Distillery',
 			'Electrician',
 			'ElectronicsStore',
+			'Emergency',
 			'ExerciseGym',
 			'FastFoodRestaurant',
 			'Florist',
@@ -851,6 +853,7 @@ abstract class Entisc_Base_Template {
 			'GardenStore',
 			'GasStation',
 			'GeneralContractor',
+			'Geriatric',
 			'GolfCourse',
 			'GroceryStore',
 			'Gynecologic',
@@ -870,6 +873,7 @@ abstract class Entisc_Base_Template {
 			'LiquorStore',
 			'Locksmith',
 			'MedicalClinic',
+			'Midwifery',
 			'MobilePhoneStore',
 			'Motel',
 			'MotorcycleDealer',
@@ -880,10 +884,13 @@ abstract class Entisc_Base_Template {
 			'NailSalon',
 			'NightClub',
 			'Notary',
+			'Nursing',
 			'Obstetric',
 			'OfficeEquipmentStore',
 			'Oncologic',
 			'Optician',
+			'Optometric',
+			'Otolaryngologic',
 			'OutletStore',
 			'PawnShop',
 			'Pediatric',
@@ -891,9 +898,12 @@ abstract class Entisc_Base_Template {
 			'Pharmacy',
 			'Physician',
 			'Physiotherapy',
+			'PlasticSurgery',
 			'Plumber',
+			'Podiatric',
 			'PrimaryCare',
 			'Psychiatric',
+			'PublicHealth',
 			'PublicSwimmingPool',
 			'Resort',
 			'Restaurant',
@@ -1264,6 +1274,9 @@ abstract class Entisc_Base_Template {
 	 *                               resolved only on reject, so the (translated)
 	 *                               label is built lazily and never on the
 	 *                               accept/empty path.
+	 * @param string          $field_key Field key encoded into the settings-error
+	 *                               code so the render side can place the message
+	 *                               inline next to the rejected field.
 	 * @return string Cleaned URL on accept, or $prior on reject/empty.
 	 */
 	protected function apply_gbp_validation( $raw, $prior, $label, $field_key = '' ) {

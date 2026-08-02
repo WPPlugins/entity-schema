@@ -3,7 +3,7 @@
  * Plugin Name: Entity Schema
  * Plugin URI: https://entityschema.com
  * Description: LocalBusiness schema with multi-type support (up to 4 @type values), 135+ business types, and FAQ schema. Clean JSON-LD, no dependencies.
- * Version: 2.5.1
+ * Version: 2.6.0
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Author: Entity Schema
@@ -119,7 +119,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 	}
 
 	// Plugin version.
-	define( 'ENTISC_VERSION', '2.5.1' );
+	define( 'ENTISC_VERSION', '2.6.0' );
 
 	define( 'ENTISC_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 	define( 'ENTISC_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -853,11 +853,14 @@ if ( function_exists( 'entisc_fs' ) ) {
 				'SportsOrganization',
 			);
 
-			// Business types Rank Math offers that the ES dropdown does not
-			// (RM's choices_business_types list is a superset). The RM sweep is
-			// type-based for nodes not keyed 'publisher' (e.g. RM Pro
+			// Business types Rank Math offers that the ES dropdown historically
+			// did not (RM's choices_business_types list is a superset). The RM
+			// sweep is type-based for nodes not keyed 'publisher' (e.g. RM Pro
 			// location-CPT pages emit the bare selected type), so these must be
 			// owned too or an RM site typed with one of them leaks its node.
+			// DietNutrition/Emergency/Geriatric now ALSO exist in the Pro
+			// Healthcare optgroup; they stay listed here because the free-build
+			// catalog lacks that optgroup and the merge below dedupes anyway.
 			$rank_math_only_types = array(
 				'AdultEntertainment',
 				'Airline',

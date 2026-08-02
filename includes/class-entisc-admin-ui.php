@@ -543,17 +543,31 @@ class Entisc_Admin_UI {
 				'MedicalBusiness'     => 'Medical Business (general)',
 				'CommunityHealth'     => 'Community Health Center',
 				'Dermatology'         => 'Dermatology',
+				'DietNutrition'       => 'Dietitian / Nutritionist',
+				// 'Emergency' (a schema.org MedicalBusiness subtype) is
+				// intentionally distinct from 'EmergencyService' in the Other
+				// optgroup (fire/ambulance-style services, routed to Universal).
+				// Both are correct; do not "deduplicate" them.
+				'Emergency'           => 'Emergency Medicine / Urgent Care',
+				'Geriatric'           => 'Geriatrics / Senior Care',
 				'Gynecologic'         => 'Gynecologic / OB-GYN',
 				'Hospital'            => 'Hospital',
 				'MedicalClinic'       => 'Medical Clinic',
 				'MedicalOrganization' => 'Medical Organization',
+				'Midwifery'           => 'Midwifery / Birth Center',
+				'Nursing'             => 'Nursing / Home Health / Hospice',
 				'Obstetric'           => 'Obstetric',
 				'Oncologic'           => 'Oncology',
+				'Optometric'          => 'Optometry / Eye Care',
+				'Otolaryngologic'     => 'ENT / Ear, Nose & Throat',
 				'Pediatric'           => 'Pediatric',
 				'Physician'           => 'Physician',
 				'Physiotherapy'       => 'Physical Therapy',
+				'PlasticSurgery'      => 'Plastic & Cosmetic Surgery',
+				'Podiatric'           => 'Podiatry / Foot & Ankle',
 				'PrimaryCare'         => 'Primary Care / Family Medicine',
 				'Psychiatric'         => 'Psychiatry / Behavioral Health',
+				'PublicHealth'        => 'Public Health',
 			);
 			// Add Casino to Entertainment.
 			$types['Entertainment']['Casino'] = 'Casino';
@@ -622,7 +636,7 @@ class Entisc_Admin_UI {
 	 * strings can never drift from the real dropdown contents again (shipped
 	 * "150+" strings sat next to a 135-type free catalog for two releases).
 	 * Gate-aware by default: the free build counts its own catalog (135),
-	 * the pro build its superset (151, and growing with catalog additions).
+	 * the pro build its superset (161, and growing with catalog additions).
 	 *
 	 * @param bool $include_all Forwarded to all_business_type_values(); true
 	 *                          bypasses the plan gate for the full catalog.
@@ -697,8 +711,10 @@ class Entisc_Admin_UI {
 	 * @param string $current_value Current business type.
 	 * @param string $option_name Option name for form fields.
 	 * @param bool   $show_custom Whether to show custom type field.
+	 * @param string $custom_value Saved custom business type, echoed back into the
+	 *                             custom field so it survives a page reload.
 	 */
-	public static function business_type_dropdown( $current_value, $option_name, $show_custom = true ) {
+	public static function business_type_dropdown( $current_value, $option_name, $show_custom = true, $custom_value = '' ) {
 		$business_types = self::get_business_types();
 
 		?>
@@ -727,6 +743,7 @@ class Entisc_Admin_UI {
 			<label><?php esc_html_e( 'Custom Business Type', 'entity-schema' ); ?></label>
 			<input type="text"
 				name="<?php echo esc_attr( $option_name ); ?>[custom_business_type]"
+				value="<?php echo esc_attr( $custom_value ); ?>"
 				placeholder="e.g., MedicalClinic, ProfessionalService"
 				id="entisc-custom-business-type">
 			<small><?php esc_html_e( 'Optional: Enter a specific Schema.org type not in the list above.', 'entity-schema' ); ?> <a href="https://schema.org/LocalBusiness" target="_blank"><?php esc_html_e( 'See all types', 'entity-schema' ); ?></a></small>
