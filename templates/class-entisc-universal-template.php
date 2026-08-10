@@ -104,9 +104,9 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 			'description'               => '',
 			'url'                       => '',
 			'logo_id'                   => '',
-			'logo_id_url'               => '',
+			'logo'                      => '',
 			'image_id'                  => '',
-			'image_id_url'              => '',
+			'image'                     => '',
 			'additional_images'         => array(),
 
 			// Locations (using base class structure).
@@ -141,7 +141,7 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 			// Business Details.
 			'payment_methods'           => array(),
 			'price_range'               => '',
-			'founded_date'              => '',
+			'founding_date'             => '',
 			'tax_id'                    => '',
 			'duns_number'               => '',
 			'email'                     => '',
@@ -425,20 +425,30 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 			<?php
 			// Logo.
 			$this->render_media_selector(
-				'logo_id',
+				'logo',
 				'Logo',
 				$data['logo_id'],
 				'Square or horizontal logo, minimum 112x112 pixels',
-				$data['logo_id_url'] ?? ''
+				$data['logo'] ?? '',
+				array(
+					'dom_id'   => 'logo_id',
+					'url_name' => $this->option_name . '[logo]',
+					'id_name'  => $this->option_name . '[logo_id]',
+				)
 			);
 
 			// Primary Image.
 			$this->render_media_selector(
-				'image_id',
+				'image',
 				'Primary Image',
 				$data['image_id'],
 				'Main image representing your business',
-				$data['image_id_url'] ?? ''
+				$data['image'] ?? '',
+				array(
+					'dom_id'   => 'image_id',
+					'url_name' => $this->option_name . '[image]',
+					'id_name'  => $this->option_name . '[image_id]',
+				)
 			);
 			?>
 
@@ -544,8 +554,8 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 					<div class="entisc-field-row">
 						<div class="entisc-field">
 							<label>Postal Code *</label>
-							<input type="text" name="<?php echo esc_attr( $this->option_name ); ?>[locations][0][zip]"
-								value="<?php echo esc_attr( $location['zip'] ?? '' ); ?>">
+							<input type="text" name="<?php echo esc_attr( $this->option_name ); ?>[locations][0][postal_code]"
+								value="<?php echo esc_attr( $location['postal_code'] ?? '' ); ?>">
 						</div>
 
 						<div class="entisc-field">
@@ -608,48 +618,19 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 		<div class="entisc-section">
 			<h2>Service Area</h2>
 			<p>Define the geographic areas your business serves. This helps search engines understand your coverage area.</p>
-			<p><small><?php esc_html_e( 'Add each city, county, or state you serve as a separate entry. Multiple specific entries create stronger search signals than a single broad one. Use AdministrativeArea for regions that don\'t fit the other categories, such as a metropolitan area or district.', 'entity-schema' ); ?></small></p>
+			<p><small><?php esc_html_e( 'Add each city, county, or state you serve as a separate entry. Multiple specific entries create stronger search signals than a single broad one.', 'entity-schema' ); ?></small></p>
 
 			<div id="entisc-service-areas-container">
 				<?php
 				$service_areas = ! empty( $data['service_areas'] ) ? $data['service_areas'] : array( array() );
-				foreach ( $service_areas as $sa_index => $area ) :
-					?>
-				<div class="entisc-service-area-item" style="background: #f9f9f9; padding: 15px; margin-bottom: 10px; border-radius: 4px; border: 1px solid #ddd;">
-					<div class="entisc-field-row">
-						<div class="entisc-field">
-							<label>Area Type</label>
-							<select name="<?php echo esc_attr( $this->option_name ); ?>[service_areas][<?php echo esc_attr( $sa_index ); ?>][type]" style="width: 200px;">
-								<option value="City" <?php selected( $area['type'] ?? 'City', 'City' ); ?>>City</option>
-								<option value="State" <?php selected( $area['type'] ?? '', 'State' ); ?>>State</option>
-								<option value="Country" <?php selected( $area['type'] ?? '', 'Country' ); ?>>Country</option>
-								<option value="AdministrativeArea" <?php selected( $area['type'] ?? '', 'AdministrativeArea' ); ?>>AdministrativeArea</option>
-							</select>
-						</div>
-						<div class="entisc-field" style="flex: 2;">
-							<label>Area Name *</label>
-							<input type="text"
-								name="<?php echo esc_attr( $this->option_name ); ?>[service_areas][<?php echo esc_attr( $sa_index ); ?>][name]"
-								value="<?php echo esc_attr( $area['name'] ?? '' ); ?>"
-								placeholder="e.g., Santa Fe, New Mexico">
-						</div>
-					</div>
-					<div class="entisc-field">
-						<label>Wikipedia/Wikidata URL (Optional)</label>
-						<input type="url"
-							name="<?php echo esc_attr( $this->option_name ); ?>[service_areas][<?php echo esc_attr( $sa_index ); ?>][same_as]"
-							value="<?php echo esc_attr( $area['same_as'] ?? '' ); ?>"
-							placeholder="https://en.wikipedia.org/wiki/Santa_Fe,_New_Mexico">
-						<small>Link to the Wikipedia or Wikidata page for this area for stronger entity signals.</small>
-					</div>
-					<?php if ( $sa_index > 0 ) : ?>
-					<button type="button" class="button button-small button-link-delete entisc-remove-service-area">
-						Remove Area
-					</button>
-					<?php endif; ?>
-				</div>
-				<?php endforeach; ?>
+				foreach ( $service_areas as $sa_index => $area ) {
+					$this->render_org_service_area_row( $sa_index, $area );
+				}
+				?>
 			</div>
+			<script type="text/template" id="entisc-org-sa-row-template">
+				<?php $this->render_org_service_area_row( '{{INDEX}}', array() ); ?>
+			</script>
 
 			<div class="entisc-button-row">
 				<button type="button" class="button button-secondary entisc-add-service-area">
@@ -857,14 +838,7 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 			<?php Entisc_Admin_UI::price_range_field( $data['price_range'], $this->option_name ); ?>
 
 			<div class="entisc-field-row">
-				<div class="entisc-field">
-					<label for="universal_founded_date">Founded Date</label>
-					<input type="date"
-						id="universal_founded_date"
-						name="<?php echo esc_attr( $this->option_name ); ?>[founded_date]"
-						value="<?php echo esc_attr( $data['founded_date'] ); ?>">
-					<small>When your business was established</small>
-				</div>
+				<?php Entisc_Admin_UI::founding_date_field( $data['founding_date'], $this->option_name, 'universal_founding_date' ); ?>
 
 				<div class="entisc-field">
 					<label for="universal_tax_id">Tax ID / EIN</label>
@@ -1042,8 +1016,8 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 			$organization['description'] = $data['description'];
 		}
 
-		if ( ! empty( $data['founded_date'] ) ) {
-			$organization['foundingDate'] = $data['founded_date'];
+		if ( ! empty( $data['founding_date'] ) ) {
+			$organization['foundingDate'] = $data['founding_date'];
 		}
 
 		if ( ! empty( $data['tax_id'] ) ) {
@@ -1083,13 +1057,21 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 		}
 
 		if ( ! empty( $data['phone'] ) ) {
-			$organization['telephone'] = $this->sanitize_phone( $data['phone'] );
+			$org_phone_country = '';
+			if ( ! empty( $renderable_locations ) ) {
+				$first_renderable  = reset( $renderable_locations ); // Keys may be preserved; do not assume [0].
+				$org_phone_country = $first_renderable['country'] ?? '';
+			}
+			$org_phone = self::normalize_telephone( $data['phone'], $org_phone_country );
+			if ( '' !== $org_phone ) {
+				$organization['telephone'] = $org_phone;
+			}
 		}
 
 		// Logo - check URL field first, then ID field.
-		if ( ! empty( $data['logo_id_url'] ) ) {
+		if ( ! empty( $data['logo'] ) ) {
 			// User pasted a URL directly.
-			$organization['logo'] = esc_url( $data['logo_id_url'] );
+			$organization['logo'] = esc_url( $data['logo'] );
 		} elseif ( ! empty( $data['logo_id'] ) ) {
 			// User selected from media library.
 			$logo = $this->generate_image_schema( $data['logo_id'] );
@@ -1099,9 +1081,9 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 		}
 
 		// Primary image - check URL field first, then ID field.
-		if ( ! empty( $data['image_id_url'] ) ) {
+		if ( ! empty( $data['image'] ) ) {
 			// User pasted a URL directly.
-			$organization['image'] = esc_url( $data['image_id_url'] );
+			$organization['image'] = esc_url( $data['image'] );
 		} elseif ( ! empty( $data['image_id'] ) ) {
 			// User selected from media library.
 			$image = $this->generate_image_schema( $data['image_id'] );
@@ -1564,10 +1546,10 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 		}
 
 		// Contact info - inherit from business if not set at location level.
-		if ( ! empty( $location['phone'] ) ) {
-			$location_entity['telephone'] = $this->sanitize_phone( $location['phone'] );
-		} elseif ( ! empty( $data['phone'] ) ) {
-			$location_entity['telephone'] = $this->sanitize_phone( $data['phone'] );
+		$loc_phone_raw = ! empty( $location['phone'] ) ? $location['phone'] : ( $data['phone'] ?? '' );
+		$loc_phone     = self::normalize_telephone( $loc_phone_raw, $location['country'] ?? '' );
+		if ( '' !== $loc_phone ) {
+			$location_entity['telephone'] = $loc_phone;
 		}
 
 		if ( ! empty( $location['email'] ) ) {
@@ -1711,8 +1693,8 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 		$location_entity = self::apply_type_conditional_fields( $location_entity, $data, $business_type, $additional_types );
 
 		// Logo and image.
-		if ( ! empty( $data['logo_id_url'] ) ) {
-			$location_entity['logo'] = esc_url( $data['logo_id_url'] );
+		if ( ! empty( $data['logo'] ) ) {
+			$location_entity['logo'] = esc_url( $data['logo'] );
 		} elseif ( ! empty( $data['logo_id'] ) ) {
 			$logo = $this->generate_image_schema( $data['logo_id'] );
 			if ( $logo ) {
@@ -1720,8 +1702,8 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 			}
 		}
 
-		if ( ! empty( $data['image_id_url'] ) ) {
-			$location_entity['image'] = esc_url( $data['image_id_url'] );
+		if ( ! empty( $data['image'] ) ) {
+			$location_entity['image'] = esc_url( $data['image'] );
 		} elseif ( ! empty( $data['image_id'] ) ) {
 			$image = $this->generate_image_schema( $data['image_id'] );
 			if ( $image ) {
@@ -1746,7 +1728,7 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 		$clean['street_address'] = sanitize_text_field( $location['street_address'] ?? '' );
 		$clean['city']           = sanitize_text_field( $location['city'] ?? '' );
 		$clean['state']          = sanitize_text_field( $location['state'] ?? '' );
-		$clean['zip']            = sanitize_text_field( $location['zip'] ?? '' );
+		$clean['postal_code']    = sanitize_text_field( $location['postal_code'] ?? '' );
 		$clean['country']        = sanitize_text_field( $location['country'] ?? '' );
 		$clean['phone']          = sanitize_text_field( $location['phone'] ?? '' );
 		$clean['email']          = sanitize_email( $location['email'] ?? '' );
@@ -1779,7 +1761,11 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 		// Per-location service-area override (typed repeater). Empty -> the
 		// location inherits the global service areas at output time.
 		$clean['service_areas'] = $this->sanitize_service_areas( $location['service_areas'] ?? array() );
-		return $clean;
+		// Retain unknown row keys raw (Phase 0 §3). Sanitized keys above
+		// always win; foreign-template spellings (e.g. a Healthcare
+		// 'street'/'postal' row validated after a reroute) survive as
+		// orphans instead of being destroyed, so reroutes stay reversible.
+		return $clean + $location;
 	}
 
 	/**
@@ -1878,10 +1864,10 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 		$validated['email'] = sanitize_email( $input['email'] ?? '' );
 
 		// Media - both IDs and URLs.
-		$validated['logo_id']      = absint( $input['logo_id'] ?? 0 );
-		$validated['logo_id_url']  = esc_url_raw( $input['logo_id_url'] ?? '' );
-		$validated['image_id']     = absint( $input['image_id'] ?? 0 );
-		$validated['image_id_url'] = esc_url_raw( $input['image_id_url'] ?? '' );
+		$validated['logo_id']  = absint( $input['logo_id'] ?? 0 );
+		$validated['logo']     = esc_url_raw( $input['logo'] ?? '' );
+		$validated['image_id'] = absint( $input['image_id'] ?? 0 );
+		$validated['image']    = esc_url_raw( $input['image'] ?? '' );
 
 		// Locations - sanitize each field per entry.
 		$validated['locations'] = array();
@@ -1952,7 +1938,7 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 			? array_map( 'sanitize_text_field', $input['payment_methods'] )
 			: array();
 		$validated['price_range']     = sanitize_text_field( $input['price_range'] ?? '' );
-		$validated['founded_date']    = sanitize_text_field( $input['founded_date'] ?? '' );
+		$validated['founding_date']   = $this->validate_founding_date( $input['founding_date'] ?? '', $this->get_settings()['founding_date'] ?? '' );
 		$validated['tax_id']          = sanitize_text_field( $input['tax_id'] ?? '' );
 		$validated['duns_number']     = sanitize_text_field( $input['duns_number'] ?? '' );
 
@@ -1975,6 +1961,10 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 			$validated['number_of_employees'] = $input['number_of_employees'];
 		}
 
-		return $validated;
+		// Retain unknown top-level keys raw (Phase 0 §3: stop deleting keys
+		// this template doesn't manage). $validated wins for every key it
+		// defines — including 'locations', so the '{{INDEX}}' placeholder
+		// row stays dropped.
+		return is_array( $input ) ? $validated + $input : $validated;
 	}
 }

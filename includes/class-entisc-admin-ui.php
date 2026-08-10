@@ -294,6 +294,27 @@ class Entisc_Admin_UI {
 	}
 
 	/**
+	 * Shared "Year Founded" input (Phase 0 §2.1). A text input on purpose:
+	 * the old date picker forced users to invent a month and day. The label
+	 * and helper steer to a bare year; a real full date is still accepted.
+	 *
+	 * @param string $value       Current founding_date value.
+	 * @param string $option_name Settings option name for the field name attr.
+	 * @param string $field_id    HTML id (unique per template form).
+	 */
+	public static function founding_date_field( $value, $option_name, $field_id = 'founding_date' ) {
+		?>
+		<div class="entisc-field">
+			<label for="<?php echo esc_attr( $field_id ); ?>"><?php esc_html_e( 'Year Founded', 'entity-schema' ); ?></label>
+			<input type="text" id="<?php echo esc_attr( $field_id ); ?>"
+				name="<?php echo esc_attr( $option_name ); ?>[founding_date]"
+				value="<?php echo esc_attr( $value ); ?>" maxlength="10">
+			<small><?php esc_html_e( '4-digit year (e.g. 1985). Full dates accepted as YYYY-MM-DD.', 'entity-schema' ); ?></small>
+		</div>
+		<?php
+	}
+
+	/**
 	 * Render a tabbed interface.
 	 *
 	 * @param array $tabs Array of tabs with 'id', 'label', and 'content' keys.

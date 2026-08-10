@@ -4,7 +4,7 @@ Tags: schema, structured data, local seo, faq, seo
 Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 2.6.0
+Stable tag: 2.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -269,6 +269,22 @@ Green checkmarks = success!
 6. Schema output in page source - clean JSON-LD markup without bloat
 
 == Changelog ==
+
+= 2.8.0 - 2026-08-09 =
+* Changed (Pro): Healthcare multi-location output is now a flat `@graph` (organization node plus `@id`'d location and pharmacy nodes), matching the Universal template's structure. The organization node is `Organization` whenever at least one location renders; location nodes now carry the selected medical business type instead of always being `MedicalClinic`. Note for anyone consuming the raw JSON-LD: location `@id`s changed from `#clinic-0` (0-based) to `#location-1` (1-based), and pharmacies now have their own `#pharmacy-N` `@id` instead of being anonymous.
+* Changed: Every service area now outputs as `AdministrativeArea` with a name and, when provided, a Wikipedia/Wikidata link. The old Area Type dropdown (City/State/Country) is gone.
+* Changed: Phone numbers in the JSON-LD output are now formatted consistently (E.164); numbers that cannot be parsed are omitted rather than published malformed. Your saved values are unchanged.
+* Changed: The home page schema now includes every location, even ones with their own dedicated location page.
+* Changed (Pro): Nonprofit locations can now have their own service areas, overriding the organization-wide list; a location without its own areas still inherits the organization's.
+* Fixed (Pro): The "Add Area" button for per-location service areas on the Healthcare template did not respond to clicks.
+
+= 2.7.0 - 2026-08-06 =
+* Changed: Stored settings now use one canonical field naming shared by all templates; existing data migrates automatically (a pre-migration backup is kept). Schema output is unchanged.
+* Changed: Year Founded accepts a 4-digit year or a full YYYY-MM-DD date and is validated on save.
+
+= 2.6.1 - 2026-08-05 =
+* Fixed: Healthcare locations with an address but no name now emit a clinic node under the business name instead of being silently skipped.
+* Changed: Saving settings no longer deletes data keys the active template does not recognize - unrecognized keys submitted with a save are now kept instead of being destroyed.
 
 = 2.6.0 - 2026-08-02 =
 

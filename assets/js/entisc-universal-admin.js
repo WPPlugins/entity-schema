@@ -290,33 +290,13 @@ jQuery(document).ready(function($) {
     // ============================================
     var serviceAreaIndex = parseInt(config.serviceAreaIndex, 10) || 1;
 
-    // Add service area
+    // Add service area — clones the inert PHP-rendered row template so the
+    // markup has a single source of truth (no hand-built HTML string).
     $('.entisc-add-service-area').click(function(e) {
         e.preventDefault();
-        var template = '<div class="entisc-service-area-item" style="background: #f9f9f9; padding: 15px; margin-bottom: 10px; border-radius: 4px; border: 1px solid #ddd;">' +
-            '<div class="entisc-field-row">' +
-                '<div class="entisc-field">' +
-                    '<label>Area Type</label>' +
-                    '<select name="' + optionName + '[service_areas][' + serviceAreaIndex + '][type]" style="width: 200px;">' +
-                        '<option value="City" selected>City</option>' +
-                        '<option value="State">State</option>' +
-                        '<option value="Country">Country</option>' +
-                        '<option value="AdministrativeArea">AdministrativeArea</option>' +
-                    '</select>' +
-                '</div>' +
-                '<div class="entisc-field" style="flex: 2;">' +
-                    '<label>Area Name *</label>' +
-                    '<input type="text" name="' + optionName + '[service_areas][' + serviceAreaIndex + '][name]" placeholder="e.g., Santa Fe, New Mexico">' +
-                '</div>' +
-            '</div>' +
-            '<div class="entisc-field">' +
-                '<label>Wikipedia/Wikidata URL (Optional)</label>' +
-                '<input type="url" name="' + optionName + '[service_areas][' + serviceAreaIndex + '][same_as]" placeholder="https://en.wikipedia.org/wiki/Santa_Fe,_New_Mexico">' +
-                '<small>Link to the Wikipedia or Wikidata page for this area for stronger entity signals.</small>' +
-            '</div>' +
-            '<button type="button" class="button button-small button-link-delete entisc-remove-service-area">Remove Area</button>' +
-        '</div>';
-        $('#entisc-service-areas-container').append(template);
+        var row = $('#entisc-org-sa-row-template').html()
+            .replace(/\{\{INDEX\}\}/g, serviceAreaIndex);
+        $('#entisc-service-areas-container').append(row);
         serviceAreaIndex++;
     });
 

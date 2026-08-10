@@ -15,6 +15,8 @@ if ( ! defined( 'WPINC' ) ) {
 	die;
 }
 
+require_once __DIR__ . '/class-entisc-schema-migrator.php';
+
 /**
  * Abstract base template class for all Entity Schema templates.
  *
@@ -138,6 +140,13 @@ abstract class Entisc_Base_Template {
 	 */
 	public function get_settings() {
 		$settings = get_option( $this->option_name, array() );
+		// Read guard (Phase 0 Session 2): migrate stale blobs in memory so
+		// renders are canonical from the first post-deploy request. Zero
+		// extra queries and NO writes here — persistence happens once on the
+		// admin_init upgrade pass (Entity_Schema::run_upgrade()).
+		if ( is_array( $settings ) && ! empty( $settings ) ) {
+			$settings = Entisc_Schema_Migrator::migrate( $settings );
+		}
 		return wp_parse_args( $settings, $this->get_default_settings() );
 	}
 
@@ -385,33 +394,66 @@ abstract class Entisc_Base_Template {
 	/**
 	 * Render a single per-location service-area row.
 	 *
-	 * The "County" type is intentionally absent (not a valid areaServed target);
-	 * a county is entered as AdministrativeArea or City. The JS clone template
-	 * uses {{LOC}}/{{AREA}} placeholders for the indices.
+	 * Two fields: Area Name (required) and Wikipedia/Wikidata URL (optional).
+	 * Output always emits @type AdministrativeArea, so there is no type
+	 * choice. The JS clone template uses {{LOC}}/{{AREA}} placeholders.
 	 *
 	 * @param int|string $location_index Location index.
 	 * @param int|string $area_index     Area index within the location.
-	 * @param array      $area           Area data ({type, name}).
+	 * @param array      $area           Area data ({name, same_as}).
 	 */
 	protected function render_location_service_area_row( $location_index, $area_index, $area = array() ) {
 		$name_base = $this->option_name . '[locations][' . $location_index . '][service_areas][' . $area_index . ']';
-		$type      = $area['type'] ?? 'City';
 		?>
-		<div class="entisc-loc-sa-item" style="display:flex; gap:8px; align-items:flex-end; margin-bottom:8px;">
-			<div class="entisc-field">
-				<label><?php esc_html_e( 'Area Type', 'entity-schema' ); ?></label>
-				<select name="<?php echo esc_attr( $name_base ); ?>[type]">
-					<option value="City" <?php selected( $type, 'City' ); ?>>City</option>
-					<option value="State" <?php selected( $type, 'State' ); ?>>State</option>
-					<option value="Country" <?php selected( $type, 'Country' ); ?>>Country</option>
-					<option value="AdministrativeArea" <?php selected( $type, 'AdministrativeArea' ); ?>>AdministrativeArea</option>
-				</select>
+		<div class="entisc-loc-sa-item" style="display:flex; gap:8px; align-items:flex-start; margin-bottom:8px;">
+			<div class="entisc-field" style="flex:1;">
+				<label><?php esc_html_e( 'Area Name', 'entity-schema' ); ?></label>
+				<input type="text" name="<?php echo esc_attr( $name_base ); ?>[name]" value="<?php echo esc_attr( $area['name'] ?? '' ); ?>" placeholder="<?php echo esc_attr__( 'e.g., Santa Fe, New Mexico', 'entity-schema' ); ?>">
 			</div>
 			<div class="entisc-field" style="flex:2;">
-				<label><?php esc_html_e( 'Area Name', 'entity-schema' ); ?></label>
-				<input type="text" name="<?php echo esc_attr( $name_base ); ?>[name]" value="<?php echo esc_attr( $area['name'] ?? '' ); ?>" placeholder="<?php echo esc_attr__( 'e.g., Santa Fe', 'entity-schema' ); ?>">
+				<label><?php esc_html_e( 'Wikipedia/Wikidata URL (Optional)', 'entity-schema' ); ?></label>
+				<input type="text" name="<?php echo esc_attr( $name_base ); ?>[same_as]" value="<?php echo esc_attr( $area['same_as'] ?? '' ); ?>" placeholder="https://en.wikipedia.org/wiki/...">
+				<small><?php esc_html_e( 'Link to the Wikipedia or Wikidata page for this area for stronger entity signals.', 'entity-schema' ); ?></small>
 			</div>
-			<button type="button" class="button button-small button-link-delete entisc-loc-remove-service-area"><?php esc_html_e( 'Remove', 'entity-schema' ); ?></button>
+			<button type="button" class="button button-small button-link-delete entisc-loc-remove-service-area" style="margin-top:20px;"><?php esc_html_e( 'Remove', 'entity-schema' ); ?></button>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render a single org-level service-area row (shared by Universal,
+	 * Healthcare, and Nonprofit — markup previously triplicated).
+	 *
+	 * @param int|string $sa_index     Row index (or '{{INDEX}}' in the clone template).
+	 * @param array      $area         Area data ({name, same_as}).
+	 * @param string     $remove_class CSS class the template's remove handler is bound to.
+	 */
+	protected function render_org_service_area_row( $sa_index, $area = array(), $remove_class = 'entisc-remove-service-area' ) {
+		$name_base = $this->option_name . '[service_areas][' . $sa_index . ']';
+		?>
+		<div class="entisc-service-area-item" style="background: #f9f9f9; padding: 15px; margin-bottom: 10px; border-radius: 4px; border: 1px solid #ddd;">
+			<div class="entisc-field-row">
+				<div class="entisc-field" style="flex: 1;">
+					<label><?php esc_html_e( 'Area Name *', 'entity-schema' ); ?></label>
+					<input type="text"
+						name="<?php echo esc_attr( $name_base ); ?>[name]"
+						value="<?php echo esc_attr( $area['name'] ?? '' ); ?>"
+						placeholder="<?php echo esc_attr__( 'e.g., Santa Fe, New Mexico', 'entity-schema' ); ?>">
+				</div>
+				<div class="entisc-field" style="flex: 2;">
+					<label><?php esc_html_e( 'Wikipedia/Wikidata URL (Optional)', 'entity-schema' ); ?></label>
+					<input type="text"
+						name="<?php echo esc_attr( $name_base ); ?>[same_as]"
+						value="<?php echo esc_attr( $area['same_as'] ?? '' ); ?>"
+						placeholder="https://en.wikipedia.org/wiki/...">
+					<small><?php esc_html_e( 'Link to the Wikipedia or Wikidata page for this area for stronger entity signals.', 'entity-schema' ); ?></small>
+				</div>
+			</div>
+			<?php if ( '0' !== (string) $sa_index ) : ?>
+			<button type="button" class="button button-small button-link-delete <?php echo esc_attr( $remove_class ); ?>">
+				<?php esc_html_e( 'Remove Area', 'entity-schema' ); ?>
+			</button>
+			<?php endif; ?>
 		</div>
 		<?php
 	}
@@ -532,8 +574,8 @@ abstract class Entisc_Base_Template {
 		if ( ! empty( $location_data['state'] ) ) {
 			$address['addressRegion'] = $location_data['state'];
 		}
-		if ( ! empty( $location_data['zip'] ) ) {
-			$address['postalCode'] = $location_data['zip'];
+		if ( ! empty( $location_data['postal_code'] ) ) {
+			$address['postalCode'] = $location_data['postal_code'];
 		}
 		if ( ! empty( $location_data['country'] ) ) {
 			$address['addressCountry'] = $location_data['country'];
@@ -543,34 +585,14 @@ abstract class Entisc_Base_Template {
 	}
 
 	/**
-	 * Normalize a stored service-area type to a valid schema.org areaServed target.
-	 *
-	 * The areaServed property accepts Text, AdministrativeArea, GeoShape, or Place;
-	 * AdministrativeArea's subtypes are City, State, Country, and SchoolDistrict.
-	 * There is no "County" type, so legacy stored "County" values are mapped to
-	 * the generic AdministrativeArea (a county is a valid AdministrativeArea).
-	 * Any unrecognized value falls back to City, preserving prior behavior.
-	 *
-	 * @param string $type Stored area type.
-	 * @return string A valid schema.org type for areaServed.
-	 */
-	protected function normalize_area_type( $type ) {
-		$type = (string) $type;
-		if ( 'County' === $type ) {
-			return 'AdministrativeArea';
-		}
-		$valid = array( 'City', 'State', 'Country', 'AdministrativeArea' );
-		return in_array( $type, $valid, true ) ? $type : 'City';
-	}
-
-	/**
 	 * Build an areaServed array from a list of structured service-area entries.
 	 *
-	 * Each entry is {type, name, same_as}; the type is normalized (see
-	 * normalize_area_type()) and blank-named entries are skipped. Returns an
-	 * array of name-only typed nodes (with optional sameAs), matching the shape
-	 * the templates have always emitted. Returns an empty array when there is
-	 * nothing valid to emit, so callers can omit areaServed entirely.
+	 * Every entry is emitted as an AdministrativeArea node; the legacy per-row
+	 * `type` key (City/State/Country/County) is deliberately ignored and never
+	 * migrated. Blank-named entries are skipped. Returns an array of name-only
+	 * typed nodes (with optional sameAs), matching the shape the templates have
+	 * always emitted. Returns an empty array when there is nothing valid to
+	 * emit, so callers can omit areaServed entirely.
 	 *
 	 * @param mixed $areas List of service-area entries.
 	 * @return array areaServed nodes (possibly empty).
@@ -584,8 +606,10 @@ abstract class Entisc_Base_Template {
 			if ( ! is_array( $area ) || empty( $area['name'] ) ) {
 				continue;
 			}
+			// Always AdministrativeArea: the legacy per-row `type` key
+			// (City/State/Country) is deliberately ignored, never migrated.
 			$entry = array(
-				'@type' => $this->normalize_area_type( $area['type'] ?? 'City' ),
+				'@type' => 'AdministrativeArea',
 				'name'  => $area['name'],
 			);
 			if ( ! empty( $area['same_as'] ) ) {
@@ -599,13 +623,13 @@ abstract class Entisc_Base_Template {
 	/**
 	 * Sanitize a list of structured service-area entries for storage.
 	 *
-	 * Mirrors build_area_served()'s normalization at the save layer: each entry's
-	 * type is normalized (legacy "County" -> "AdministrativeArea"), the name is
-	 * sanitized, and blank-named entries are dropped. Used for both the global
+	 * The name is sanitized and blank-named entries are dropped. The stored
+	 * shape is name + same_as only; no `type` key is written (build_area_served()
+	 * always emits AdministrativeArea regardless). Used for both the global
 	 * service-area repeater and any per-location override.
 	 *
 	 * @param mixed $areas Raw submitted service-area entries.
-	 * @return array Sanitized entries ({type, name, same_as}).
+	 * @return array Sanitized entries ({name, same_as}).
 	 */
 	protected function sanitize_service_areas( $areas ) {
 		if ( empty( $areas ) || ! is_array( $areas ) ) {
@@ -616,39 +640,41 @@ abstract class Entisc_Base_Template {
 			if ( ! is_array( $area ) || empty( $area['name'] ) ) {
 				continue;
 			}
+			$same_as = esc_url_raw( $area['same_as'] ?? '' );
+			$this->flag_non_wiki_service_area_url( $same_as );
 			$out[] = array(
-				'type'    => $this->normalize_area_type( $area['type'] ?? 'City' ),
 				'name'    => sanitize_text_field( $area['name'] ),
-				'same_as' => esc_url_raw( $area['same_as'] ?? '' ),
+				'same_as' => $same_as,
 			);
 		}
 		return $out;
 	}
 
 	/**
-	 * Build a plain-Text areaServed array from a newline-separated string.
+	 * Warn (without blocking the save) when a service-area URL is not a
+	 * Wikipedia/Wikidata page. Guarded so the front-end render path and the
+	 * test harness need no add_settings_error() stub.
 	 *
-	 * Used by the per-location override on templates whose location markup is
-	 * built as JS strings (Healthcare, Nonprofit), where one area is entered per
-	 * line. Each non-empty line is emitted as a plain Text value, which is a
-	 * valid areaServed target. Subtypes are intentionally NOT inferred from the
-	 * text.
-	 *
-	 * @param mixed $text Newline-separated area names.
-	 * @return array List of Text strings (possibly empty).
+	 * @param string $url Sanitized URL ('' allowed).
 	 */
-	protected function build_area_served_text( $text ) {
-		if ( ! is_string( $text ) || '' === trim( $text ) ) {
-			return array();
+	protected function flag_non_wiki_service_area_url( $url ) {
+		if ( '' === $url || ! function_exists( 'add_settings_error' ) ) {
+			return;
 		}
-		$out = array();
-		foreach ( preg_split( '/\r\n|\r|\n/', $text ) as $line ) {
-			$line = trim( $line );
-			if ( '' !== $line ) {
-				$out[] = $line;
-			}
+		$host = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
+		if ( in_array( $host, array( 'en.wikipedia.org', 'www.wikidata.org' ), true ) ) {
+			return;
 		}
-		return $out;
+		add_settings_error(
+			$this->option_name,
+			'entisc_service_area_url',
+			sprintf(
+				/* translators: %s: the URL the user entered */
+				__( 'Service area link "%s" was saved, but only en.wikipedia.org or www.wikidata.org URLs provide entity signals.', 'entity-schema' ),
+				$url
+			),
+			'warning'
+		);
 	}
 
 	/**
@@ -993,6 +1019,50 @@ abstract class Entisc_Base_Template {
 	}
 
 	/**
+	 * Normalize a stored phone number to E.164 at render time.
+	 *
+	 * Storage is never touched — users and importers write any format; this
+	 * runs only when building JSON-LD. US/NANP numbers render hyphenated
+	 * (+1-XXX-XXX-XXXX). Non-US numbers (per the node's address country)
+	 * render compact (+XXXXXXXXXXX) when a '+' country code is present;
+	 * without one, digits pass through unchanged because fabricating a
+	 * country code would corrupt the number.
+	 *
+	 * @param string $phone   Raw stored phone number.
+	 * @param string $country Address country of the owning node ('' = US).
+	 * @return string Normalized number, or '' when the property must be omitted.
+	 */
+	public static function normalize_telephone( $phone, $country = '' ) {
+		if ( ! is_string( $phone ) || '' === trim( $phone ) ) {
+			return '';
+		}
+		$has_plus = 0 === strpos( ltrim( $phone ), '+' );
+		$digits   = preg_replace( '/\D/', '', $phone );
+		if ( '' === $digits ) {
+			return '';
+		}
+
+		$country_norm = strtoupper( trim( (string) $country ) );
+		$is_us        = in_array( $country_norm, array( '', 'US', 'USA', 'UNITED STATES' ), true );
+
+		if ( $is_us ) {
+			if ( 10 === strlen( $digits ) ) {
+				$digits = '1' . $digits;
+			}
+			if ( 11 === strlen( $digits ) && '1' === $digits[0] ) {
+				return '+1-' . substr( $digits, 1, 3 ) . '-' . substr( $digits, 4, 3 ) . '-' . substr( $digits, 7 );
+			}
+			// An explicitly international number stored on a US node.
+			return ( $has_plus && strlen( $digits ) >= 10 ) ? '+' . $digits : '';
+		}
+
+		if ( $has_plus ) {
+			return '+' . $digits;
+		}
+		return strlen( $digits ) >= 7 ? $digits : '';
+	}
+
+	/**
 	 * Sanitize text field.
 	 *
 	 * @param string $text Text to sanitize.
@@ -1293,6 +1363,35 @@ abstract class Entisc_Base_Template {
 			// has no stable field identity.
 			$code = '' !== $field_key ? $this->gbp_error_code( $field_key ) : 'entisc_gbp_invalid';
 			add_settings_error( self::GBP_ERROR_SLUG, $code, $this->gbp_error_for( $gbp['error'], $resolved ), 'error' );
+		}
+		return (string) $prior;
+	}
+
+	/**
+	 * Validate founding_date (Phase 0 §2.1): '' passes, YYYY or YYYY-MM-DD
+	 * pass, anything else is rejected and the prior stored value retained —
+	 * same reject-and-retain contract as the GBP URL field. This closes a
+	 * live gap: before 2.7.0 any string sanitized straight into foundingDate.
+	 *
+	 * @param string $raw   Posted value.
+	 * @param string $prior Previously stored value.
+	 * @return string Value to store.
+	 */
+	protected function validate_founding_date( $raw, $prior ) {
+		$raw = trim( (string) $raw );
+		if ( '' === $raw ) {
+			return '';
+		}
+		if ( preg_match( Entisc_Schema_Migrator::FOUNDING_DATE_REGEX, $raw ) ) {
+			return $raw;
+		}
+		if ( function_exists( 'add_settings_error' ) ) {
+			add_settings_error(
+				self::GBP_ERROR_SLUG,
+				'entisc_founding_date',
+				__( 'Year Founded must be a 4-digit year (e.g. 1985) or a full date (YYYY-MM-DD). The previous value was kept.', 'entity-schema' ),
+				'error'
+			);
 		}
 		return (string) $prior;
 	}

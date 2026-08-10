@@ -3,7 +3,7 @@
  * Plugin Name: Entity Schema
  * Plugin URI: https://entityschema.com
  * Description: LocalBusiness schema with multi-type support (up to 4 @type values), 135+ business types, and FAQ schema. Clean JSON-LD, no dependencies.
- * Version: 2.6.0
+ * Version: 2.8.0
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Author: Entity Schema
@@ -87,6 +87,8 @@ if ( function_exists( 'entisc_fs' ) ) {
 			delete_option( 'entisc_settings' );
 			delete_option( 'entisc_schema_data' );
 			delete_option( 'entisc_welcome_dismissed' );
+			delete_option( 'entisc_schema_data_backup_270' );
+			delete_option( 'entisc_migration_flags_270' );
 
 			// Delete all plugin post meta.
 			global $wpdb;
@@ -105,6 +107,8 @@ if ( function_exists( 'entisc_fs' ) ) {
 					delete_option( 'entisc_settings' );
 					delete_option( 'entisc_schema_data' );
 					delete_option( 'entisc_welcome_dismissed' );
+					delete_option( 'entisc_schema_data_backup_270' );
+					delete_option( 'entisc_migration_flags_270' );
 
                     // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 					$wpdb->query( "DELETE FROM {$wpdb->postmeta} WHERE meta_key IN ( 'entisc_faqs', 'entisc_faq_style', 'entisc_faq_heading_level' )" );
@@ -119,7 +123,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 	}
 
 	// Plugin version.
-	define( 'ENTISC_VERSION', '2.6.0' );
+	define( 'ENTISC_VERSION', '2.8.0' );
 
 	define( 'ENTISC_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 	define( 'ENTISC_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -131,6 +135,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 	}
 
 	// Load base class and shared components.
+	require_once ENTISC_PLUGIN_DIR . 'includes/class-entisc-schema-migrator.php';
 	require_once ENTISC_PLUGIN_DIR . 'includes/class-entisc-base-template.php';
 	require_once ENTISC_PLUGIN_DIR . 'includes/class-entisc-admin-ui.php';
 	require_once ENTISC_PLUGIN_DIR . 'includes/class-entisc-location-router.php';
@@ -288,11 +293,22 @@ if ( function_exists( 'entisc_fs' ) ) {
 			// For v1.0.3: No migrations needed, just establishing the upgrade system
 			// Future versions can add migration code here.
 
-			// Add data structure version to schema data if not present.
+			// Phase 0 Session 2: persist the canonical-key migration. The read
+			// guard in Entisc_Base_Template::get_settings() keeps renders correct
+			// between deploy and this admin_init pass; here the result is written
+			// once, after a one-time snapshot (the rollback path) and the
+			// bad-founding-date flags (surfaced as an admin notice).
 			$schema_data = get_option( $this->schema_option, array() );
-			if ( ! empty( $schema_data ) && ! isset( $schema_data['_schema_version'] ) ) {
-				$schema_data['_schema_version'] = '1.0';
-				update_option( $this->schema_option, $schema_data, false ); // No autoload - large data.
+			if ( is_array( $schema_data ) && ! empty( $schema_data )
+				&& version_compare( (string) ( $schema_data['_schema_version'] ?? '1.0' ), Entisc_Schema_Migrator::TARGET_VERSION, '<' ) ) {
+				if ( false === get_option( 'entisc_schema_data_backup_270' ) ) {
+					update_option( 'entisc_schema_data_backup_270', $schema_data, false );
+				}
+				$migration_flags = Entisc_Schema_Migrator::flags( $schema_data );
+				if ( ! empty( $migration_flags ) ) {
+					update_option( 'entisc_migration_flags_270', $migration_flags, false );
+				}
+				update_option( $this->schema_option, Entisc_Schema_Migrator::migrate( $schema_data ), false );
 			}
 
 			$this->migrate_unconfigured_defaults();
@@ -1434,79 +1450,10 @@ if ( function_exists( 'entisc_fs' ) ) {
 				$new_template = $this->get_template_for_business_type( $new_business_type );
 
 				if ( $old_template !== $new_template ) {
-					// PRESERVE COMMON FIELDS DURING TEMPLATE SWITCH
-					// Define fields that should be preserved across all templates.
-					$common_fields = array(
-						// Core business info.
-						'business_name',
-						'legal_name',
-						'description',
-						'url',
-						'logo',
-						'logo_url',
-						'image',
-						'image_url',
-						'founded_year',
-
-						// Contact info.
-						'phone',
-						'email',
-
-						// Address (legacy single-location).
-						'street',
-						'street_address',
-						'city',
-						'state',
-						'postal',
-						'postal_code',
-						'zip',
-						'country',
-						'latitude',
-						'longitude',
-
-						// Social profiles.
-						'facebook',
-						'instagram',
-						'twitter',
-						'linkedin',
-						'youtube',
-
-						// Ratings.
-						'rating_value',
-						'review_count',
-						'price_range',
-						'google_business_profile',
-
-						// Other common fields.
-						'number_of_employees',
-						'service_areas',
-						'mission',
-						'custom_business_type',
-					);
-
-					// Preserve common fields from old data if not in new input.
-					foreach ( $common_fields as $field ) {
-						// If field exists in old data but is empty/missing in new input, preserve it.
-						if ( ! empty( $old_data[ $field ] ) && empty( $input[ $field ] ) ) {
-							$input[ $field ] = $old_data[ $field ];
-						}
-					}
-
-					// Field name mapping between templates (handle variations).
-					$field_mappings = array(
-						'postal'         => 'postal_code',
-						'postal_code'    => 'postal',
-						'zip'            => 'postal_code',
-						'street'         => 'street_address',
-						'street_address' => 'street',
-					);
-
-					// Apply mappings - copy data between equivalent field names.
-					foreach ( $field_mappings as $old_name => $new_name ) {
-						if ( ! empty( $old_data[ $old_name ] ) && empty( $input[ $new_name ] ) ) {
-							$input[ $new_name ] = $old_data[ $old_name ];
-						}
-					}
+					// Canonical keys (2.7.0) made the old cross-template carry-forward
+					// and alias maps redundant: every template reads and writes the
+					// same spellings, and validate_settings() retains unknown keys
+					// carried by the save (Session 1 §3).
 
 					// Template is changing, set a transient to show notice.
 					set_transient(
@@ -1603,7 +1550,14 @@ if ( function_exists( 'entisc_fs' ) ) {
 
 			// If we have a template with validation, use it.
 			if ( $validation_template && method_exists( $validation_template, 'validate_settings' ) ) {
-				return $validation_template->validate_settings( $input );
+				$validated = $validation_template->validate_settings( $input );
+				if ( is_array( $validated ) ) {
+					// A save from a current form is canonical by construction
+					// (Phase 0 Session 2). Stamping here also survives the
+					// whitelist rebuild that used to destroy the old stamp.
+					$validated['_schema_version'] = Entisc_Schema_Migrator::TARGET_VERSION;
+				}
+				return $validated;
 			}
 
 			// Fallback: basic sanitization for common fields.
@@ -1691,6 +1645,12 @@ if ( function_exists( 'entisc_fs' ) ) {
 				}
 			}
 
+			if ( is_array( $sanitized ) ) {
+				// A save from a current form is canonical by construction
+				// (Phase 0 Session 2). Stamping here also survives the
+				// whitelist rebuild that used to destroy the old stamp.
+				$sanitized['_schema_version'] = Entisc_Schema_Migrator::TARGET_VERSION;
+			}
 			return $sanitized;
 		}
 
@@ -2468,6 +2428,30 @@ if ( function_exists( 'entisc_fs' ) ) {
 				<?php
 			}
 
+			// Phase 0 Session 2: values the migration preserved but a human
+			// should review (e.g. a founding date that isn't YYYY or
+			// YYYY-MM-DD). Dismissal deletes the option.
+			$migration_flags = get_option( 'entisc_migration_flags_270', array() );
+			if ( ! empty( $migration_flags ) && is_array( $migration_flags ) && 'toplevel_page_entity-schema' === $screen->id ) {
+				if ( isset( $_GET['entisc_dismiss_migration_flags'] )
+					&& check_admin_referer( 'entisc_dismiss_migration_flags' )
+					&& current_user_can( 'manage_options' ) ) {
+					delete_option( 'entisc_migration_flags_270' );
+				} else {
+					$dismiss_url = wp_nonce_url(
+						add_query_arg( 'entisc_dismiss_migration_flags', '1' ),
+						'entisc_dismiss_migration_flags'
+					);
+					echo '<div class="notice notice-warning"><p>';
+					echo esc_html__( 'Entity Schema migrated your stored data. These values were kept but should be reviewed:', 'entity-schema' );
+					echo '</p><ul style="list-style:disc;margin-left:2em;">';
+					foreach ( $migration_flags as $field => $value ) {
+						echo '<li><code>' . esc_html( $field ) . '</code>: ' . esc_html( $value ) . '</li>';
+					}
+					echo '</ul><p><a href="' . esc_url( $dismiss_url ) . '">' . esc_html__( 'Dismiss', 'entity-schema' ) . '</a></p></div>';
+				}
+			}
+
 			// Show conflict warning if SEO plugins detected and conflict management disabled.
 			if ( ! empty( $this->detected_plugins ) && empty( $settings['conflict_management'] ) ) {
 				?>
@@ -3028,17 +3012,10 @@ if ( function_exists( 'entisc_fs' ) ) {
 				// versions or corrupted caches may hold scalars/objects).
 				if ( false === $schema || ! is_array( $schema ) ) {
 					// Cache miss - generate schema.
-					$routing_map = $this->get_location_routing_map();
-					if ( empty( $routing_map ) ) {
-						$schema = $this->template->generate_schema();
-					} else {
-						$schema = $this->template->generate_schema(
-							array(
-								'location_filter'      => 'homepage',
-								'include_organization' => true,
-							)
-						);
-					}
+					// ALL locations render on the home page, including those that also
+					// have dedicated location pages — intentional duplication of the same
+					// stored data so the home-page org graph never undercounts locations.
+					$schema = $this->template->generate_schema();
 
 					// Cache for 1 hour (invalidated on settings save).
 					if ( ! empty( $schema ) && is_array( $schema ) ) {
