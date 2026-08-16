@@ -4,7 +4,7 @@ Tags: schema, structured data, local seo, faq, seo
 Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 2.8.0
+Stable tag: 2.9.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -269,6 +269,13 @@ Green checkmarks = success!
 6. Schema output in page source - clean JSON-LD markup without bloat
 
 == Changelog ==
+
+= 2.9.0 - 2026-08-16 =
+* Added: Organization Founders. A new section on every template lets you list your founders — name, title, website, description, social profiles, and a photo. Each founder is added to your schema as a Person entity linked from your organization. This helps search engines and AI systems understand who founded your organization (it is not a Google rich-results feature).
+* Changed (Pro): Casino output is now a flat `@graph` — the casino plus its venues (hotel, golf course, restaurants, etc.) as linked top-level entities, matching the structure the Healthcare and Universal templates already use. Note for anyone consuming the raw JSON-LD: restaurant `@id`s changed from `#restaurant-0` (0-based) to `#restaurant-1` (1-based).
+* Changed (Pro): Nonprofit output is now always `@graph`-wrapped, with the parent organization and each program as linked top-level entities instead of nested objects.
+* Changed: Universal location entities now link back to the organization via `parentOrganization`, matching the other templates, and all `@id` values use your site's home URL consistently.
+* Fixed: Importing your own site's Nonprofit schema no longer creates a phantom location from the parent organization.
 
 = 2.8.0 - 2026-08-09 =
 * Changed (Pro): Healthcare multi-location output is now a flat `@graph` (organization node plus `@id`'d location and pharmacy nodes), matching the Universal template's structure. The organization node is `Organization` whenever at least one location renders; location nodes now carry the selected medical business type instead of always being `MedicalClinic`. Note for anyone consuming the raw JSON-LD: location `@id`s changed from `#clinic-0` (0-based) to `#location-1` (1-based), and pharmacies now have their own `#pharmacy-N` `@id` instead of being anonymous.

@@ -548,6 +548,317 @@ abstract class Entisc_Base_Template {
 
 	/**
 	 * =========================================================================
+	 * FOUNDERS (shared field group)
+	 * =========================================================================
+	 *
+	 * One implementation shared by all four templates: the admin section
+	 * (render_founders_section), the save-path sanitizer (sanitize_founders),
+	 * and the render-time node builder (build_founder_nodes). Each template
+	 * calls these from its render_settings / validate_settings /
+	 * generate_schema. Founder markup has no Google rich-result surface; its
+	 * value is entity-graph comprehension for search engines and AI systems,
+	 * and the admin help text says exactly that.
+	 */
+
+	/**
+	 * Default settings keys for the founders group, merged into each
+	 * template's get_default_settings().
+	 *
+	 * @return array
+	 */
+	protected function founders_default_settings() {
+		return array(
+			'has_founders' => false,
+			'founders'     => array(),
+		);
+	}
+
+	/**
+	 * Render the "Organization Founders" admin section: a checkbox toggle
+	 * (Casino amenity pattern) that reveals the founder repeater. Row markup
+	 * comes from render_founder_row() for both the saved rows and the inert
+	 * <script> clone templates ({{FIDX}}/{{PIDX}} placeholders, substituted by
+	 * entisc-admin-media.js), so cloned rows can never drift from saved rows
+	 * and the templates are never POSTed.
+	 *
+	 * @param array $data Current template settings.
+	 */
+	protected function render_founders_section( $data ) {
+		$has      = ! empty( $data['has_founders'] );
+		$founders = ( ! empty( $data['founders'] ) && is_array( $data['founders'] ) ) ? array_values( array_filter( $data['founders'], 'is_array' ) ) : array();
+		if ( empty( $founders ) ) {
+			// Minimum one visible row when the toggle is on.
+			$founders = array( array() );
+		}
+		?>
+		<div class="entisc-section entisc-founders-section">
+			<h2><?php esc_html_e( 'Organization Founders', 'entity-schema' ); ?></h2>
+
+			<div class="entisc-field">
+				<label>
+					<input type="checkbox" class="entisc-has-founders-check" name="<?php echo esc_attr( $this->option_name ); ?>[has_founders]" value="1" <?php checked( $has ); ?>>
+					<?php esc_html_e( 'This organization has founders', 'entity-schema' ); ?>
+				</label>
+				<small style="display:block; margin-top:4px;"><?php esc_html_e( 'Each founder is added to your schema as a Person. Helps search engines and AI systems understand who founded this organization; founder markup is not used for Google rich results.', 'entity-schema' ); ?></small>
+			</div>
+
+			<div class="entisc-founders-fields" style="<?php echo esc_attr( $has ? '' : 'display:none;' ); ?>">
+				<div class="entisc-founders-items">
+					<?php
+					foreach ( $founders as $findex => $founder ) {
+						$this->render_founder_row( $findex, $founder );
+					}
+					?>
+				</div>
+				<button type="button" class="button entisc-add-founder">
+					<span class="dashicons dashicons-plus-alt"></span> <?php esc_html_e( 'Add Founder', 'entity-schema' ); ?>
+				</button>
+
+				<script type="text/html" class="entisc-founder-row-template">
+					<?php $this->render_founder_row( '{{FIDX}}', array() ); ?>
+				</script>
+				<script type="text/html" class="entisc-founder-profile-template">
+					<?php $this->render_founder_profile_row( '{{FIDX}}', '{{PIDX}}', '' ); ?>
+				</script>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render ONE founder repeater row (saved rows and the JS clone template).
+	 *
+	 * @param int|string $findex  Founder index (or '{{FIDX}}' in the clone template).
+	 * @param array      $founder Founder data ({name, job_title, url, description, same_as, image, image_id}).
+	 */
+	protected function render_founder_row( $findex, $founder = array() ) {
+		$name_base = $this->option_name . '[founders][' . $findex . ']';
+		$profiles  = ( ! empty( $founder['same_as'] ) && is_array( $founder['same_as'] ) ) ? array_values( $founder['same_as'] ) : array();
+		if ( empty( $profiles ) ) {
+			$profiles = array( '' );
+		}
+		?>
+		<div class="entisc-founder-item" data-founder-index="<?php echo esc_attr( $findex ); ?>" style="background:#f9f9f9; border:1px solid #ddd; border-radius:4px; padding:15px; margin-bottom:10px;">
+			<div class="entisc-field">
+				<label><?php esc_html_e( 'Full Name *', 'entity-schema' ); ?></label>
+				<input type="text" name="<?php echo esc_attr( $name_base ); ?>[name]" value="<?php echo esc_attr( $founder['name'] ?? '' ); ?>" placeholder="<?php echo esc_attr__( 'e.g., Jane Doe', 'entity-schema' ); ?>">
+				<small><?php esc_html_e( 'Required. A founder without a name is not included in the schema.', 'entity-schema' ); ?></small>
+			</div>
+
+			<div class="entisc-field">
+				<label><?php esc_html_e( 'Title / Role', 'entity-schema' ); ?></label>
+				<input type="text" name="<?php echo esc_attr( $name_base ); ?>[job_title]" value="<?php echo esc_attr( $founder['job_title'] ?? '' ); ?>" placeholder="<?php echo esc_attr__( 'e.g., Co-Founder & CEO', 'entity-schema' ); ?>">
+			</div>
+
+			<div class="entisc-field">
+				<label><?php esc_html_e( 'Website or Bio Page URL', 'entity-schema' ); ?></label>
+				<input type="url" name="<?php echo esc_attr( $name_base ); ?>[url]" value="<?php echo esc_attr( $founder['url'] ?? '' ); ?>" placeholder="https://...">
+			</div>
+
+			<div class="entisc-field">
+				<label><?php esc_html_e( 'Description', 'entity-schema' ); ?></label>
+				<textarea name="<?php echo esc_attr( $name_base ); ?>[description]" rows="2" placeholder="<?php echo esc_attr__( 'Brief description of this founder.', 'entity-schema' ); ?>"><?php echo esc_textarea( $founder['description'] ?? '' ); ?></textarea>
+			</div>
+
+			<div class="entisc-founder-profiles entisc-field">
+				<label><?php esc_html_e( 'Social Profiles', 'entity-schema' ); ?></label>
+				<div class="entisc-founder-profile-items">
+					<?php
+					foreach ( $profiles as $pindex => $profile_url ) {
+						$this->render_founder_profile_row( $findex, $pindex, $profile_url );
+					}
+					?>
+				</div>
+				<button type="button" class="button button-small entisc-add-founder-profile">
+					<span class="dashicons dashicons-plus-alt"></span> <?php esc_html_e( 'Add Profile', 'entity-schema' ); ?>
+				</button>
+			</div>
+
+			<?php
+			$this->render_media_selector(
+				'founder-image-' . $findex,
+				__( 'Photo', 'entity-schema' ),
+				$founder['image_id'] ?? '',
+				__( 'Optional photo of this founder.', 'entity-schema' ),
+				$founder['image'] ?? '',
+				array(
+					'dom_id'   => 'founder-image-' . $findex,
+					'url_name' => $name_base . '[image]',
+					'id_name'  => $name_base . '[image_id]',
+				)
+			);
+			?>
+
+			<button type="button" class="button button-small button-link-delete entisc-remove-founder"><?php esc_html_e( 'Remove Founder', 'entity-schema' ); ?></button>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render ONE social-profile URL row inside a founder row.
+	 *
+	 * @param int|string $findex Founder index (or '{{FIDX}}').
+	 * @param int|string $pindex Profile index within the founder (or '{{PIDX}}').
+	 * @param string     $url    Saved profile URL.
+	 */
+	protected function render_founder_profile_row( $findex, $pindex, $url = '' ) {
+		?>
+		<div class="entisc-founder-profile-item" style="display:flex; gap:8px; align-items:center; margin-bottom:6px;">
+			<input type="url" style="flex:1; max-width:500px;" name="<?php echo esc_attr( $this->option_name . '[founders][' . $findex . '][same_as][' . $pindex . ']' ); ?>" value="<?php echo esc_attr( $url ); ?>" placeholder="https://linkedin.com/in/...">
+			<button type="button" class="button button-small button-link-delete entisc-remove-founder-profile"><?php esc_html_e( 'Remove', 'entity-schema' ); ?></button>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Sanitize the submitted founders repeater for storage.
+	 *
+	 * Rows the user never touched (the section always seeds one empty row) are
+	 * dropped; partially-filled rows are kept even without a name so a save
+	 * never destroys in-progress data — build_founder_nodes() skips nameless
+	 * rows at render time instead. Blank sameAs sub-rows are dropped.
+	 *
+	 * @param mixed $raw Raw submitted founders array.
+	 * @return array Sanitized rows.
+	 */
+	protected function sanitize_founders( $raw ) {
+		if ( empty( $raw ) || ! is_array( $raw ) ) {
+			return array();
+		}
+		$out = array();
+		foreach ( $raw as $row ) {
+			if ( ! is_array( $row ) ) {
+				continue;
+			}
+			$same_as = array();
+			foreach ( (array) ( $row['same_as'] ?? array() ) as $profile ) {
+				$profile = is_string( $profile ) ? esc_url_raw( $profile ) : '';
+				if ( '' !== $profile ) {
+					$same_as[] = $profile;
+				}
+			}
+			$clean = array(
+				'name'        => sanitize_text_field( $row['name'] ?? '' ),
+				'job_title'   => sanitize_text_field( $row['job_title'] ?? '' ),
+				'url'         => esc_url_raw( $row['url'] ?? '' ),
+				'description' => sanitize_textarea_field( $row['description'] ?? '' ),
+				'same_as'     => $same_as,
+				'image'       => esc_url_raw( $row['image'] ?? '' ),
+				'image_id'    => absint( $row['image_id'] ?? 0 ),
+			);
+			if ( '' === $clean['name'] && '' === $clean['job_title'] && '' === $clean['url']
+				&& '' === $clean['description'] && empty( $clean['same_as'] )
+				&& '' === $clean['image'] && 0 === $clean['image_id'] ) {
+				continue;
+			}
+			$out[] = $clean;
+		}
+		return $out;
+	}
+
+	/**
+	 * Build the founder Person nodes and the { @id } references the org node
+	 * carries in its `founder` property (singular per schema.org, an array
+	 * even for one founder).
+	 *
+	 * Toggle off, no rows, or only nameless rows -> both lists empty, so the
+	 * caller emits nothing. @ids follow #person-{sanitize_title(name)};
+	 * duplicate names get -2/-3/... suffixes, resolved at render time so
+	 * stored data never carries slugs.
+	 *
+	 * @param array $data Template settings.
+	 * @return array { refs: array[], nodes: array[] }
+	 */
+	protected function build_founder_nodes( $data ) {
+		if ( empty( $data['has_founders'] ) || empty( $data['founders'] ) || ! is_array( $data['founders'] ) ) {
+			return array(
+				'refs'  => array(),
+				'nodes' => array(),
+			);
+		}
+
+		$base_id = trailingslashit( home_url() );
+		$taken   = array();
+		$refs    = array();
+		$nodes   = array();
+
+		foreach ( $data['founders'] as $founder ) {
+			if ( ! is_array( $founder ) || empty( $founder['name'] ) ) {
+				continue;
+			}
+
+			$slug = sanitize_title( $founder['name'] );
+			if ( '' === $slug ) {
+				// Degenerate names (all symbols) still need a stable fragment.
+				$slug = 'founder';
+			}
+			$candidate = $slug;
+			$suffix    = 1;
+			while ( isset( $taken[ $candidate ] ) ) {
+				++$suffix;
+				$candidate = $slug . '-' . $suffix;
+			}
+			$taken[ $candidate ] = true;
+
+			$id     = $base_id . '#person-' . $candidate;
+			$person = array(
+				'@type' => 'Person',
+				'@id'   => $id,
+				'name'  => $founder['name'],
+			);
+
+			if ( ! empty( $founder['job_title'] ) ) {
+				$person['jobTitle'] = $founder['job_title'];
+			}
+			if ( ! empty( $founder['url'] ) ) {
+				$person['url'] = esc_url( $founder['url'] );
+			}
+			if ( ! empty( $founder['description'] ) ) {
+				$person['description'] = $founder['description'];
+			}
+
+			if ( ! empty( $founder['same_as'] ) && is_array( $founder['same_as'] ) ) {
+				$same_as = array();
+				foreach ( $founder['same_as'] as $profile ) {
+					if ( is_string( $profile ) && '' !== trim( $profile ) ) {
+						$same_as[] = esc_url( $profile );
+					}
+				}
+				if ( ! empty( $same_as ) ) {
+					$person['sameAs'] = $same_as;
+				}
+			}
+
+			// Photo: prefer the stored URL (manual paste or prior selection),
+			// else resolve the attachment ID. The ImageObject stays nested
+			// inline — it is a property-value object, not an independent
+			// entity, per the established @graph nesting line.
+			if ( ! empty( $founder['image'] ) ) {
+				$image_url       = esc_url( $founder['image'] );
+				$person['image'] = array(
+					'@type'      => 'ImageObject',
+					'url'        => $image_url,
+					'contentUrl' => $image_url,
+				);
+			} elseif ( ! empty( $founder['image_id'] ) ) {
+				$image = $this->generate_image_schema( $founder['image_id'] );
+				if ( $image ) {
+					$person['image'] = $image;
+				}
+			}
+
+			$refs[]  = array( '@id' => $id );
+			$nodes[] = $person;
+		}
+
+		return array(
+			'refs'  => $refs,
+			'nodes' => $nodes,
+		);
+	}
+
+	/**
+	 * =========================================================================
 	 * SCHEMA GENERATION HELPERS
 	 * =========================================================================
 	 */

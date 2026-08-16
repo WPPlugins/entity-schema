@@ -246,6 +246,76 @@ jQuery(document).ready(function ($) {
 
     /**
      * =========================================================================
+     * FOUNDERS (shared field group — markup from Entisc_Base_Template)
+     * =========================================================================
+     */
+
+    // Toggle: checkbox reveals the founder repeater (Casino amenity pattern).
+    $(document).on('change', '.entisc-has-founders-check', function () {
+        $(this).closest('.entisc-founders-section').find('.entisc-founders-fields').toggle(this.checked);
+    });
+
+    // Next free founder index: scan existing input names (not row count) so a
+    // removed middle row can never cause an index collision.
+    function nextFounderIndex($section) {
+        var max = -1;
+        $section.find('.entisc-founders-items [name*="[founders]["]').each(function () {
+            var match = this.name.match(/\[founders\]\[(\d+)\]/);
+            if (match && parseInt(match[1], 10) > max) {
+                max = parseInt(match[1], 10);
+            }
+        });
+        return max + 1;
+    }
+
+    // Add founder: clone the inert <script> row template, substituting the
+    // {{FIDX}} placeholder (the template is never POSTed, so a placeholder row
+    // can never reach the save path).
+    $(document).on('click', '.entisc-add-founder', function (e) {
+        e.preventDefault();
+        var $section = $(this).closest('.entisc-founders-section');
+        var html = $section.find('.entisc-founder-row-template').html();
+        if (!html) {
+            return;
+        }
+        var idx = nextFounderIndex($section);
+        $section.find('.entisc-founders-items').append(html.replace(/\{\{FIDX\}\}/g, idx));
+    });
+
+    $(document).on('click', '.entisc-remove-founder', function (e) {
+        e.preventDefault();
+        $(this).closest('.entisc-founder-item').remove();
+    });
+
+    // Add a social-profile URL row within ONE founder row: {{FIDX}} comes from
+    // the row's data attribute, {{PIDX}} from the row's own sub-input names.
+    $(document).on('click', '.entisc-add-founder-profile', function (e) {
+        e.preventDefault();
+        var $row = $(this).closest('.entisc-founder-item');
+        var html = $(this).closest('.entisc-founders-section').find('.entisc-founder-profile-template').html();
+        if (!html) {
+            return;
+        }
+        var fidx = $row.attr('data-founder-index');
+        var max = -1;
+        $row.find('[name*="[same_as]["]').each(function () {
+            var match = this.name.match(/\[same_as\]\[(\d+)\]/);
+            if (match && parseInt(match[1], 10) > max) {
+                max = parseInt(match[1], 10);
+            }
+        });
+        $row.find('.entisc-founder-profile-items').append(
+            html.replace(/\{\{FIDX\}\}/g, fidx).replace(/\{\{PIDX\}\}/g, max + 1)
+        );
+    });
+
+    $(document).on('click', '.entisc-remove-founder-profile', function (e) {
+        e.preventDefault();
+        $(this).closest('.entisc-founder-profile-item').remove();
+    });
+
+    /**
+     * =========================================================================
      * TEMPLATE SELECTION
      * =========================================================================
      */

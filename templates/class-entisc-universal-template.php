@@ -90,7 +90,7 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 		// never become orphan keys (stored but absent from defaults/sanitizer).
 		$type_conditional_defaults = array_fill_keys( array_keys( self::type_conditional_fields() ), '' );
 
-		return $type_conditional_defaults + array(
+		return $type_conditional_defaults + $this->founders_default_settings() + array(
 			// Business Information.
 			'has_physical_location'     => 'yes', // Default to yes - most users are local businesses.
 			'business_type'             => 'LocalBusiness',
@@ -829,6 +829,8 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 			</div>
 		</div>
 
+		<?php $this->render_founders_section( $data ); ?>
+
 		<!-- Business Details -->
 		<div class="entisc-section">
 			<h2>Additional Business Details</h2>
@@ -997,7 +999,10 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 		// than emitted as empty strings.
 		$organization = array(
 			'@type' => $org_type,
-			'@id'   => trailingslashit( get_site_url() ) . '#organization',
+			// home_url(), not get_site_url(): @ids identify the public site, and
+			// every other template builds them from home_url() (they differ when
+			// WP lives in its own directory).
+			'@id'   => trailingslashit( home_url() ) . '#organization',
 		);
 
 		if ( ! empty( $data['business_name'] ) ) {
@@ -1129,6 +1134,13 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 			$organization = self::apply_type_conditional_fields( $organization, $data, $business_type, $additional_types );
 		}
 
+		// Founders: { @id } refs on the org node, Person nodes appended after
+		// every other @graph node (shared builder in the base class).
+		$founders = $this->build_founder_nodes( $data );
+		if ( ! empty( $founders['refs'] ) ) {
+			$organization['founder'] = $founders['refs'];
+		}
+
 		if ( $include_org ) {
 			$schema['@graph'][] = $organization;
 		}
@@ -1236,6 +1248,15 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 			// snippets per Google's guidelines (and a manual-action risk). Any
 			// stored rating values are preserved (see validate_settings) but
 			// never rendered.
+		}
+
+		// Founder Person nodes ride with the organization node they are
+		// referenced from, so a location-only page (include_org=false) emits
+		// neither the refs nor the nodes.
+		if ( $include_org && ! empty( $founders['nodes'] ) ) {
+			foreach ( $founders['nodes'] as $person ) {
+				$schema['@graph'][] = $person;
+			}
 		}
 
 		return $schema;
@@ -1517,7 +1538,8 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 			'@type' => ! empty( $additional_types )
 				? array_merge( array( $business_type ), $additional_types )
 				: $business_type,
-			'@id'   => trailingslashit( get_site_url() ) . '#location-' . ( $index + 1 ),
+			// home_url() for the same reason as the org node's @id.
+			'@id'   => trailingslashit( home_url() ) . '#location-' . ( $index + 1 ),
 		);
 
 		// Omit name entirely when no business name is configured.
@@ -1526,6 +1548,11 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 				? $data['business_name'] . ' - ' . $location['name']
 				: $data['business_name'];
 		}
+
+		// Back-link to the org node, matching Healthcare and Nonprofit
+		// location nodes. On a location-only page this points at the org node
+		// on the homepage (the established cross-page @id behavior).
+		$location_entity['parentOrganization'] = array( '@id' => trailingslashit( home_url() ) . '#organization' );
 
 		if ( ! empty( $data['description'] ) ) {
 			$location_entity['description'] = $data['description'];
@@ -1960,6 +1987,10 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 		if ( ! empty( $input['number_of_employees'] ) && in_array( $input['number_of_employees'], $valid_employee_ranges, true ) ) {
 			$validated['number_of_employees'] = $input['number_of_employees'];
 		}
+
+		// Founders (shared field group; see Entisc_Base_Template).
+		$validated['has_founders'] = ! empty( $input['has_founders'] );
+		$validated['founders']     = $this->sanitize_founders( $input['founders'] ?? array() );
 
 		// Retain unknown top-level keys raw (Phase 0 §3: stop deleting keys
 		// this template doesn't manage). $validated wins for every key it
