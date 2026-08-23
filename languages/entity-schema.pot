@@ -2,14 +2,14 @@
 # This file is distributed under the GPL v2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Entity Schema 2.8.0\n"
+"Project-Id-Version: Entity Schema 2.9.1\n"
 "Report-Msgid-Bugs-To: https://entityschema.com\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-08-09T23:45:46+00:00\n"
+"POT-Creation-Date: 2026-08-23T19:14:32+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: entity-schema\n"
@@ -17,8 +17,8 @@ msgstr ""
 #. Plugin Name of the plugin
 #. Author of the plugin
 #: entity-schema.php
-#: entity-schema.php:1193
-#: entity-schema.php:1194
+#: entity-schema.php:1140
+#: entity-schema.php:1141
 msgid "Entity Schema"
 msgstr ""
 
@@ -32,572 +32,559 @@ msgstr ""
 msgid "LocalBusiness schema with multi-type support (up to 4 @type values), 135+ business types, and FAQ schema. Clean JSON-LD, no dependencies."
 msgstr ""
 
-#: entity-schema.php:1135
-#: entity-schema.php:1178
+#: entity-schema.php:1109
+#: entity-schema.php:1125
 msgid "Entity Schema Error:"
 msgstr ""
 
-#: entity-schema.php:1136
+#: entity-schema.php:1110
 msgid "Universal template file is missing. Please reinstall the plugin."
 msgstr ""
 
-#: entity-schema.php:1179
+#: entity-schema.php:1126
 msgid "Template class not available. Please reinstall the plugin."
 msgstr ""
 
-#: entity-schema.php:1205
-#: entity-schema.php:1206
+#: entity-schema.php:1152
+#: entity-schema.php:1153
 msgid "Settings"
 msgstr ""
 
-#: entity-schema.php:1214
-#: entity-schema.php:1215
-#: entity-schema.php:3176
+#: entity-schema.php:1161
+#: entity-schema.php:1162
+#: entity-schema.php:2835
 msgid "Tools"
 msgstr ""
 
-#: entity-schema.php:1225
-#: includes/import/class-entisc-import-admin.php:66
-msgid "Import Schema Data"
-msgstr ""
-
-#: entity-schema.php:1226
-#: includes/import/class-entisc-import-admin.php:380
-msgid "Import"
-msgstr ""
-
-#: entity-schema.php:1253
+#: entity-schema.php:1187
 msgid "You do not have permission to perform this action."
 msgstr ""
 
-#: entity-schema.php:2596
+#: entity-schema.php:2327
 msgid "Entity Schema: Save blocked — data truncation detected."
 msgstr ""
 
 #. translators: %d: max_input_vars value
-#: entity-schema.php:2600
+#: entity-schema.php:2331
 #, php-format
 msgid "Your server's PHP configuration (max_input_vars = %d) cannot handle the current number of locations. Your previous data has been preserved and no changes were saved. To resolve this, ask your hosting provider to increase the max_input_vars PHP setting, or reduce the number of locations."
 msgstr ""
 
-#: entity-schema.php:2628
+#: entity-schema.php:2352
 msgid "Template Changed"
 msgstr ""
 
-#: entity-schema.php:2629
+#: entity-schema.php:2353
 msgid "Your business type change switched templates:"
 msgstr ""
 
 #. translators: 1: old business type, 2: old template name
-#: entity-schema.php:2634
+#: entity-schema.php:2358
 #, php-format
 msgid "Previous: %1$s (%2$s)"
 msgstr ""
 
 #. translators: 1: new business type, 2: new template name
-#: entity-schema.php:2640
+#: entity-schema.php:2364
 #, php-format
 msgid "Current: %1$s (%2$s)"
 msgstr ""
 
-#: entity-schema.php:2644
+#: entity-schema.php:2368
 msgid "Your previous configuration has been preserved but may contain fields specific to the old template. You can switch back at any time by changing your business type."
 msgstr ""
 
-#: entity-schema.php:2655
-#: includes/class-entisc-admin-ui.php:770
+#: entity-schema.php:2379
+#: includes/class-entisc-admin-ui.php:786
 msgid "Custom Business Type"
 msgstr ""
 
 #. translators: %s: the custom business type value
-#: entity-schema.php:2659
+#: entity-schema.php:2383
 msgid "Warning:"
 msgstr ""
 
 #. translators: %s: the custom business type value
-#: entity-schema.php:2659
+#: entity-schema.php:2383
 #, php-format
 msgid "The custom business type \"%s\" may not be a valid Schema.org type."
 msgstr ""
 
-#: entity-schema.php:2662
+#: entity-schema.php:2386
 msgid "Please verify your custom type at <a href=\"https://schema.org/LocalBusiness\" target=\"_blank\">schema.org/LocalBusiness</a> to ensure it's recognized by search engines."
 msgstr ""
 
-#: entity-schema.php:2663
+#: entity-schema.php:2387
 msgid "If you're unsure, consider using one of the predefined business types from the dropdown instead."
 msgstr ""
 
-#: entity-schema.php:2678
+#: entity-schema.php:2402
 msgid "Welcome to Entity Schema!"
 msgstr ""
 
-#: entity-schema.php:2681
+#: entity-schema.php:2405
 msgid "Professional schema markup features:"
 msgstr ""
 
-#: entity-schema.php:2684
+#: entity-schema.php:2408
 msgid "Universal Schema Builder"
 msgstr ""
 
 #. translators: %d: number of business types in the catalog
-#: entity-schema.php:2688
+#: entity-schema.php:2412
 #, php-format
 msgid "Flexible template supporting %d+ business types"
 msgstr ""
 
-#: entity-schema.php:2693
+#: entity-schema.php:2417
 msgid "FAQ Schema"
 msgstr ""
 
-#: entity-schema.php:2693
+#: entity-schema.php:2417
 msgid "Drag-and-drop reordering with section headings"
 msgstr ""
 
-#: entity-schema.php:2694
+#: entity-schema.php:2418
 msgid "Conflict Management"
 msgstr ""
 
-#: entity-schema.php:2694
+#: entity-schema.php:2418
 msgid "Works seamlessly with popular SEO plugins"
 msgstr ""
 
-#: entity-schema.php:2695
+#: entity-schema.php:2419
 msgid "Service Areas"
 msgstr ""
 
-#: entity-schema.php:2695
+#: entity-schema.php:2419
 msgid "Define the cities, states, or regions you serve"
 msgstr ""
 
-#: entity-schema.php:2699
+#: entity-schema.php:2423
 msgid "Get Started"
 msgstr ""
 
-#: entity-schema.php:2700
+#: entity-schema.php:2424
 msgid "View Documentation"
 msgstr ""
 
-#: entity-schema.php:2722
+#: entity-schema.php:2446
 msgid "Entity Schema migrated your stored data. These values were kept but should be reviewed:"
 msgstr ""
 
-#: entity-schema.php:2727
+#: entity-schema.php:2451
 msgid "Dismiss"
 msgstr ""
 
 #. translators: %s: comma-separated list of missing fields
-#: entity-schema.php:2735
-#: entity-schema.php:3004
+#: entity-schema.php:2459
+#: entity-schema.php:2709
 msgid "Entity Schema:"
 msgstr ""
 
-#: entity-schema.php:2735
+#: entity-schema.php:2459
 msgid "SEO plugins detected. Enable conflict management to prevent duplicate schema."
 msgstr ""
 
-#: entity-schema.php:2736
+#: entity-schema.php:2460
 msgid "Manage conflicts"
 msgstr ""
 
-#: entity-schema.php:2765
+#: entity-schema.php:2489
 msgid "Healthcare"
 msgstr ""
 
-#: entity-schema.php:2766
-#: entity-schema.php:2772
-#: entity-schema.php:2784
+#: entity-schema.php:2490
+#: entity-schema.php:2496
+#: entity-schema.php:2508
 msgid "locations"
 msgstr ""
 
-#: entity-schema.php:2771
+#: entity-schema.php:2495
 msgid "Nonprofit"
 msgstr ""
 
-#: entity-schema.php:2777
+#: entity-schema.php:2501
 msgid "Casino/Resort"
 msgstr ""
 
-#: entity-schema.php:2778
+#: entity-schema.php:2502
 msgid "restaurant/amenity entries"
 msgstr ""
 
-#: entity-schema.php:2783
+#: entity-schema.php:2507
 msgid "Universal"
 msgstr ""
 
-#: entity-schema.php:2873
+#: entity-schema.php:2597
 msgid "Entity Schema: Location limit reached."
 msgstr ""
 
 #. translators: 1: max_input_vars value, 2: current count, 3: unit (locations/entries), 4: template name, 5: ceiling
-#: entity-schema.php:2877
+#: entity-schema.php:2601
 #, php-format
 msgid "Your server's PHP configuration (max_input_vars = %1$d) cannot safely save all %2$d %3$s with the %4$s template (maximum ~%5$d). Saving now may result in data loss. Before making changes, ask your hosting provider to increase the max_input_vars PHP setting, or remove %3$s to return below the safe limit."
 msgstr ""
 
-#: entity-schema.php:2891
+#: entity-schema.php:2615
 msgid "Entity Schema: Location limit approaching."
 msgstr ""
 
 #. translators: 1: max_input_vars value, 2: ceiling, 3: unit (locations/entries), 4: template name, 5: current count
-#: entity-schema.php:2895
+#: entity-schema.php:2619
 #, php-format
 msgid "Your server's PHP configuration (max_input_vars = %1$d) allows approximately %2$d %3$s with the %4$s template. You currently have %5$d. Adding more may cause data loss on save. To support additional %3$s, ask your hosting provider to increase the max_input_vars PHP setting."
 msgstr ""
 
 #. translators: %s: comma-separated list of missing fields
-#: entity-schema.php:3004
+#: entity-schema.php:2709
 #, php-format
 msgid "Settings saved successfully. For complete Rich Results validation, consider adding: %s"
 msgstr ""
 
-#: entity-schema.php:3007
+#: entity-schema.php:2712
 msgid "Test your schema at"
 msgstr ""
 
-#: entity-schema.php:3007
-#: entity-schema.php:3093
+#: entity-schema.php:2712
+#: entity-schema.php:2798
 msgid "Google Rich Results Test"
 msgstr ""
 
-#: entity-schema.php:3046
+#: entity-schema.php:2751
 msgid "Features:"
 msgstr ""
 
 #. translators: %d: number of business types in the catalog
-#: entity-schema.php:3050
+#: entity-schema.php:2755
 #, php-format
 msgid "Drag-and-drop FAQ reordering, conflict management, service areas, and %d+ supported business types."
 msgstr ""
 
-#: entity-schema.php:3058
+#: entity-schema.php:2763
 msgid "Business Schema Configuration"
 msgstr ""
 
-#: entity-schema.php:3071
+#: entity-schema.php:2776
 msgid "Settings saved!"
 msgstr ""
 
-#: entity-schema.php:3071
+#: entity-schema.php:2776
 msgid "Your schema configuration has been updated."
 msgstr ""
 
-#: entity-schema.php:3081
+#: entity-schema.php:2786
 msgid "Save All Changes"
 msgstr ""
 
-#: entity-schema.php:3084
+#: entity-schema.php:2789
 msgid "Error:"
 msgstr ""
 
-#: entity-schema.php:3084
+#: entity-schema.php:2789
 msgid "Template class not loaded properly. Please refresh the page or contact support."
 msgstr ""
 
-#: entity-schema.php:3090
+#: entity-schema.php:2795
 msgid "Validation & Testing"
 msgstr ""
 
-#: entity-schema.php:3091
+#: entity-schema.php:2796
 msgid "After saving your configuration, test your schema with these tools:"
 msgstr ""
 
-#: entity-schema.php:3094
+#: entity-schema.php:2799
 msgid "Schema.org Validator"
 msgstr ""
 
-#: entity-schema.php:3118
-msgid "The import module could not be loaded."
-msgstr ""
-
-#: entity-schema.php:3161
+#: entity-schema.php:2820
 msgid "Documentation"
 msgstr ""
 
-#: entity-schema.php:3162
+#: entity-schema.php:2821
 msgid "Support Forums"
 msgstr ""
 
-#: entity-schema.php:3177
+#: entity-schema.php:2836
 msgid "Manage schema conflicts, reset settings, and configure data handling for Entity Schema."
 msgstr ""
 
-#: entity-schema.php:3181
+#: entity-schema.php:2840
 msgid "Entity Schema settings have been reset to defaults."
 msgstr ""
 
-#: entity-schema.php:3185
+#: entity-schema.php:2844
 msgid "Detected Plugins"
 msgstr ""
 
-#: entity-schema.php:3189
+#: entity-schema.php:2848
 msgid "No conflicts detected!"
 msgstr ""
 
-#: entity-schema.php:3189
+#: entity-schema.php:2848
 msgid "No competing schema plugins found."
 msgstr ""
 
-#: entity-schema.php:3195
+#: entity-schema.php:2854
 msgid "Plugin"
 msgstr ""
 
-#: entity-schema.php:3196
+#: entity-schema.php:2855
 msgid "Status"
 msgstr ""
 
-#: entity-schema.php:3197
+#: entity-schema.php:2856
 msgid "Schema Output"
 msgstr ""
 
-#: entity-schema.php:3203
-#: entity-schema.php:3209
+#: entity-schema.php:2862
+#: entity-schema.php:2868
 msgid "✓ Active"
 msgstr ""
 
-#: entity-schema.php:3204
+#: entity-schema.php:2863
 msgid "Organization/LocalBusiness + FAQ schema"
 msgstr ""
 
-#: entity-schema.php:3212
+#: entity-schema.php:2871
 msgid "✓ Filtered (content schema only)"
 msgstr ""
 
-#: entity-schema.php:3214
+#: entity-schema.php:2873
 msgid "⚠ Not filtered (may conflict)"
 msgstr ""
 
-#: entity-schema.php:3225
+#: entity-schema.php:2884
 msgid "Reset"
 msgstr ""
 
-#: entity-schema.php:3227
+#: entity-schema.php:2886
 msgid "This will reset all Entity Schema settings to their defaults. Your current configuration will be lost. Continue?"
 msgstr ""
 
-#: entity-schema.php:3230
+#: entity-schema.php:2889
 msgid "Reset to Defaults"
 msgstr ""
 
-#: entity-schema.php:3231
+#: entity-schema.php:2890
 msgid "Resets all settings to their default values. The plugin will remain active. This does not delete the plugin or its files."
 msgstr ""
 
-#: entity-schema.php:3236
+#: entity-schema.php:2895
 msgid "Conflict Management Settings"
 msgstr ""
 
-#: entity-schema.php:3245
+#: entity-schema.php:2904
 msgid "Enable automatic conflict management"
 msgstr ""
 
-#: entity-schema.php:3247
+#: entity-schema.php:2906
 msgid "Automatically filters organizational and FAQ schema from SEO plugins to prevent duplicates. When Entity Schema handles FAQs on a page, SEO plugin FAQ schema is filtered. Other content schema (Article, HowTo, Video) works normally."
 msgstr ""
 
-#: entity-schema.php:3252
+#: entity-schema.php:2911
 msgid "How it works:"
 msgstr ""
 
-#: entity-schema.php:3254
+#: entity-schema.php:2913
 msgid "Entity Schema handles: Organization, LocalBusiness, Hotel, FAQ, Product, Service, etc."
 msgstr ""
 
-#: entity-schema.php:3255
+#: entity-schema.php:2914
 msgid "SEO plugins handle: Article, HowTo, Video, Recipe, Event, etc."
 msgstr ""
 
-#: entity-schema.php:3256
+#: entity-schema.php:2915
 msgid "Both work together without conflicts!"
 msgstr ""
 
-#: entity-schema.php:3261
+#: entity-schema.php:2920
 msgid "FAQ Schema Management"
 msgstr ""
 
-#: entity-schema.php:3262
+#: entity-schema.php:2921
 msgid "Automatic conflict resolution:"
 msgstr ""
 
-#: entity-schema.php:3264
+#: entity-schema.php:2923
 msgid "When you add FAQs using Entity Schema on a page, it handles the FAQ schema"
 msgstr ""
 
-#: entity-schema.php:3265
+#: entity-schema.php:2924
 msgid "Your SEO plugin's FAQ schema is automatically filtered out on that page"
 msgstr ""
 
-#: entity-schema.php:3266
+#: entity-schema.php:2925
 msgid "On pages without Entity Schema FAQs, your SEO plugin's FAQ features work normally"
 msgstr ""
 
-#: entity-schema.php:3267
+#: entity-schema.php:2926
 msgid "No configuration needed - it just works!"
 msgstr ""
 
-#: entity-schema.php:3276
+#: entity-schema.php:2935
 msgid "FAQ Display Defaults"
 msgstr ""
 
-#: entity-schema.php:3277
+#: entity-schema.php:2936
 msgid "Site-wide defaults for the [entisc_faq] shortcode. Each page can override these in its FAQ metabox, and shortcode attributes override both."
 msgstr ""
 
-#: entity-schema.php:3286
+#: entity-schema.php:2945
 msgid "Default display style"
 msgstr ""
 
-#: entity-schema.php:3289
-#: entity-schema.php:3602
+#: entity-schema.php:2948
+#: entity-schema.php:3261
 msgid "List"
 msgstr ""
 
-#: entity-schema.php:3293
-#: entity-schema.php:3603
+#: entity-schema.php:2952
+#: entity-schema.php:3262
 msgid "Accordion"
 msgstr ""
 
-#: entity-schema.php:3297
-#: entity-schema.php:3604
+#: entity-schema.php:2956
+#: entity-schema.php:3263
 msgid "Minimal"
 msgstr ""
 
-#: entity-schema.php:3299
+#: entity-schema.php:2958
 msgid "List keeps every answer visible (Google-recommended for snippet eligibility)."
 msgstr ""
 
-#: entity-schema.php:3304
+#: entity-schema.php:2963
 msgid "Default question heading level"
 msgstr ""
 
-#: entity-schema.php:3311
+#: entity-schema.php:2970
 msgid "The HTML heading tag used for each question on the page. H3 fits under the H2 section headings the shortcode already outputs."
 msgstr ""
 
-#: entity-schema.php:3317
+#: entity-schema.php:2976
 msgid "Advanced Options"
 msgstr ""
 
-#: entity-schema.php:3323
+#: entity-schema.php:2982
 msgid "Delete All Data when plugin is deleted"
 msgstr ""
 
-#: entity-schema.php:3326
+#: entity-schema.php:2985
 msgid "When enabled, ALL Entity Schema data — settings, schema configuration, and page FAQ content — is permanently removed from the database if you delete the plugin (full uninstall). This is different from \"Reset to Defaults\" above, which only clears settings to defaults while keeping the plugin active and installed. When disabled (default), your configuration is preserved and restored if you reinstall."
 msgstr ""
 
-#: entity-schema.php:3332
+#: entity-schema.php:2991
 msgid "Save Settings"
 msgstr ""
 
-#: entity-schema.php:3500
+#: entity-schema.php:3159
 msgid "FAQ Schema (Entity Schema)"
 msgstr ""
 
 #. translators: %s: shortcode example
-#: entity-schema.php:3579
+#: entity-schema.php:3238
 #, php-format
 msgid "Add FAQ questions and answers for this page. FAQ schema will be automatically generated. To display FAQs on the page, use the shortcode: %s"
 msgstr ""
 
-#: entity-schema.php:3583
+#: entity-schema.php:3242
 msgid "Colors automatically match your theme!"
 msgstr ""
 
-#: entity-schema.php:3584
+#: entity-schema.php:3243
 msgid "Tip:"
 msgstr ""
 
-#: entity-schema.php:3584
+#: entity-schema.php:3243
 msgid "Drag the ⋮⋮ handle to reorder FAQs without deleting them."
 msgstr ""
 
-#: entity-schema.php:3587
+#: entity-schema.php:3246
 msgid "Shortcode:"
 msgstr ""
 
-#: entity-schema.php:3588
+#: entity-schema.php:3247
 msgid "Uses the Display settings below (or the site default from Entity Schema → Tools)"
 msgstr ""
 
-#: entity-schema.php:3589
+#: entity-schema.php:3248
 msgid "Custom accent color (optional)"
 msgstr ""
 
-#: entity-schema.php:3601
-#: entity-schema.php:3607
+#: entity-schema.php:3260
+#: entity-schema.php:3266
 msgid "Default (site setting)"
 msgstr ""
 
-#: entity-schema.php:3608
+#: entity-schema.php:3267
 msgid "H2"
 msgstr ""
 
-#: entity-schema.php:3609
+#: entity-schema.php:3268
 msgid "H3"
 msgstr ""
 
-#: entity-schema.php:3610
+#: entity-schema.php:3269
 msgid "H4"
 msgstr ""
 
-#: entity-schema.php:3614
+#: entity-schema.php:3273
 msgid "Display:"
 msgstr ""
 
-#: entity-schema.php:3624
+#: entity-schema.php:3283
 msgid "Question heading level:"
 msgstr ""
 
-#: entity-schema.php:3661
+#: entity-schema.php:3320
 msgid "+ Add FAQ"
 msgstr ""
 
-#: entity-schema.php:3662
+#: entity-schema.php:3321
 msgid "+ Add Heading"
 msgstr ""
 
-#: entity-schema.php:3699
-#: entity-schema.php:3732
+#: entity-schema.php:3358
+#: entity-schema.php:3391
 msgid "Drag to reorder"
 msgstr ""
 
-#: entity-schema.php:3700
+#: entity-schema.php:3359
 msgid "FAQ"
 msgstr ""
 
-#: entity-schema.php:3701
-#: entity-schema.php:3734
+#: entity-schema.php:3360
+#: entity-schema.php:3393
 #: includes/class-entisc-base-template.php:418
+#: includes/class-entisc-base-template.php:708
 msgid "Remove"
 msgstr ""
 
-#: entity-schema.php:3705
+#: entity-schema.php:3364
 msgid "Question:"
 msgstr ""
 
-#: entity-schema.php:3709
+#: entity-schema.php:3368
 msgid "Answer:"
 msgstr ""
 
-#: entity-schema.php:3711
+#: entity-schema.php:3370
 msgid "Insert Link"
 msgstr ""
 
-#: entity-schema.php:3712
+#: entity-schema.php:3371
 msgid "Remove Link"
 msgstr ""
 
-#: entity-schema.php:3733
+#: entity-schema.php:3392
 msgid "Section Heading"
 msgstr ""
 
-#: entity-schema.php:3738
+#: entity-schema.php:3397
 msgid "Heading Text:"
 msgstr ""
 
-#: entity-schema.php:3739
+#: entity-schema.php:3398
 msgid "e.g., Getting Started, Features, etc."
 msgstr ""
 
@@ -683,35 +670,23 @@ msgstr ""
 msgid "4-digit year (e.g. 1985). Full dates accepted as YYYY-MM-DD."
 msgstr ""
 
-#: includes/class-entisc-admin-ui.php:720
-msgid "Healthcare (Pro)"
-msgstr ""
-
-#: includes/class-entisc-admin-ui.php:721
-msgid "Nonprofit (Pro)"
-msgstr ""
-
-#: includes/class-entisc-admin-ui.php:722
-msgid "Casino (Pro)"
-msgstr ""
-
-#: includes/class-entisc-admin-ui.php:749
+#: includes/class-entisc-admin-ui.php:765
 msgid "Business Type *"
 msgstr ""
 
-#: includes/class-entisc-admin-ui.php:753
+#: includes/class-entisc-admin-ui.php:769
 msgid "-- Select Business Type --"
 msgstr ""
 
-#: includes/class-entisc-admin-ui.php:765
+#: includes/class-entisc-admin-ui.php:781
 msgid "Select the Schema.org type that best describes your business"
 msgstr ""
 
-#: includes/class-entisc-admin-ui.php:776
+#: includes/class-entisc-admin-ui.php:792
 msgid "Optional: Enter a specific Schema.org type not in the list above."
 msgstr ""
 
-#: includes/class-entisc-admin-ui.php:776
+#: includes/class-entisc-admin-ui.php:792
 msgid "See all types"
 msgstr ""
 
@@ -802,508 +777,208 @@ msgstr ""
 msgid "Delete Image"
 msgstr ""
 
-#. translators: %s: the URL the user entered
+#: includes/class-entisc-base-template.php:595
+msgid "Organization Founders"
+msgstr ""
+
+#: includes/class-entisc-base-template.php:600
+msgid "This organization has founders"
+msgstr ""
+
+#: includes/class-entisc-base-template.php:602
+msgid "Each founder is added to your schema as a Person. Helps search engines and AI systems understand who founded this organization; founder markup is not used for Google rich results."
+msgstr ""
+
+#: includes/class-entisc-base-template.php:614
+msgid "Add Founder"
+msgstr ""
+
+#: includes/class-entisc-base-template.php:643
+msgid "Full Name *"
+msgstr ""
+
+#: includes/class-entisc-base-template.php:644
+msgid "e.g., Jane Doe"
+msgstr ""
+
+#: includes/class-entisc-base-template.php:645
+msgid "Required. A founder without a name is not included in the schema."
+msgstr ""
+
+#: includes/class-entisc-base-template.php:649
+msgid "Title / Role"
+msgstr ""
+
+#: includes/class-entisc-base-template.php:650
+msgid "e.g., Co-Founder & CEO"
+msgstr ""
+
+#: includes/class-entisc-base-template.php:654
+msgid "Website or Bio Page URL"
+msgstr ""
+
+#: includes/class-entisc-base-template.php:659
+msgid "Description"
+msgstr ""
+
+#: includes/class-entisc-base-template.php:660
+msgid "Brief description of this founder."
+msgstr ""
+
+#: includes/class-entisc-base-template.php:664
+msgid "Social Profiles"
+msgstr ""
+
 #: includes/class-entisc-base-template.php:673
+msgid "Add Profile"
+msgstr ""
+
+#: includes/class-entisc-base-template.php:680
+msgid "Photo"
+msgstr ""
+
+#: includes/class-entisc-base-template.php:682
+msgid "Optional photo of this founder."
+msgstr ""
+
+#: includes/class-entisc-base-template.php:692
+msgid "Remove Founder"
+msgstr ""
+
+#. translators: %s: the URL the user entered
+#: includes/class-entisc-base-template.php:984
 #, php-format
 msgid "Service area link \"%s\" was saved, but only en.wikipedia.org or www.wikidata.org URLs provide entity signals."
 msgstr ""
 
-#: includes/class-entisc-base-template.php:1303
+#: includes/class-entisc-base-template.php:1614
 msgid "That is a Google share shortcut that hides the real link, so it cannot be verified. Open your listing in Google Maps and use Share, then Copy link, to get a link that starts with maps.app.goo.gl."
 msgstr ""
 
-#: includes/class-entisc-base-template.php:1305
+#: includes/class-entisc-base-template.php:1616
 msgid "That is your private Google Business Profile dashboard, which is not public. Open your listing in Google Maps and use Share, then Copy link."
 msgstr ""
 
-#: includes/class-entisc-base-template.php:1307
+#: includes/class-entisc-base-template.php:1618
 msgid "That is a Google Maps search, not a specific business. Open your business listing first, then use Share to copy the link."
 msgstr ""
 
-#: includes/class-entisc-base-template.php:1309
+#: includes/class-entisc-base-template.php:1620
 msgid "This needs to be a Google Maps listing link. Open your business on Google Maps and use Share, then Copy link."
 msgstr ""
 
-#: includes/class-entisc-base-template.php:1312
+#: includes/class-entisc-base-template.php:1623
 msgid "That does not look like a Google Maps business-listing link. Open your business on Google Maps and use Share, then Copy link."
 msgstr ""
 
 #. translators: 1: field or location label, 2: reason the URL was rejected.
-#: includes/class-entisc-base-template.php:1329
+#: includes/class-entisc-base-template.php:1640
 #, php-format
 msgid "%1$s: %2$s"
 msgstr ""
 
-#: includes/class-entisc-base-template.php:1392
+#: includes/class-entisc-base-template.php:1703
 msgid "Year Founded must be a 4-digit year (e.g. 1985) or a full date (YYYY-MM-DD). The previous value was kept."
 msgstr ""
 
-#: includes/class-entisc-base-template.php:1569
+#: includes/class-entisc-base-template.php:1880
 msgid "Google Business Profile (location)"
 msgstr ""
 
 #. translators: %s: location name.
-#: includes/class-entisc-base-template.php:1572
+#: includes/class-entisc-base-template.php:1883
 #, php-format
 msgid "Google Business Profile for location \"%s\""
 msgstr ""
 
 #. translators: %s: pre-filled Google Maps search URL.
-#: includes/class-entisc-base-template.php:1627
+#: includes/class-entisc-base-template.php:1938
 #, php-format
 msgid "Go to <a href=\"%s\" target=\"_blank\" rel=\"noopener\">Google Maps</a>. It will search for your business automatically. Click your business in the results to open its listing, then select Share, choose Copy link, and paste it here. Do not use the Share button on a Google Search result, which produces a share.google link this field cannot use."
 msgstr ""
 
-#: includes/class-entisc-base-template.php:1662
-#: includes/class-entisc-base-template.php:1694
-#: templates/class-casino-template__premium_only.php:1798
-#: templates/class-entisc-universal-template.php:2270
-#: templates/class-healthcare-template__premium_only.php:1258
-#: templates/class-nonprofit-template__premium_only.php:1650
+#: includes/class-entisc-base-template.php:1973
+#: includes/class-entisc-base-template.php:2005
+#: templates/class-entisc-universal-template.php:2121
 msgid "Google Business Profile"
 msgstr ""
 
-#: includes/import/class-entisc-import-admin.php:51
-msgid "You do not have permission to access this page."
-msgstr ""
-
-#: includes/import/class-entisc-import-admin.php:62
-msgid "Security check failed. Please try again."
-msgstr ""
-
-#: includes/import/class-entisc-import-admin.php:95
-msgid "Import existing Local Business schema into Entity Schema from another plugin or from raw JSON-LD."
-msgstr ""
-
-#: includes/import/class-entisc-import-admin.php:99
-msgid "Import from a Plugin"
-msgstr ""
-
-#: includes/import/class-entisc-import-admin.php:118
-msgid "Local Business data found and ready to import."
-msgstr ""
-
-#: includes/import/class-entisc-import-admin.php:120
-msgid "Plugin detected, but no Local Business data was found."
-msgstr ""
-
-#. translators: %s: source plugin name.
-#: includes/import/class-entisc-import-admin.php:134
-#, php-format
-msgid "Import from %s"
-msgstr ""
-
-#: includes/import/class-entisc-import-admin.php:149
-msgid "No supported SEO plugins with Local Business data were detected."
-msgstr ""
-
-#: includes/import/class-entisc-import-admin.php:157
-msgid "Import from JSON-LD"
-msgstr ""
-
-#: includes/import/class-entisc-import-admin.php:158
-msgid "Paste JSON-LD structured data below. Supports single entities and a full @graph."
-msgstr ""
-
-#: includes/import/class-entisc-import-admin.php:164
-msgid "Parse & Preview"
-msgstr ""
-
-#: includes/import/class-entisc-import-admin.php:182
-msgid "This import source is not available yet."
-msgstr ""
-
-#: includes/import/class-entisc-import-admin.php:193
-msgid "That doesn't look like valid JSON. Check for missing commas or quotes and try again."
-msgstr ""
-
-#: includes/import/class-entisc-import-admin.php:198
-msgid "No recognizable business entity was found in that JSON-LD."
-msgstr ""
-
-#: includes/import/class-entisc-import-admin.php:214
-msgid "No importable fields were found for this source."
-msgstr ""
-
-#. translators: %s: source plugin/label name.
-#: includes/import/class-entisc-import-admin.php:229
-#, php-format
-msgid "Import preview — source: %s"
-msgstr ""
-
-#: includes/import/class-entisc-import-admin.php:233
-msgid "Rows marked with a warning already have data in Entity Schema. Choose Import to overwrite, or Skip to keep the existing value."
-msgstr ""
-
-#. translators: 1: number of additional locations, 2: source plugin name.
-#: includes/import/class-entisc-import-admin.php:261
-#, php-format
-msgid "We found %1$d additional page or post with business schema markup beyond the primary (your %2$s locations list was empty, so these were discovered from schema markup and may include regular pages). Only the primary will be imported into your main business details; review the rest in the Locations section of Entity Schema after import."
-msgid_plural "We found %1$d additional pages or posts with business schema markup beyond the primary (your %2$s locations list was empty, so these were discovered from schema markup and may include regular pages). Only the primary will be imported into your main business details; review the rest in the Locations section of Entity Schema after import."
-msgstr[0] ""
-msgstr[1] ""
-
-#. translators: 1: number of additional locations, 2: source plugin name.
-#: includes/import/class-entisc-import-admin.php:275
-#, php-format
-msgid "We detected %1$d additional location in your %2$s setup beyond the primary. Only the primary location will be imported into your main business details; you can add the rest in the Locations section of Entity Schema after import."
-msgid_plural "We detected %1$d additional locations in your %2$s setup beyond the primary. Only the primary location will be imported into your main business details; you can add the rest in the Locations section of Entity Schema after import."
-msgstr[0] ""
-msgstr[1] ""
-
-#: includes/import/class-entisc-import-admin.php:301
-msgid "These locations come from a multiple-locations setup that is no longer active on this site. They are excluded by default. Check any you still want to import."
-msgstr ""
-
-#: includes/import/class-entisc-import-admin.php:306
-msgid "Import All"
-msgstr ""
-
-#: includes/import/class-entisc-import-admin.php:307
-msgid "Skip All Conflicts"
-msgstr ""
-
-#: includes/import/class-entisc-import-admin.php:308
-msgid "Cancel"
-msgstr ""
-
-#: includes/import/class-entisc-import-admin.php:314
-msgid "Field"
-msgstr ""
-
-#: includes/import/class-entisc-import-admin.php:315
-msgid "Imported Value"
-msgstr ""
-
-#: includes/import/class-entisc-import-admin.php:316
-msgid "Current Value"
-msgstr ""
-
-#: includes/import/class-entisc-import-admin.php:317
-msgid "Action"
-msgstr ""
-
-#: includes/import/class-entisc-import-admin.php:326
-msgid "Entity Schema already has data for this field."
-msgstr ""
-
-#: includes/import/class-entisc-import-admin.php:356
-msgid "Not from the plugin&#8217;s locations post type &#8212; found via schema markup. Check the box to import it anyway."
-msgstr ""
-
-#: includes/import/class-entisc-import-admin.php:358
-msgid "From a multiple-locations setup that is no longer active on this site. Excluded by default &#8212; check the box if you still want to import it."
-msgstr ""
-
-#: includes/import/class-entisc-import-admin.php:360
-msgid "Duplicate address &#8212; matches a location above. Check the box to import it anyway."
-msgstr ""
-
-#: includes/import/class-entisc-import-admin.php:367
-msgid "Page URL"
-msgstr ""
-
-#: includes/import/class-entisc-import-admin.php:369
-msgid "Page URL: homepage (no URL set)"
-msgstr ""
-
-#: includes/import/class-entisc-import-admin.php:381
-msgid "Skip"
-msgstr ""
-
-#. translators: %s: comma-separated list of unmapped field labels.
-#: includes/import/class-entisc-import-admin.php:396
-#, php-format
-msgid "Could not be mapped (no Entity Schema field): %s"
-msgstr ""
-
-#: includes/import/class-entisc-import-admin.php:402
-msgid "Confirm Import"
-msgstr ""
-
-#: includes/import/class-entisc-import-admin.php:420
-msgid "This import source is not available."
-msgstr ""
-
-#: includes/import/class-entisc-import-admin.php:441
-msgid "Nothing was imported. No fields were selected, or the data could not be saved."
-msgstr ""
-
-#: includes/import/class-entisc-import-admin.php:447
-msgid "Import complete"
-msgstr ""
-
-#. translators: %d: number of imported fields.
-#: includes/import/class-entisc-import-admin.php:452
-#, php-format
-msgid "%d field imported."
-msgid_plural "%d fields imported."
-msgstr[0] ""
-msgstr[1] ""
-
-#. translators: %d: number of skipped fields.
-#: includes/import/class-entisc-import-admin.php:459
-#, php-format
-msgid "%d field skipped (existing data kept)."
-msgid_plural "%d fields skipped (existing data kept)."
-msgstr[0] ""
-msgstr[1] ""
-
-#. translators: %s: comma-separated list of unmapped field labels.
-#: includes/import/class-entisc-import-admin.php:467
-#, php-format
-msgid "Could not be mapped: %s"
-msgstr ""
-
-#: includes/import/class-entisc-import-admin.php:479
-msgid "View Entity Schema Settings"
-msgstr ""
-
-#: includes/import/class-entisc-import-admin.php:480
-msgid "Import More"
-msgstr ""
-
-#: templates/class-casino-template__premium_only.php:253
-#: templates/class-entisc-universal-template.php:1137
-#: templates/class-healthcare-template__premium_only.php:226
-msgid "Number of Employees"
-msgstr ""
-
-#: templates/class-casino-template__premium_only.php:258
-#: templates/class-entisc-universal-template.php:1142
-#: templates/class-healthcare-template__premium_only.php:231
-#: templates/class-nonprofit-template__premium_only.php:204
-msgid "-- Select Range --"
-msgstr ""
-
-#: templates/class-casino-template__premium_only.php:261
-#: templates/class-entisc-universal-template.php:1145
-#: templates/class-healthcare-template__premium_only.php:234
-#: templates/class-nonprofit-template__premium_only.php:207
-msgid "1 (Solo)"
-msgstr ""
-
-#: templates/class-casino-template__premium_only.php:264
-#: templates/class-entisc-universal-template.php:1148
-#: templates/class-healthcare-template__premium_only.php:237
-#: templates/class-nonprofit-template__premium_only.php:210
-msgid "2-10"
-msgstr ""
-
-#: templates/class-casino-template__premium_only.php:267
-#: templates/class-entisc-universal-template.php:1151
-#: templates/class-healthcare-template__premium_only.php:240
-#: templates/class-nonprofit-template__premium_only.php:213
-msgid "11-50"
-msgstr ""
-
-#: templates/class-casino-template__premium_only.php:270
-#: templates/class-entisc-universal-template.php:1154
-#: templates/class-healthcare-template__premium_only.php:243
-#: templates/class-nonprofit-template__premium_only.php:216
-msgid "51-200"
-msgstr ""
-
-#: templates/class-casino-template__premium_only.php:273
-#: templates/class-entisc-universal-template.php:1157
-#: templates/class-healthcare-template__premium_only.php:246
-#: templates/class-nonprofit-template__premium_only.php:219
-msgid "201-500"
-msgstr ""
-
-#: templates/class-casino-template__premium_only.php:276
-#: templates/class-entisc-universal-template.php:1160
-#: templates/class-healthcare-template__premium_only.php:249
-#: templates/class-nonprofit-template__premium_only.php:222
-msgid "501-1,000"
-msgstr ""
-
-#: templates/class-casino-template__premium_only.php:279
-#: templates/class-entisc-universal-template.php:1163
-#: templates/class-healthcare-template__premium_only.php:252
-#: templates/class-nonprofit-template__premium_only.php:225
-msgid "1,001-5,000"
-msgstr ""
-
-#: templates/class-casino-template__premium_only.php:282
-#: templates/class-entisc-universal-template.php:1166
-#: templates/class-healthcare-template__premium_only.php:255
-#: templates/class-nonprofit-template__premium_only.php:228
-msgid "5,001+"
-msgstr ""
-
-#: templates/class-casino-template__premium_only.php:286
-#: templates/class-entisc-universal-template.php:1170
-#: templates/class-healthcare-template__premium_only.php:259
-msgid "Approximate number of employees. Helps establish organization size for search engines."
-msgstr ""
-
-#: templates/class-casino-template__premium_only.php:302
-#: templates/class-healthcare-template__premium_only.php:191
-#: templates/class-nonprofit-template__premium_only.php:253
-msgid "Logo"
-msgstr ""
-
-#: templates/class-casino-template__premium_only.php:304
-#: templates/class-healthcare-template__premium_only.php:193
-#: templates/class-nonprofit-template__premium_only.php:255
-msgid "Square or horizontal logo, minimum 112x112 pixels"
-msgstr ""
-
-#: templates/class-casino-template__premium_only.php:315
-#: templates/class-healthcare-template__premium_only.php:204
-#: templates/class-nonprofit-template__premium_only.php:266
-msgid "Primary Image"
-msgstr ""
-
-#: templates/class-casino-template__premium_only.php:317
-msgid "Optional photo of your casino or resort"
-msgstr ""
-
-#: templates/class-casino-template__premium_only.php:570
-msgid "Hotel Phone"
-msgstr ""
-
-#: templates/class-casino-template__premium_only.php:573
-#: templates/class-casino-template__premium_only.php:712
-#: templates/class-casino-template__premium_only.php:1634
-msgid "Leave blank to use the main business phone number."
-msgstr ""
-
-#: templates/class-casino-template__premium_only.php:577
-msgid "Hotel Price Range"
-msgstr ""
-
-#: templates/class-casino-template__premium_only.php:580
-#: templates/class-casino-template__premium_only.php:588
-#: templates/class-casino-template__premium_only.php:719
-#: templates/class-casino-template__premium_only.php:727
-#: templates/class-casino-template__premium_only.php:1642
-msgid "Leave blank to omit."
-msgstr ""
-
-#: templates/class-casino-template__premium_only.php:586
-msgid "Hotel Image"
-msgstr ""
-
-#: templates/class-casino-template__premium_only.php:709
-msgid "Golf Course Phone"
-msgstr ""
-
-#: templates/class-casino-template__premium_only.php:716
-msgid "Golf Course Price Range"
-msgstr ""
-
-#: templates/class-casino-template__premium_only.php:725
-msgid "Golf Course Image"
-msgstr ""
-
-#: templates/class-casino-template__premium_only.php:1631
-msgid "Phone"
-msgstr ""
-
-#: templates/class-casino-template__premium_only.php:1640
-msgid "Image"
-msgstr ""
-
-#: templates/class-entisc-universal-template.php:287
+#: templates/class-entisc-universal-template.php:291
 msgid "Additional Business Types"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:326
+#: templates/class-entisc-universal-template.php:330
 msgid "Select up to 3 additional schema.org types that also describe this business (Ctrl/Cmd-click for multiple). Most businesses need only one type."
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:618
-#: templates/class-entisc-universal-template.php:731
-#: templates/class-healthcare-template__premium_only.php:1026
-#: templates/class-nonprofit-template__premium_only.php:1266
-msgid "Schema for this location will appear on this page instead of the homepage. Leave blank to include it on the homepage."
-msgstr ""
-
-#: templates/class-entisc-universal-template.php:903
-#: templates/class-healthcare-template__premium_only.php:404
-#: templates/class-nonprofit-template__premium_only.php:412
+#: templates/class-entisc-universal-template.php:634
 msgid "Add each city, county, or state you serve as a separate entry. Multiple specific entries create stronger search signals than a single broad one."
 msgstr ""
 
-#: templates/class-healthcare-template__premium_only.php:206
-msgid "Optional photo of your facility or practice"
+#: templates/class-entisc-universal-template.php:828
+msgid "Wikipedia URL"
 msgstr ""
 
-#: templates/class-healthcare-template__premium_only.php:297
-msgid "Organization Address"
+#: templates/class-entisc-universal-template.php:834
+msgid "Your organization's Wikipedia article (any language edition). Added to sameAs."
 msgstr ""
 
-#: templates/class-healthcare-template__premium_only.php:298
-msgid "Organization headquarters / administrative address. Leave blank if your organization has no corporate address separate from its locations."
+#: templates/class-entisc-universal-template.php:840
+msgid "Wikidata URL"
 msgstr ""
 
-#: templates/class-healthcare-template__premium_only.php:301
-msgid "Street Address"
+#: templates/class-entisc-universal-template.php:846
+msgid "Your organization's Wikidata entity page (Q-item). Added to sameAs."
 msgstr ""
 
-#: templates/class-healthcare-template__premium_only.php:308
-msgid "City"
+#: templates/class-entisc-universal-template.php:894
+msgid "Number of Employees"
 msgstr ""
 
-#: templates/class-healthcare-template__premium_only.php:313
-msgid "State/Province"
+#: templates/class-entisc-universal-template.php:899
+msgid "-- Select Range --"
 msgstr ""
 
-#: templates/class-healthcare-template__premium_only.php:321
-msgid "Postal Code"
+#: templates/class-entisc-universal-template.php:902
+msgid "1 (Solo)"
 msgstr ""
 
-#: templates/class-healthcare-template__premium_only.php:326
-msgid "Country"
+#: templates/class-entisc-universal-template.php:905
+msgid "2-10"
 msgstr ""
 
-#: templates/class-healthcare-template__premium_only.php:1022
-#: templates/class-nonprofit-template__premium_only.php:1262
-msgid "Location URL"
+#: templates/class-entisc-universal-template.php:908
+msgid "11-50"
 msgstr ""
 
-#: templates/class-healthcare-template__premium_only.php:1039
-msgid "Location Image"
+#: templates/class-entisc-universal-template.php:911
+msgid "51-200"
 msgstr ""
 
-#: templates/class-healthcare-template__premium_only.php:1041
-msgid "Optional photo of this location. Leave blank to omit (the organization logo is not used here)."
+#: templates/class-entisc-universal-template.php:914
+msgid "201-500"
 msgstr ""
 
-#: templates/class-healthcare-template__premium_only.php:1112
-msgid "Pharmacy Image"
+#: templates/class-entisc-universal-template.php:917
+msgid "501-1,000"
 msgstr ""
 
-#: templates/class-healthcare-template__premium_only.php:1114
-msgid "Optional photo of the pharmacy. Leave blank to use this location's image."
+#: templates/class-entisc-universal-template.php:920
+msgid "1,001-5,000"
 msgstr ""
 
-#: templates/class-nonprofit-template__premium_only.php:199
-msgid "Number of Staff/Volunteers"
+#: templates/class-entisc-universal-template.php:923
+msgid "5,001+"
 msgstr ""
 
-#: templates/class-nonprofit-template__premium_only.php:232
-msgid "Approximate number of staff and regular volunteers. Helps establish organization size for search engines."
+#: templates/class-entisc-universal-template.php:927
+msgid "Approximate number of employees. Helps establish organization size for search engines."
 msgstr ""
 
-#: templates/class-nonprofit-template__premium_only.php:268
-msgid "Optional photo representing your organization or work"
+#: templates/class-entisc-universal-template.php:2133
+msgid "Wikipedia URL must look like https://en.wikipedia.org/wiki/Your_Business (any language edition); the value was not saved."
 msgstr ""
 
-#. translators: %d is the program number (e.g., 1, 2, 3).
-#: templates/class-nonprofit-template__premium_only.php:504
-#, php-format
-msgid "Program %d"
-msgstr ""
-
-#: templates/class-nonprofit-template__premium_only.php:1171
-msgid "Primary Location"
-msgstr ""
-
-#. translators: %d is the location number.
-#: templates/class-nonprofit-template__premium_only.php:1176
-#, php-format
-msgid "Location #%d"
+#: templates/class-entisc-universal-template.php:2141
+msgid "Wikidata URL must look like https://www.wikidata.org/wiki/Q123456; the value was not saved."
 msgstr ""

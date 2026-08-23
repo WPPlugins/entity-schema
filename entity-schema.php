@@ -3,7 +3,7 @@
  * Plugin Name: Entity Schema
  * Plugin URI: https://entityschema.com
  * Description: LocalBusiness schema with multi-type support (up to 4 @type values), 135+ business types, and FAQ schema. Clean JSON-LD, no dependencies.
- * Version: 2.9.0
+ * Version: 2.9.1
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Author: Entity Schema
@@ -123,7 +123,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 	}
 
 	// Plugin version.
-	define( 'ENTISC_VERSION', '2.9.0' );
+	define( 'ENTISC_VERSION', '2.9.1' );
 
 	define( 'ENTISC_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 	define( 'ENTISC_PLUGIN_URL', plugin_dir_url( __FILE__ ) );

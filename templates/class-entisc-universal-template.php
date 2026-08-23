@@ -147,6 +147,10 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 			'email'                     => '',
 			'phone'                     => '',
 			'google_business_profile'   => '',
+			// Organization-level entity links (feed org sameAs; distinct from
+			// the per-service-area AdministrativeArea same_as rows).
+			'wikipedia_url'             => '',
+			'wikidata_url'              => '',
 			'number_of_employees'       => '',
 		);
 	}
@@ -413,11 +417,20 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 				data-entisc-conditional-field="<?php echo esc_attr( $field_key ); ?>"
 				style="<?php echo esc_attr( $field_visible ? '' : 'display:none;' ); ?>">
 				<label for="universal_tcf_<?php echo esc_attr( $field_key ); ?>"><?php echo esc_html( $field_def['label'] ); ?></label>
-				<input type="<?php echo esc_attr( 'url' === $field_def['input'] ? 'url' : 'text' ); ?>"
+				<?php if ( 'select' === $field_def['input'] ) : ?>
+				<select id="universal_tcf_<?php echo esc_attr( $field_key ); ?>"
+					name="<?php echo esc_attr( $this->option_name ); ?>[<?php echo esc_attr( $field_key ); ?>]">
+					<?php foreach ( $field_def['options'] as $opt_value => $opt_label ) : ?>
+					<option value="<?php echo esc_attr( $opt_value ); ?>" <?php selected( $data[ $field_key ] ?? '', $opt_value ); ?>><?php echo esc_html( $opt_label ); ?></option>
+					<?php endforeach; ?>
+				</select>
+				<?php else : ?>
+				<input type="<?php echo esc_attr( in_array( $field_def['input'], array( 'url', 'time' ), true ) ? $field_def['input'] : 'text' ); ?>"
 					id="universal_tcf_<?php echo esc_attr( $field_key ); ?>"
 					name="<?php echo esc_attr( $this->option_name ); ?>[<?php echo esc_attr( $field_key ); ?>]"
 					value="<?php echo esc_attr( $data[ $field_key ] ?? '' ); ?>"
 					placeholder="<?php echo esc_attr( $field_def['placeholder'] ); ?>">
+				<?php endif; ?>
 				<small><?php echo esc_html( $field_def['help'] ); ?></small>
 			</div>
 			<?php endforeach; ?>
@@ -809,6 +822,30 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 		<div class="entisc-section">
 			<?php Entisc_Admin_UI::social_profile_fields( $data['social_profiles'], $this->option_name ); ?>
 
+			<div class="entisc-field">
+				<label for="entisc_wikipedia_url">
+					<span class="dashicons dashicons-book-alt"></span>
+					<?php esc_html_e( 'Wikipedia URL', 'entity-schema' ); ?>
+				</label>
+				<input type="url" id="entisc_wikipedia_url"
+					name="<?php echo esc_attr( $this->option_name ); ?>[wikipedia_url]"
+					value="<?php echo esc_attr( $data['wikipedia_url'] ?? '' ); ?>"
+					placeholder="https://en.wikipedia.org/wiki/Your_Business">
+				<small><?php esc_html_e( 'Your organization\'s Wikipedia article (any language edition). Added to sameAs.', 'entity-schema' ); ?></small>
+			</div>
+
+			<div class="entisc-field">
+				<label for="entisc_wikidata_url">
+					<span class="dashicons dashicons-database"></span>
+					<?php esc_html_e( 'Wikidata URL', 'entity-schema' ); ?>
+				</label>
+				<input type="url" id="entisc_wikidata_url"
+					name="<?php echo esc_attr( $this->option_name ); ?>[wikidata_url]"
+					value="<?php echo esc_attr( $data['wikidata_url'] ?? '' ); ?>"
+					placeholder="https://www.wikidata.org/wiki/Q123456">
+				<small><?php esc_html_e( 'Your organization\'s Wikidata entity page (Q-item). Added to sameAs.', 'entity-schema' ); ?></small>
+			</div>
+
 			<div class="entisc-button-row" style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #ddd;">
 				<button type="submit" class="button button-primary button-large">
 					<span class="dashicons dashicons-saved" style="margin-top: 3px; color: #fff;"></span> Save All Changes
@@ -1110,6 +1147,14 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 		if ( ! empty( $data['google_business_profile'] ) ) {
 			$social_urls[] = esc_url( $data['google_business_profile'] );
 		}
+		// Organization-level Wikipedia/Wikidata entity links (org sameAs only;
+		// the per-service-area same_as rows are a separate feature).
+		if ( ! empty( $data['wikipedia_url'] ) ) {
+			$social_urls[] = esc_url( $data['wikipedia_url'] );
+		}
+		if ( ! empty( $data['wikidata_url'] ) ) {
+			$social_urls[] = esc_url( $data['wikidata_url'] );
+		}
 		if ( ! empty( $social_urls ) ) {
 			$organization['sameAs'] = $social_urls;
 		}
@@ -1338,7 +1383,8 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 	 *
 	 * Entry shape:
 	 *   'label'       Field label (admin UI).
-	 *   'input'       Input renderer: 'text' | 'url'.
+	 *   'input'       Input renderer: 'text' | 'url' | 'time' | 'select'.
+	 *   'options'     For 'select' only: value => label map ('' = unspecified).
 	 *   'schema_prop' Schema.org property emitted on matching nodes.
 	 *   'sanitize'    Callable applied on save.
 	 *   'emit'        Optional callable applied at output time (e.g. esc_url).
@@ -1375,6 +1421,39 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 				'types'       => array( 'Entisc_Admin_UI', 'food_establishment_types' ),
 				'help'        => 'Link to the page with your full menu.',
 				'placeholder' => 'https://example.com/menu/',
+			),
+			'checkin_time'   => array(
+				'label'       => 'Check-in Time',
+				'input'       => 'time',
+				'schema_prop' => 'checkinTime',
+				'sanitize'    => array( 'Entisc_Universal_Template', 'sanitize_time_value' ),
+				'types'       => array( 'Entisc_Admin_UI', 'lodging_business_types' ),
+				'help'        => 'Earliest check-in time, 24-hour format (e.g. 15:00).',
+				'placeholder' => '15:00',
+			),
+			'checkout_time'  => array(
+				'label'       => 'Check-out Time',
+				'input'       => 'time',
+				'schema_prop' => 'checkoutTime',
+				'sanitize'    => array( 'Entisc_Universal_Template', 'sanitize_time_value' ),
+				'types'       => array( 'Entisc_Admin_UI', 'lodging_business_types' ),
+				'help'        => 'Latest check-out time, 24-hour format (e.g. 11:00).',
+				'placeholder' => '11:00',
+			),
+			'pets_allowed'   => array(
+				'label'       => 'Pets Allowed',
+				'input'       => 'select',
+				'options'     => array(
+					''    => 'Not specified',
+					'yes' => 'Yes',
+					'no'  => 'No',
+				),
+				'schema_prop' => 'petsAllowed',
+				'sanitize'    => array( 'Entisc_Universal_Template', 'sanitize_pets_allowed' ),
+				'emit'        => array( 'Entisc_Universal_Template', 'emit_pets_allowed' ),
+				'types'       => array( 'Entisc_Admin_UI', 'lodging_business_types' ),
+				'help'        => 'Whether pets are allowed. "Not specified" omits the property from schema.',
+				'placeholder' => '',
 			),
 		);
 	}
@@ -1442,6 +1521,69 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 	private static function field_applies_to_types( $field_types, $business_type, $additional_types = array() ) {
 		$node_types = array_merge( array( $business_type ), (array) $additional_types );
 		return (bool) array_intersect( $node_types, $field_types );
+	}
+
+	/**
+	 * Validate a 24-hour time value (HH:MM or HH:MM:SS — valid ISO 8601 time,
+	 * matching what <input type="time"> posts). Anything else returns ''.
+	 *
+	 * @param string $value Raw input.
+	 * @return string Clean time or ''.
+	 */
+	public static function sanitize_time_value( $value ) {
+		$value = trim( (string) $value );
+		return preg_match( '/^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$/', $value ) ? $value : '';
+	}
+
+	/**
+	 * Whitelist the pets_allowed tri-state ('' | 'yes' | 'no').
+	 *
+	 * @param string $value Raw input.
+	 * @return string 'yes', 'no', or ''.
+	 */
+	public static function sanitize_pets_allowed( $value ) {
+		return in_array( $value, array( 'yes', 'no' ), true ) ? $value : '';
+	}
+
+	/**
+	 * Map the stored pets_allowed tri-state to the schema.org Boolean
+	 * ('yes' => true, 'no' => false; '' never reaches emit — empty() gate).
+	 *
+	 * @param string $value Stored 'yes' or 'no'.
+	 * @return bool
+	 */
+	public static function emit_pets_allowed( $value ) {
+		return 'yes' === $value;
+	}
+
+	/**
+	 * Validate an Organization Wikipedia URL. Accepts any language subdomain
+	 * (https://<lang>.wikipedia.org/wiki/<article>); everything else returns ''.
+	 *
+	 * @param string $url Raw input.
+	 * @return string Clean URL or ''.
+	 */
+	public static function sanitize_wikipedia_url( $url ) {
+		$url = esc_url_raw( trim( (string) $url ) );
+		if ( '' === $url ) {
+			return '';
+		}
+		return preg_match( '#^https://([a-z0-9-]+\.)+wikipedia\.org/wiki/.+#i', $url ) ? $url : '';
+	}
+
+	/**
+	 * Validate an Organization Wikidata entity URL
+	 * (https://www.wikidata.org/wiki/Q<digits> only).
+	 *
+	 * @param string $url Raw input.
+	 * @return string Clean URL or ''.
+	 */
+	public static function sanitize_wikidata_url( $url ) {
+		$url = esc_url_raw( trim( (string) $url ) );
+		if ( '' === $url ) {
+			return '';
+		}
+		return preg_match( '#^https://www\.wikidata\.org/wiki/Q\d+$#', $url ) ? $url : '';
 	}
 
 	/**
@@ -1980,6 +2122,25 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 			},
 			'org'
 		);
+
+		// Organization Wikipedia/Wikidata links (feed org sameAs). Invalid
+		// values are dropped with an admin notice rather than stored.
+		$validated['wikipedia_url'] = self::sanitize_wikipedia_url( $input['wikipedia_url'] ?? '' );
+		if ( '' === $validated['wikipedia_url'] && '' !== trim( (string) ( $input['wikipedia_url'] ?? '' ) ) && function_exists( 'add_settings_error' ) ) {
+			add_settings_error(
+				'entisc_schema_data',
+				'entisc_wikipedia_url',
+				__( 'Wikipedia URL must look like https://en.wikipedia.org/wiki/Your_Business (any language edition); the value was not saved.', 'entity-schema' )
+			);
+		}
+		$validated['wikidata_url'] = self::sanitize_wikidata_url( $input['wikidata_url'] ?? '' );
+		if ( '' === $validated['wikidata_url'] && '' !== trim( (string) ( $input['wikidata_url'] ?? '' ) ) && function_exists( 'add_settings_error' ) ) {
+			add_settings_error(
+				'entisc_schema_data',
+				'entisc_wikidata_url',
+				__( 'Wikidata URL must look like https://www.wikidata.org/wiki/Q123456; the value was not saved.', 'entity-schema' )
+			);
+		}
 
 		// Number of employees.
 		$valid_employee_ranges            = array( '', '1', '2-10', '11-50', '51-200', '201-500', '501-1000', '1001-5000', '5001+' );

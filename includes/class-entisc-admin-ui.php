@@ -695,6 +695,28 @@ class Entisc_Admin_UI {
 	}
 
 	/**
+	 * Lodging business-type values for the type-conditional lodging fields
+	 * (checkinTime / checkoutTime / petsAllowed). Derived from the 'Lodging'
+	 * optgroup — never a hardcoded list — plus SkiResort, which lives in the
+	 * Sports & Recreation group but IS a LodgingBusiness subtype per schema.org
+	 * (SkiResort ⊂ Resort ⊂ LodgingBusiness). Same fail-loud drift rules as
+	 * food_establishment_types(); include_all bypasses the plan gate so the set
+	 * never varies between free and pro builds.
+	 *
+	 * @return string[] Lodging business-type values.
+	 */
+	public static function lodging_business_types() {
+		$groups = self::get_business_types( true );
+		if ( empty( $groups['Lodging'] ) || ! is_array( $groups['Lodging'] ) ) {
+			if ( function_exists( '_doing_it_wrong' ) ) {
+				_doing_it_wrong( __METHOD__, "The 'Lodging' business-type optgroup is missing or empty; type-conditional lodging fields are disabled.", '2.9.1' );
+			}
+			return array();
+		}
+		return array_merge( array_keys( $groups['Lodging'] ), array( 'SkiResort' ) );
+	}
+
+	/**
 	 * Resolve the template class for a business type. Falls back to the Universal
 	 * template for any type not claimed by a specialized template (and for every
 	 * type in the free build, where no specialized optgroups exist).

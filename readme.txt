@@ -2,9 +2,9 @@
 Contributors: scottgutelius
 Tags: schema, structured data, local seo, faq, seo
 Requires at least: 6.2
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.9.0
+Stable tag: 2.9.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -269,6 +269,10 @@ Green checkmarks = success!
 6. Schema output in page source - clean JSON-LD markup without bloat
 
 == Changelog ==
+
+= 2.9.1 - 2026-08-23 =
+* Added: Wikipedia and Wikidata URL fields on the Organization — both are appended to the Organization sameAs array alongside your social profiles
+* Added: Check-in Time, Check-out Time, and Pets Allowed fields for all Lodging business types (Hotel, Motel, Bed and Breakfast, Hostel, Resort, Campground, Vacation Rental, Ski Resort, and Lodging Business)
 
 = 2.9.0 - 2026-08-16 =
 * Added: Organization Founders. A new section on every template lets you list your founders — name, title, website, description, social profiles, and a photo. Each founder is added to your schema as a Person entity linked from your organization. This helps search engines and AI systems understand who founded your organization (it is not a Google rich-results feature).
