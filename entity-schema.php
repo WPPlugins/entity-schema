@@ -3,7 +3,7 @@
  * Plugin Name: Entity Schema
  * Plugin URI: https://entityschema.com
  * Description: LocalBusiness schema with multi-type support (up to 4 @type values), 135+ business types, and FAQ schema. Clean JSON-LD, no dependencies.
- * Version: 2.9.1
+ * Version: 2.10.0
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Author: Entity Schema
@@ -123,7 +123,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 	}
 
 	// Plugin version.
-	define( 'ENTISC_VERSION', '2.9.1' );
+	define( 'ENTISC_VERSION', '2.10.0' );
 
 	define( 'ENTISC_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 	define( 'ENTISC_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -442,21 +442,13 @@ if ( function_exists( 'entisc_fs' ) ) {
 				$this->debug_log( 'Detected plugins: ' . implode( ', ', array_keys( $this->detected_plugins ) ) );
 			}
 
-			// The full owned set (base conflict types + every dropdown business
-			// type + Rank Math's companion 'Place' node), applied uniformly to
-			// ALL three plugin paths. Previously the dropdown-augmented set was
-			// wired into the Rank Math path only, so AIOSEO/Yoast leaked
-			// dropdown-only subtypes, and bare 'Place' leaked everywhere.
-			$remove_types = $this->owned_schema_types();
-
-			// Graph names to prevent (for aioseo_schema_graphs filter).
-			$remove_graphs = array(
-				'Organization',
-				'WebSite',
-				'LocalBusiness',
-				'KnowledgeGraphOrganization',
-				'KnowledgeGraph',
-			);
+			// Entity Schema renders its Organization/LocalBusiness/WebSite entity
+			// on the FRONT PAGE only, so that is the only page where the other
+			// plugin's copies are duplicates. On inner pages those nodes are the
+			// page's sole entity graph — removing them there leaves dangling @id
+			// references (e.g. a BlogPosting's publisher pointing at a
+			// /#organization that no longer exists on the page).
+			$front = is_front_page();
 
 			// On singular pages with Entity Schema FAQs, also filter FAQPage schema.
 			$filter_faq = false;
@@ -470,6 +462,32 @@ if ( function_exists( 'entisc_fs' ) ) {
 				}
 			}
 
+			// Inner page without Entity Schema FAQ data: nothing on it is ours,
+			// so register no filters at all.
+			if ( ! $front && ! $filter_faq ) {
+				if ( $debug ) {
+					$this->debug_log( 'Inner page without Entity Schema FAQs - no filtering applied' );
+				}
+				return;
+			}
+
+			// The full owned set (base conflict types + every dropdown business
+			// type + Rank Math's companion 'Place' node), applied uniformly to
+			// ALL three plugin paths — but ONLY on the front page. Inner pages
+			// suppress nothing by @type (the empty set); their only removal is
+			// the FAQPage handled via $filter_faq.
+			$remove_types = $front ? $this->owned_schema_types() : array();
+
+			// Graph names to prevent (for aioseo_schema_graphs filter);
+			// front-page-only for the same reason.
+			$remove_graphs = $front ? array(
+				'Organization',
+				'WebSite',
+				'LocalBusiness',
+				'KnowledgeGraphOrganization',
+				'KnowledgeGraph',
+			) : array();
+
 			// Filter AIOSEO schema.
 			if ( isset( $this->detected_plugins['aioseo'] ) ) {
 				if ( $debug ) {
@@ -478,45 +496,48 @@ if ( function_exists( 'entisc_fs' ) ) {
 
 				// METHOD 1: Filter the graph list BEFORE schema is built
 				// This prevents Organization/WebSite from even being generated.
-				add_filter(
-					'aioseo_schema_graphs',
-					function ( $graphs ) use ( $remove_graphs, $debug ) {
-						if ( $debug ) {
-							$this->debug_log( 'aioseo_schema_graphs filter called' );
-							$this->debug_log( 'Graphs BEFORE filter: ' . wp_json_encode( $graphs ) );
-						}
-
-						if ( ! is_array( $graphs ) ) {
-							return $graphs;
-						}
-
-						$filtered = array_filter(
-							$graphs,
-							function ( $graph ) use ( $remove_graphs, $debug ) {
-								// Handle both string and array graph definitions.
-								$graph_name = is_array( $graph ) ? ( $graph['type'] ?? $graph[0] ?? '' ) : $graph;
-
-								foreach ( $remove_graphs as $remove ) {
-									if ( stripos( $graph_name, $remove ) !== false ) {
-										if ( $debug ) {
-											$this->debug_log( "Removing graph: {$graph_name}" );
-										}
-										return false;
-									}
-								}
-								return true;
+				// Front page only — inner pages keep AIOSEO's graphs intact.
+				if ( $front ) {
+					add_filter(
+						'aioseo_schema_graphs',
+						function ( $graphs ) use ( $remove_graphs, $debug ) {
+							if ( $debug ) {
+								$this->debug_log( 'aioseo_schema_graphs filter called' );
+								$this->debug_log( 'Graphs BEFORE filter: ' . wp_json_encode( $graphs ) );
 							}
-						);
 
-						if ( $debug ) {
-							$this->debug_log( 'Graphs AFTER filter: ' . wp_json_encode( array_values( $filtered ) ) );
-						}
+							if ( ! is_array( $graphs ) ) {
+								return $graphs;
+							}
 
-						return array_values( $filtered );
-					},
-					1,
-					1
-				);
+							$filtered = array_filter(
+								$graphs,
+								function ( $graph ) use ( $remove_graphs, $debug ) {
+									// Handle both string and array graph definitions.
+									$graph_name = is_array( $graph ) ? ( $graph['type'] ?? $graph[0] ?? '' ) : $graph;
+
+									foreach ( $remove_graphs as $remove ) {
+										if ( stripos( $graph_name, $remove ) !== false ) {
+											if ( $debug ) {
+												$this->debug_log( "Removing graph: {$graph_name}" );
+											}
+											return false;
+										}
+									}
+									return true;
+								}
+							);
+
+							if ( $debug ) {
+								$this->debug_log( 'Graphs AFTER filter: ' . wp_json_encode( array_values( $filtered ) ) );
+							}
+
+							return array_values( $filtered );
+						},
+						1,
+						1
+					);
+				}
 
 				// METHOD 2: Filter the final schema output (belt and suspenders).
 				add_filter(
@@ -572,7 +593,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 				// Priority 99 ensures Rank Math has populated the data before we filter it.
 				add_filter(
 					'rank_math/json_ld',
-					function ( $data, $jsonld = null ) use ( $owned_types, $debug ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
+					function ( $data, $jsonld = null ) use ( $owned_types, $front, $filter_faq, $debug ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
 						// Defensive: another plugin filtering this hook earlier could return a non-array.
 						// AIOSEO Pro hit this exact failure mode on PHP 8.x.
 						if ( ! is_array( $data ) ) {
@@ -584,11 +605,19 @@ if ( function_exists( 'entisc_fs' ) ) {
 							$this->debug_log( 'Data keys BEFORE: ' . implode( ', ', array_keys( $data ) ) );
 						}
 
-						// Remove Organization (publisher), WebSite, AND any entity
-						// Entity Schema owns by @type — this is what strips Rank
-						// Math's Local SEO LocalBusiness, which lives under its own
-						// key rather than 'publisher'. Then clean orphaned refs.
-						$data = Entisc_Conflict_Filter::filter_rank_math( $data, $owned_types );
+						// Front page only: remove Organization (publisher), WebSite,
+						// AND any entity Entity Schema owns by @type — this is what
+						// strips Rank Math's Local SEO LocalBusiness, which lives
+						// under its own key rather than 'publisher'. Then clean
+						// orphaned refs. Inner pages must keep all of these.
+						if ( $front ) {
+							$data = Entisc_Conflict_Filter::filter_rank_math( $data, $owned_types );
+						}
+
+						// Entity Schema owns the FAQPage wherever it has FAQ data.
+						if ( $filter_faq ) {
+							$data = Entisc_Conflict_Filter::remove_faq_nodes( $data );
+						}
 
 						if ( $debug ) {
 							$this->debug_log( 'Data keys AFTER: ' . implode( ', ', array_keys( (array) $data ) ) );
@@ -607,89 +636,93 @@ if ( function_exists( 'entisc_fs' ) ) {
 					$this->debug_log( 'Setting up Yoast filters...' );
 				}
 
-				// METHOD 1: Disable Organization and WebSite pieces entirely
-				// These filters prevent the pieces from being generated at all.
-				add_filter(
-					'wpseo_schema_needs_organization',
-					function ( $needs ) use ( $debug ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
-						if ( $debug ) {
-							$this->debug_log( 'wpseo_schema_needs_organization: returning false' );
-						}
-						return false;
-					},
-					1,
-					1
-				);
-
-				add_filter(
-					'wpseo_schema_needs_website',
-					function ( $needs ) use ( $debug ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
-						if ( $debug ) {
-							$this->debug_log( 'wpseo_schema_needs_website: returning false' );
-						}
-						return false;
-					},
-					1,
-					1
-				);
-
-				// METHOD 2: Filter graph pieces before they're built.
-				add_filter(
-					'wpseo_schema_graph_pieces',
-					function ( $pieces, $context ) use ( $debug ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
-						if ( ! is_array( $pieces ) ) {
-							return $pieces;
-						}
-
-						if ( $debug ) {
-							$this->debug_log( 'wpseo_schema_graph_pieces filter called' );
-							$piece_types = array_map(
-								function ( $piece ) {
-									return get_class( $piece );
-								},
-								$pieces
-							);
-							$this->debug_log( 'Pieces BEFORE: ' . implode( ', ', $piece_types ) );
-						}
-
-						// Filter out Organization and WebSite pieces.
-						$filtered_pieces = array_filter(
-							$pieces,
-							function ( $piece ) use ( $debug ) {
-								$class_name = get_class( $piece );
-
-								// Check for Organization or WebSite in class name.
-								if ( stripos( $class_name, 'Organization' ) !== false ||
-								stripos( $class_name, 'Website' ) !== false ) {
-									if ( $debug ) {
-										$this->debug_log( "Removing Yoast piece: {$class_name}" );
-									}
-									return false;
-								}
-								return true;
+				// METHODS 1 & 2 suppress Yoast's Organization/WebSite generation
+				// entirely — front page only; inner pages must keep them.
+				if ( $front ) {
+					// METHOD 1: Disable Organization and WebSite pieces entirely
+					// These filters prevent the pieces from being generated at all.
+					add_filter(
+						'wpseo_schema_needs_organization',
+						function ( $needs ) use ( $debug ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
+							if ( $debug ) {
+								$this->debug_log( 'wpseo_schema_needs_organization: returning false' );
 							}
-						);
+							return false;
+						},
+						1,
+						1
+					);
 
-						if ( $debug ) {
-							$remaining = array_map(
-								function ( $piece ) {
-									return get_class( $piece );
-								},
-								$filtered_pieces
+					add_filter(
+						'wpseo_schema_needs_website',
+						function ( $needs ) use ( $debug ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
+							if ( $debug ) {
+								$this->debug_log( 'wpseo_schema_needs_website: returning false' );
+							}
+							return false;
+						},
+						1,
+						1
+					);
+
+					// METHOD 2: Filter graph pieces before they're built.
+					add_filter(
+						'wpseo_schema_graph_pieces',
+						function ( $pieces, $context ) use ( $debug ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
+							if ( ! is_array( $pieces ) ) {
+								return $pieces;
+							}
+
+							if ( $debug ) {
+								$this->debug_log( 'wpseo_schema_graph_pieces filter called' );
+								$piece_types = array_map(
+									function ( $piece ) {
+										return get_class( $piece );
+									},
+									$pieces
+								);
+								$this->debug_log( 'Pieces BEFORE: ' . implode( ', ', $piece_types ) );
+							}
+
+							// Filter out Organization and WebSite pieces.
+							$filtered_pieces = array_filter(
+								$pieces,
+								function ( $piece ) use ( $debug ) {
+									$class_name = get_class( $piece );
+
+									// Check for Organization or WebSite in class name.
+									if ( stripos( $class_name, 'Organization' ) !== false ||
+									stripos( $class_name, 'Website' ) !== false ) {
+										if ( $debug ) {
+											$this->debug_log( "Removing Yoast piece: {$class_name}" );
+										}
+										return false;
+									}
+									return true;
+								}
 							);
-							$this->debug_log( 'Pieces AFTER: ' . implode( ', ', $remaining ) );
-						}
 
-						return array_values( $filtered_pieces );
-					},
-					1,
-					2
-				);
+							if ( $debug ) {
+								$remaining = array_map(
+									function ( $piece ) {
+										return get_class( $piece );
+									},
+									$filtered_pieces
+								);
+								$this->debug_log( 'Pieces AFTER: ' . implode( ', ', $remaining ) );
+							}
+
+							return array_values( $filtered_pieces );
+						},
+						1,
+						2
+					);
+				}
 
 				// METHOD 3: Filter the final @graph output (belt and suspenders).
 				add_filter(
 					'wpseo_schema_graph',
-					function ( $graph ) use ( $remove_types, $filter_faq, $debug ) {
+					function ( $graph ) use ( $remove_types, $filter_faq, $front, $debug ) {
 						if ( ! is_array( $graph ) ) {
 							return $graph;
 						}
@@ -700,7 +733,8 @@ if ( function_exists( 'entisc_fs' ) ) {
 							$this->debug_log( 'Schema BEFORE: ' . wp_json_encode( $graph ) );
 						}
 
-						// First, filter out removed schema types.
+						// First, filter out removed schema types ($remove_types is
+						// empty on inner pages, so only FAQPage can go there).
 						$filtered = $this->filter_schema_graph( $graph, $remove_types, $filter_faq );
 
 						// filter_schema_graph passes through non-array inputs; bail if we got one.
@@ -709,22 +743,27 @@ if ( function_exists( 'entisc_fs' ) ) {
 						}
 
 						// Then clean orphaned references from remaining items.
-						foreach ( $filtered as &$item ) {
-							// Remove isPartOf if it references #website (which we removed).
-							if ( isset( $item['isPartOf']['@id'] ) && strpos( $item['isPartOf']['@id'], '#website' ) !== false ) {
-								if ( $debug ) {
-									$this->debug_log( 'Removing orphaned isPartOf reference: ' . $item['isPartOf']['@id'] );
+						// Front page only: inner pages keep Organization/WebSite,
+						// so references to them are NOT orphans there.
+						if ( $front ) {
+							foreach ( $filtered as &$item ) {
+								// Remove isPartOf if it references #website (which we removed).
+								if ( isset( $item['isPartOf']['@id'] ) && strpos( $item['isPartOf']['@id'], '#website' ) !== false ) {
+									if ( $debug ) {
+										$this->debug_log( 'Removing orphaned isPartOf reference: ' . $item['isPartOf']['@id'] );
+									}
+									unset( $item['isPartOf'] );
 								}
-								unset( $item['isPartOf'] );
-							}
 
-							// Remove about if it references #organization (which we removed).
-							if ( isset( $item['about']['@id'] ) && strpos( $item['about']['@id'], '#organization' ) !== false ) {
-								if ( $debug ) {
-									$this->debug_log( 'Removing orphaned about reference: ' . $item['about']['@id'] );
+								// Remove about if it references #organization (which we removed).
+								if ( isset( $item['about']['@id'] ) && strpos( $item['about']['@id'], '#organization' ) !== false ) {
+									if ( $debug ) {
+										$this->debug_log( 'Removing orphaned about reference: ' . $item['about']['@id'] );
+									}
+									unset( $item['about'] );
 								}
-								unset( $item['about'] );
 							}
+							unset( $item );
 						}
 
 						if ( $debug ) {
@@ -736,30 +775,33 @@ if ( function_exists( 'entisc_fs' ) ) {
 					1
 				);
 
-				// METHOD 4: Filter individual pieces if they somehow still get through.
-				add_filter(
-					'wpseo_schema_organization',
-					function ( $data ) use ( $debug ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
-						if ( $debug ) {
-							$this->debug_log( 'wpseo_schema_organization: returning empty array' );
-						}
-						return array(); // Return empty to prevent output.
-					},
-					1,
-					1
-				);
+				// METHOD 4: Filter individual pieces if they somehow still get
+				// through. Front page only, like methods 1 & 2.
+				if ( $front ) {
+					add_filter(
+						'wpseo_schema_organization',
+						function ( $data ) use ( $debug ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
+							if ( $debug ) {
+								$this->debug_log( 'wpseo_schema_organization: returning empty array' );
+							}
+							return array(); // Return empty to prevent output.
+						},
+						1,
+						1
+					);
 
-				add_filter(
-					'wpseo_schema_website',
-					function ( $data ) use ( $debug ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
-						if ( $debug ) {
-							$this->debug_log( 'wpseo_schema_website: returning empty array' );
-						}
-						return array(); // Return empty to prevent output.
-					},
-					1,
-					1
-				);
+					add_filter(
+						'wpseo_schema_website',
+						function ( $data ) use ( $debug ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
+							if ( $debug ) {
+								$this->debug_log( 'wpseo_schema_website: returning empty array' );
+							}
+							return array(); // Return empty to prevent output.
+						},
+						1,
+						1
+					);
+				}
 			}
 
 			if ( $debug ) {
@@ -1724,6 +1766,8 @@ if ( function_exists( 'entisc_fs' ) ) {
 			$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '_transient_timeout_entisc_offering_schema_%'" );
 			$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '_transient_entisc_location_schema_%'" );
 			$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '_transient_timeout_entisc_location_schema_%'" );
+			$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '_transient_entisc_team_schema_%'" );
+			$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '_transient_timeout_entisc_team_schema_%'" );
 			// phpcs:enable
 		}
 
@@ -3072,6 +3116,51 @@ if ( function_exists( 'entisc_fs' ) ) {
 						if ( false !== $loc_json ) {
 							echo "\n<!-- Entity Schema V" . esc_html( ENTISC_VERSION ) . " - Location Schema -->\n";
 							wp_print_inline_script_tag( $loc_json, array( 'type' => 'application/ld+json' ) );
+							echo "<!-- /Entity Schema -->\n\n";
+						}
+					}
+				}
+			}
+
+			// About/Team page: Person graph on the designated page. A trashed
+			// or unpublished selection never matches is_page(), so output
+			// degrades to nothing without errors.
+			if ( is_singular() && $this->template ) {
+				$team_data     = get_option( $this->schema_option, array() );
+				$about_page_id = absint( is_array( $team_data ) ? ( $team_data['about_page_id'] ?? 0 ) : 0 );
+				if ( $about_page_id && is_page( $about_page_id ) ) {
+					$about_modified = get_post_modified_time( 'c', true, $about_page_id );
+					$about_modified = is_string( $about_modified ) ? $about_modified : '';
+
+					// Self-invalidating key (homepage-schema pattern): settings
+					// or page-modified changes produce a fresh key.
+					$cache_key  = 'entisc_team_schema_' . md5( maybe_serialize( $team_data ) . '|' . $about_page_id . '|' . $about_modified );
+					$team_nodes = get_transient( $cache_key );
+
+					if ( false === $team_nodes || ! is_array( $team_nodes ) ) {
+						$team_nodes = $this->template->build_team_graph(
+							$team_data,
+							array(
+								'about_url' => get_permalink( $about_page_id ),
+								'modified'  => $about_modified,
+							)
+						);
+						if ( ! empty( $team_nodes ) && is_array( $team_nodes ) ) {
+							set_transient( $cache_key, $team_nodes, HOUR_IN_SECONDS );
+						}
+					}
+
+					if ( ! empty( $team_nodes ) && is_array( $team_nodes ) ) {
+						$team_json = wp_json_encode(
+							array(
+								'@context' => 'https://schema.org',
+								'@graph'   => $team_nodes,
+							),
+							JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+						);
+						if ( false !== $team_json ) {
+							echo "\n<!-- Entity Schema V" . esc_html( ENTISC_VERSION ) . " - Person Schema -->\n";
+							wp_print_inline_script_tag( $team_json, array( 'type' => 'application/ld+json' ) );
 							echo "<!-- /Entity Schema -->\n\n";
 						}
 					}

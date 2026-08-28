@@ -90,7 +90,7 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 		// never become orphan keys (stored but absent from defaults/sanitizer).
 		$type_conditional_defaults = array_fill_keys( array_keys( self::type_conditional_fields() ), '' );
 
-		return $type_conditional_defaults + $this->founders_default_settings() + array(
+		return $type_conditional_defaults + $this->founders_default_settings() + $this->team_default_settings() + array(
 			// Business Information.
 			'has_physical_location'     => 'yes', // Default to yes - most users are local businesses.
 			'business_type'             => 'LocalBusiness',
@@ -867,6 +867,7 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 		</div>
 
 		<?php $this->render_founders_section( $data ); ?>
+		<?php $this->render_team_section( $data ); ?>
 
 		<!-- Business Details -->
 		<div class="entisc-section">
@@ -2152,6 +2153,9 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 		// Founders (shared field group; see Entisc_Base_Template).
 		$validated['has_founders'] = ! empty( $input['has_founders'] );
 		$validated['founders']     = $this->sanitize_founders( $input['founders'] ?? array() );
+		foreach ( $this->sanitize_team_fields( $input ) as $team_key => $team_value ) {
+			$validated[ $team_key ] = $team_value;
+		}
 
 		// Retain unknown top-level keys raw (Phase 0 §3: stop deleting keys
 		// this template doesn't manage). $validated wins for every key it

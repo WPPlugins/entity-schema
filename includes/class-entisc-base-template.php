@@ -787,74 +787,540 @@ abstract class Entisc_Base_Template {
 				continue;
 			}
 
-			$slug = sanitize_title( $founder['name'] );
-			if ( '' === $slug ) {
-				// Degenerate names (all symbols) still need a stable fragment.
-				$slug = 'founder';
-			}
-			$candidate = $slug;
-			$suffix    = 1;
-			while ( isset( $taken[ $candidate ] ) ) {
-				++$suffix;
-				$candidate = $slug . '-' . $suffix;
-			}
-			$taken[ $candidate ] = true;
-
-			$id     = $base_id . '#person-' . $candidate;
-			$person = array(
-				'@type' => 'Person',
-				'@id'   => $id,
-				'name'  => $founder['name'],
-			);
-
-			if ( ! empty( $founder['job_title'] ) ) {
-				$person['jobTitle'] = $founder['job_title'];
-			}
-			if ( ! empty( $founder['url'] ) ) {
-				$person['url'] = esc_url( $founder['url'] );
-			}
-			if ( ! empty( $founder['description'] ) ) {
-				$person['description'] = $founder['description'];
-			}
-
-			if ( ! empty( $founder['same_as'] ) && is_array( $founder['same_as'] ) ) {
-				$same_as = array();
-				foreach ( $founder['same_as'] as $profile ) {
-					if ( is_string( $profile ) && '' !== trim( $profile ) ) {
-						$same_as[] = esc_url( $profile );
-					}
-				}
-				if ( ! empty( $same_as ) ) {
-					$person['sameAs'] = $same_as;
-				}
-			}
-
-			// Photo: prefer the stored URL (manual paste or prior selection),
-			// else resolve the attachment ID. The ImageObject stays nested
-			// inline — it is a property-value object, not an independent
-			// entity, per the established @graph nesting line.
-			if ( ! empty( $founder['image'] ) ) {
-				$image_url       = esc_url( $founder['image'] );
-				$person['image'] = array(
-					'@type'      => 'ImageObject',
-					'url'        => $image_url,
-					'contentUrl' => $image_url,
-				);
-			} elseif ( ! empty( $founder['image_id'] ) ) {
-				$image = $this->generate_image_schema( $founder['image_id'] );
-				if ( $image ) {
-					$person['image'] = $image;
-				}
-			}
+			$slug = $this->claim_person_slug( $founder['name'], $taken, 'founder' );
+			$id   = $base_id . '#person-' . $slug;
 
 			$refs[]  = array( '@id' => $id );
-			$nodes[] = $person;
+			$nodes[] = $this->person_node_from_row( $founder, $id );
 		}
 
 		return array(
 			'refs'  => $refs,
 			'nodes' => $nodes,
 		);
+	}
+
+	/**
+	 * Claim a unique #person-{slug} fragment for a name, suffixing -2/-3/...
+	 * on collision. Resolved at render time so stored data never carries
+	 * slugs; $taken accumulates across one render so founders and team
+	 * members on the same page can never collide.
+	 *
+	 * @param string $name     Person's name.
+	 * @param array  $taken    Claimed slugs (passed by reference).
+	 * @param string $fallback Fragment for degenerate names (all symbols).
+	 * @return string The claimed slug.
+	 */
+	protected function claim_person_slug( $name, array &$taken, $fallback ) {
+		$slug = sanitize_title( $name );
+		if ( '' === $slug ) {
+			// Degenerate names (all symbols) still need a stable fragment.
+			$slug = $fallback;
+		}
+		$candidate = $slug;
+		$suffix    = 1;
+		while ( isset( $taken[ $candidate ] ) ) {
+			++$suffix;
+			$candidate = $slug . '-' . $suffix;
+		}
+		$taken[ $candidate ] = true;
+		return $candidate;
+	}
+
+	/**
+	 * Build a Person node from one stored repeater row (the field set shared
+	 * by founders and team members: name, job_title, url, description,
+	 * same_as, image/image_id). Only populated properties are emitted.
+	 *
+	 * @param array  $row Stored row.
+	 * @param string $id  The node's @id.
+	 * @return array Person node.
+	 */
+	protected function person_node_from_row( $row, $id ) {
+		$person = array(
+			'@type' => 'Person',
+			'@id'   => $id,
+			'name'  => $row['name'],
+		);
+
+		if ( ! empty( $row['job_title'] ) ) {
+			$person['jobTitle'] = $row['job_title'];
+		}
+		if ( ! empty( $row['url'] ) ) {
+			$person['url'] = esc_url( $row['url'] );
+		}
+		if ( ! empty( $row['description'] ) ) {
+			$person['description'] = $row['description'];
+		}
+
+		if ( ! empty( $row['same_as'] ) && is_array( $row['same_as'] ) ) {
+			$same_as = array();
+			foreach ( $row['same_as'] as $profile ) {
+				if ( is_string( $profile ) && '' !== trim( $profile ) ) {
+					$same_as[] = esc_url( $profile );
+				}
+			}
+			if ( ! empty( $same_as ) ) {
+				$person['sameAs'] = $same_as;
+			}
+		}
+
+		// Photo: prefer the stored URL (manual paste or prior selection),
+		// else resolve the attachment ID. The ImageObject stays nested
+		// inline — it is a property-value object, not an independent
+		// entity, per the established @graph nesting line.
+		if ( ! empty( $row['image'] ) ) {
+			$image_url       = esc_url( $row['image'] );
+			$person['image'] = array(
+				'@type'      => 'ImageObject',
+				'url'        => $image_url,
+				'contentUrl' => $image_url,
+			);
+		} elseif ( ! empty( $row['image_id'] ) ) {
+			$image = $this->generate_image_schema( $row['image_id'] );
+			if ( $image ) {
+				$person['image'] = $image;
+			}
+		}
+
+		return $person;
+	}
+
+	/**
+	 * =========================================================================
+	 * ABOUT / TEAM PAGE (shared field group)
+	 * =========================================================================
+	 *
+	 * One implementation shared by all four templates, mirroring the Founders
+	 * group: the admin section (render_team_section), the save-path sanitizer
+	 * (sanitize_team_fields), and the render-time graph builder
+	 * (build_team_graph). Team members render as top-level Person nodes on
+	 * the designated About/Team page with a worksFor back-reference to the
+	 * organization node; @ids reuse the founder #person-{slug} pattern so a
+	 * founder included on the About page is the SAME entity as on the
+	 * homepage.
+	 */
+
+	/**
+	 * Default settings keys for the About/Team group, merged into each
+	 * template's get_default_settings().
+	 *
+	 * @return array
+	 */
+	protected function team_default_settings() {
+		return array(
+			'about_page_id'         => 0,
+			'has_team'              => false,
+			'team_members'          => array(),
+			'team_include_founders' => false,
+		);
+	}
+
+	/**
+	 * Render the "About / Team Page" admin section: a published-Pages
+	 * dropdown, the checkbox toggle (founders pattern) that reveals the team
+	 * repeater, and the include-founders checkbox. Row markup comes from
+	 * render_team_row() for both the saved rows and the inert <script> clone
+	 * templates ({{TIDX}}/{{PIDX}}/{{CIDX}} placeholders, substituted by
+	 * entisc-admin-media.js), so cloned rows can never drift from saved rows
+	 * and the templates are never POSTed.
+	 *
+	 * @param array $data Current template settings.
+	 */
+	protected function render_team_section( $data ) {
+		$about_page_id    = absint( $data['about_page_id'] ?? 0 );
+		$has              = ! empty( $data['has_team'] );
+		$include_founders = ! empty( $data['team_include_founders'] );
+		$members          = ( ! empty( $data['team_members'] ) && is_array( $data['team_members'] ) ) ? array_values( array_filter( $data['team_members'], 'is_array' ) ) : array();
+		if ( empty( $members ) ) {
+			// Minimum one visible row when the toggle is on.
+			$members = array( array() );
+		}
+
+		$pages          = get_pages( array( 'post_status' => 'publish' ) );
+		$pages          = is_array( $pages ) ? $pages : array();
+		$selected_found = 0 === $about_page_id;
+		?>
+		<div class="entisc-section entisc-team-section">
+			<h2><?php esc_html_e( 'About / Team Page', 'entity-schema' ); ?></h2>
+
+			<div class="entisc-field">
+				<label for="entisc-about-page-id"><?php esc_html_e( 'About or Team page', 'entity-schema' ); ?></label>
+				<select id="entisc-about-page-id" name="<?php echo esc_attr( $this->option_name ); ?>[about_page_id]">
+					<option value="0"><?php esc_html_e( '— None —', 'entity-schema' ); ?></option>
+					<?php foreach ( $pages as $page ) : ?>
+						<?php
+						if ( (int) $page->ID === $about_page_id ) {
+							$selected_found = true;
+						}
+						?>
+						<option value="<?php echo esc_attr( $page->ID ); ?>" <?php selected( $about_page_id, (int) $page->ID ); ?>><?php echo esc_html( $page->post_title ); ?></option>
+					<?php endforeach; ?>
+				</select>
+				<small><?php esc_html_e( 'Person schema for the people below is output on this page. Each person is linked to your organization via worksFor.', 'entity-schema' ); ?></small>
+				<?php if ( ! $selected_found ) : ?>
+					<small style="display:block; color:#b32d2e;"><?php esc_html_e( 'The previously selected page is no longer published. Team schema will not be output until you choose a page.', 'entity-schema' ); ?></small>
+				<?php endif; ?>
+			</div>
+
+			<div class="entisc-field">
+				<label>
+					<input type="checkbox" class="entisc-has-team-check" name="<?php echo esc_attr( $this->option_name ); ?>[has_team]" value="1" <?php checked( $has ); ?>>
+					<?php esc_html_e( 'This organization has team members to display on the About page', 'entity-schema' ); ?>
+				</label>
+				<small style="display:block; margin-top:4px;"><?php esc_html_e( 'Each team member is added to your schema as a Person on the About page. Helps search engines and AI systems understand who works at this organization; it is not a Google rich-results feature.', 'entity-schema' ); ?></small>
+			</div>
+
+			<div class="entisc-team-fields" style="<?php echo esc_attr( $has ? '' : 'display:none;' ); ?>">
+				<div class="entisc-field">
+					<label>
+						<input type="checkbox" name="<?php echo esc_attr( $this->option_name ); ?>[team_include_founders]" value="1" <?php checked( $include_founders ); ?>>
+						<?php esc_html_e( 'Also include founders on the About page', 'entity-schema' ); ?>
+					</label>
+					<small style="display:block; margin-top:4px;"><?php esc_html_e( 'Founders configured above are output on the About page as the same entities, without re-entering their details.', 'entity-schema' ); ?></small>
+				</div>
+
+				<div class="entisc-team-items">
+					<?php
+					foreach ( $members as $tindex => $member ) {
+						$this->render_team_row( $tindex, $member );
+					}
+					?>
+				</div>
+				<button type="button" class="button entisc-add-team-member">
+					<span class="dashicons dashicons-plus-alt"></span> <?php esc_html_e( 'Add Team Member', 'entity-schema' ); ?>
+				</button>
+
+				<script type="text/html" class="entisc-team-row-template">
+					<?php $this->render_team_row( '{{TIDX}}', array() ); ?>
+				</script>
+				<script type="text/html" class="entisc-team-profile-template">
+					<?php $this->render_team_profile_row( '{{TIDX}}', '{{PIDX}}', '' ); ?>
+				</script>
+				<script type="text/html" class="entisc-team-credential-template">
+					<?php $this->render_team_credential_row( '{{TIDX}}', '{{CIDX}}', array() ); ?>
+				</script>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render ONE team-member repeater row (saved rows and the JS clone
+	 * template).
+	 *
+	 * @param int|string $tindex Member index (or '{{TIDX}}' in the clone template).
+	 * @param array      $member Member data ({name, job_title, url, description, same_as, image, image_id, knows_about, alumni_of, credentials}).
+	 */
+	protected function render_team_row( $tindex, $member = array() ) {
+		$name_base = $this->option_name . '[team_members][' . $tindex . ']';
+		$profiles  = ( ! empty( $member['same_as'] ) && is_array( $member['same_as'] ) ) ? array_values( $member['same_as'] ) : array();
+		if ( empty( $profiles ) ) {
+			$profiles = array( '' );
+		}
+		$credentials = ( ! empty( $member['credentials'] ) && is_array( $member['credentials'] ) ) ? array_values( array_filter( $member['credentials'], 'is_array' ) ) : array();
+		if ( empty( $credentials ) ) {
+			$credentials = array( array() );
+		}
+		?>
+		<div class="entisc-team-item" data-team-index="<?php echo esc_attr( $tindex ); ?>" style="background:#f9f9f9; border:1px solid #ddd; border-radius:4px; padding:15px; margin-bottom:10px;">
+			<div class="entisc-field">
+				<label><?php esc_html_e( 'Full Name *', 'entity-schema' ); ?></label>
+				<input type="text" name="<?php echo esc_attr( $name_base ); ?>[name]" value="<?php echo esc_attr( $member['name'] ?? '' ); ?>" placeholder="<?php echo esc_attr__( 'e.g., Jane Doe', 'entity-schema' ); ?>">
+				<small><?php esc_html_e( 'Required. A team member without a name is not included in the schema.', 'entity-schema' ); ?></small>
+			</div>
+
+			<div class="entisc-field">
+				<label><?php esc_html_e( 'Title / Role', 'entity-schema' ); ?></label>
+				<input type="text" name="<?php echo esc_attr( $name_base ); ?>[job_title]" value="<?php echo esc_attr( $member['job_title'] ?? '' ); ?>" placeholder="<?php echo esc_attr__( 'e.g., Chief Operating Officer', 'entity-schema' ); ?>">
+			</div>
+
+			<div class="entisc-field">
+				<label><?php esc_html_e( 'Website or Bio Page URL', 'entity-schema' ); ?></label>
+				<input type="url" name="<?php echo esc_attr( $name_base ); ?>[url]" value="<?php echo esc_attr( $member['url'] ?? '' ); ?>" placeholder="https://...">
+			</div>
+
+			<div class="entisc-field">
+				<label><?php esc_html_e( 'Description', 'entity-schema' ); ?></label>
+				<textarea name="<?php echo esc_attr( $name_base ); ?>[description]" rows="2" placeholder="<?php echo esc_attr__( 'Brief bio or summary for this person.', 'entity-schema' ); ?>"><?php echo esc_textarea( $member['description'] ?? '' ); ?></textarea>
+			</div>
+
+			<div class="entisc-field">
+				<label><?php esc_html_e( 'Areas of Expertise', 'entity-schema' ); ?></label>
+				<textarea name="<?php echo esc_attr( $name_base ); ?>[knows_about]" rows="2" placeholder="<?php echo esc_attr__( "e.g., Cardiology\nRobotic Surgery", 'entity-schema' ); ?>"><?php echo esc_textarea( $member['knows_about'] ?? '' ); ?></textarea>
+				<small><?php esc_html_e( 'One per line (commas also work). Output as the Person\'s knowsAbout list.', 'entity-schema' ); ?></small>
+			</div>
+
+			<div class="entisc-field">
+				<label><?php esc_html_e( 'Alma Mater', 'entity-schema' ); ?></label>
+				<input type="text" name="<?php echo esc_attr( $name_base ); ?>[alumni_of]" value="<?php echo esc_attr( $member['alumni_of'] ?? '' ); ?>" placeholder="<?php echo esc_attr__( 'e.g., University of New Mexico', 'entity-schema' ); ?>">
+				<small><?php esc_html_e( 'Educational institution name, output as the Person\'s alumniOf organization.', 'entity-schema' ); ?></small>
+			</div>
+
+			<div class="entisc-team-credentials entisc-field">
+				<label><?php esc_html_e( 'Professional Credentials', 'entity-schema' ); ?></label>
+				<div class="entisc-team-credential-items">
+					<?php
+					foreach ( $credentials as $cindex => $credential ) {
+						$this->render_team_credential_row( $tindex, $cindex, $credential );
+					}
+					?>
+				</div>
+				<button type="button" class="button button-small entisc-add-team-credential">
+					<span class="dashicons dashicons-plus-alt"></span> <?php esc_html_e( 'Add Credential', 'entity-schema' ); ?>
+				</button>
+			</div>
+
+			<div class="entisc-team-profiles entisc-field">
+				<label><?php esc_html_e( 'Social Profiles', 'entity-schema' ); ?></label>
+				<div class="entisc-team-profile-items">
+					<?php
+					foreach ( $profiles as $pindex => $profile_url ) {
+						$this->render_team_profile_row( $tindex, $pindex, $profile_url );
+					}
+					?>
+				</div>
+				<button type="button" class="button button-small entisc-add-team-profile">
+					<span class="dashicons dashicons-plus-alt"></span> <?php esc_html_e( 'Add Profile', 'entity-schema' ); ?>
+				</button>
+			</div>
+
+			<?php
+			$this->render_media_selector(
+				'team-image-' . $tindex,
+				__( 'Photo', 'entity-schema' ),
+				$member['image_id'] ?? '',
+				__( 'Optional photo of this team member.', 'entity-schema' ),
+				$member['image'] ?? '',
+				array(
+					'dom_id'   => 'team-image-' . $tindex,
+					'url_name' => $name_base . '[image]',
+					'id_name'  => $name_base . '[image_id]',
+				)
+			);
+			?>
+
+			<button type="button" class="button button-small button-link-delete entisc-remove-team-member"><?php esc_html_e( 'Remove Team Member', 'entity-schema' ); ?></button>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render ONE social-profile URL row inside a team-member row.
+	 *
+	 * @param int|string $tindex Member index (or '{{TIDX}}').
+	 * @param int|string $pindex Profile index within the member (or '{{PIDX}}').
+	 * @param string     $url    Saved profile URL.
+	 */
+	protected function render_team_profile_row( $tindex, $pindex, $url = '' ) {
+		?>
+		<div class="entisc-team-profile-item" style="display:flex; gap:8px; align-items:center; margin-bottom:6px;">
+			<input type="url" style="flex:1; max-width:500px;" name="<?php echo esc_attr( $this->option_name . '[team_members][' . $tindex . '][same_as][' . $pindex . ']' ); ?>" value="<?php echo esc_attr( $url ); ?>" placeholder="https://linkedin.com/in/...">
+			<button type="button" class="button button-small button-link-delete entisc-remove-team-profile"><?php esc_html_e( 'Remove', 'entity-schema' ); ?></button>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render ONE credential row inside a team-member row.
+	 *
+	 * @param int|string $tindex     Member index (or '{{TIDX}}').
+	 * @param int|string $cindex     Credential index within the member (or '{{CIDX}}').
+	 * @param array      $credential Saved credential ({category, name}).
+	 */
+	protected function render_team_credential_row( $tindex, $cindex, $credential = array() ) {
+		$cred_base = $this->option_name . '[team_members][' . $tindex . '][credentials][' . $cindex . ']';
+		?>
+		<div class="entisc-team-credential-item" style="display:flex; gap:8px; align-items:center; margin-bottom:6px;">
+			<input type="text" style="flex:1; max-width:240px;" name="<?php echo esc_attr( $cred_base ); ?>[category]" value="<?php echo esc_attr( $credential['category'] ?? '' ); ?>" placeholder="<?php echo esc_attr__( 'e.g., Board Certification', 'entity-schema' ); ?>">
+			<input type="text" style="flex:1; max-width:240px;" name="<?php echo esc_attr( $cred_base ); ?>[name]" value="<?php echo esc_attr( $credential['name'] ?? '' ); ?>" placeholder="<?php echo esc_attr__( 'e.g., MD', 'entity-schema' ); ?>">
+			<button type="button" class="button button-small button-link-delete entisc-remove-team-credential"><?php esc_html_e( 'Remove', 'entity-schema' ); ?></button>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Sanitize the submitted About/Team fields for storage. Same row
+	 * semantics as sanitize_founders(): rows the user never touched are
+	 * dropped, partially-filled rows are kept even without a name (render
+	 * skips them), blank sub-rows are dropped.
+	 *
+	 * @param array $input Raw submitted settings.
+	 * @return array The four sanitized About/Team keys.
+	 */
+	protected function sanitize_team_fields( $input ) {
+		$members = array();
+		if ( ! empty( $input['team_members'] ) && is_array( $input['team_members'] ) ) {
+			foreach ( $input['team_members'] as $row ) {
+				if ( ! is_array( $row ) ) {
+					continue;
+				}
+				$same_as = array();
+				foreach ( (array) ( $row['same_as'] ?? array() ) as $profile ) {
+					$profile = is_string( $profile ) ? esc_url_raw( $profile ) : '';
+					if ( '' !== $profile ) {
+						$same_as[] = $profile;
+					}
+				}
+				$credentials = array();
+				foreach ( (array) ( $row['credentials'] ?? array() ) as $credential ) {
+					if ( ! is_array( $credential ) ) {
+						continue;
+					}
+					$category  = sanitize_text_field( $credential['category'] ?? '' );
+					$cred_name = sanitize_text_field( $credential['name'] ?? '' );
+					if ( '' === $category && '' === $cred_name ) {
+						continue;
+					}
+					$credentials[] = array(
+						'category' => $category,
+						'name'     => $cred_name,
+					);
+				}
+				$clean = array(
+					'name'        => sanitize_text_field( $row['name'] ?? '' ),
+					'job_title'   => sanitize_text_field( $row['job_title'] ?? '' ),
+					'url'         => esc_url_raw( $row['url'] ?? '' ),
+					'description' => sanitize_textarea_field( $row['description'] ?? '' ),
+					'same_as'     => $same_as,
+					'image'       => esc_url_raw( $row['image'] ?? '' ),
+					'image_id'    => absint( $row['image_id'] ?? 0 ),
+					'knows_about' => sanitize_textarea_field( $row['knows_about'] ?? '' ),
+					'alumni_of'   => sanitize_text_field( $row['alumni_of'] ?? '' ),
+					'credentials' => $credentials,
+				);
+				if ( '' === $clean['name'] && '' === $clean['job_title'] && '' === $clean['url']
+					&& '' === $clean['description'] && empty( $clean['same_as'] )
+					&& '' === $clean['image'] && 0 === $clean['image_id']
+					&& '' === $clean['knows_about'] && '' === $clean['alumni_of']
+					&& empty( $clean['credentials'] ) ) {
+					continue;
+				}
+				$members[] = $clean;
+			}
+		}
+
+		return array(
+			'about_page_id'         => absint( $input['about_page_id'] ?? 0 ),
+			'has_team'              => ! empty( $input['has_team'] ),
+			'team_members'          => $members,
+			'team_include_founders' => ! empty( $input['team_include_founders'] ),
+		);
+	}
+
+	/**
+	 * Build the About/Team page node list: included founder Person nodes
+	 * (same @ids as their homepage rendering, so both merge into one
+	 * entity, plus a worksFor back-reference the homepage direction makes
+	 * redundant there), team-member Person nodes with worksFor
+	 * back-references, and — for exactly ONE Person — a ProfilePage wrapper (Google's
+	 * ProfilePage spec requires a single person as the primary focus, so
+	 * several Persons render as plain top-level nodes).
+	 *
+	 * Founder slugs are claimed first, in build_founder_nodes() order, so a
+	 * team member sharing a founder's name dedupes to -2/-3 exactly like a
+	 * duplicate founder name would.
+	 *
+	 * @param array $data Template settings.
+	 * @param array $args { about_url: the About page permalink, modified: ISO 8601 page-modified date }.
+	 * @return array Top-level nodes for the About page (empty when nothing renders).
+	 */
+	public function build_team_graph( $data, $args = array() ) {
+		$base_id = trailingslashit( home_url() );
+		$taken   = array();
+		$nodes   = array();
+
+		if ( ! empty( $data['team_include_founders'] ) ) {
+			$founders = $this->build_founder_nodes( $data );
+			foreach ( $founders['nodes'] as $node ) {
+				// The homepage org node carries the Organization -> founder
+				// direction, so founder nodes render there without worksFor.
+				// On the About page the org node is absent, so add the same
+				// worksFor back-reference team members carry; the @id is
+				// untouched, so both renderings remain one entity.
+				$node['worksFor'] = array( '@id' => $base_id . '#organization' );
+				$nodes[]          = $node;
+				// Reserve the founder's slug so a same-named team member
+				// suffixes instead of colliding.
+				$taken[ substr( $node['@id'], strlen( $base_id . '#person-' ) ) ] = true;
+			}
+		}
+
+		if ( ! empty( $data['has_team'] ) && ! empty( $data['team_members'] ) && is_array( $data['team_members'] ) ) {
+			foreach ( $data['team_members'] as $member ) {
+				if ( ! is_array( $member ) || empty( $member['name'] ) ) {
+					continue;
+				}
+
+				$slug   = $this->claim_person_slug( $member['name'], $taken, 'team-member' );
+				$person = $this->person_node_from_row( $member, $base_id . '#person-' . $slug );
+
+				$person['worksFor'] = array( '@id' => $base_id . '#organization' );
+
+				if ( ! empty( $member['knows_about'] ) && is_string( $member['knows_about'] ) ) {
+					$topics = array();
+					foreach ( preg_split( '/[\r\n,]+/', $member['knows_about'] ) as $topic ) {
+						$topic = trim( $topic );
+						if ( '' !== $topic ) {
+							$topics[] = $topic;
+						}
+					}
+					if ( ! empty( $topics ) ) {
+						$person['knowsAbout'] = $topics;
+					}
+				}
+
+				if ( ! empty( $member['alumni_of'] ) ) {
+					$person['alumniOf'] = array(
+						'@type' => 'Organization',
+						'name'  => $member['alumni_of'],
+					);
+				}
+
+				if ( ! empty( $member['credentials'] ) && is_array( $member['credentials'] ) ) {
+					$credentials = array();
+					foreach ( $member['credentials'] as $credential ) {
+						if ( ! is_array( $credential ) ) {
+							continue;
+						}
+						$entry = array( '@type' => 'EducationalOccupationalCredential' );
+						if ( ! empty( $credential['category'] ) ) {
+							$entry['credentialCategory'] = $credential['category'];
+						}
+						if ( ! empty( $credential['name'] ) ) {
+							$entry['name'] = $credential['name'];
+						}
+						if ( count( $entry ) > 1 ) {
+							$credentials[] = $entry;
+						}
+					}
+					if ( ! empty( $credentials ) ) {
+						$person['hasCredential'] = $credentials;
+					}
+				}
+
+				$nodes[] = $person;
+			}
+		}
+
+		if ( empty( $nodes ) ) {
+			return array();
+		}
+
+		$about_url = ( isset( $args['about_url'] ) && is_string( $args['about_url'] ) ) ? $args['about_url'] : '';
+		if ( 1 === count( $nodes ) && '' !== $about_url ) {
+			$profile = array(
+				'@type'      => 'ProfilePage',
+				'@id'        => trailingslashit( $about_url ) . '#profilepage',
+				'mainEntity' => array( '@id' => $nodes[0]['@id'] ),
+			);
+			if ( ! empty( $args['modified'] ) && is_string( $args['modified'] ) ) {
+				$profile['dateModified'] = $args['modified'];
+			}
+			$nodes[] = $profile;
+		}
+
+		return $nodes;
 	}
 
 	/**

@@ -4,7 +4,7 @@ Tags: schema, structured data, local seo, faq, seo
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.9.1
+Stable tag: 2.10.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -269,6 +269,10 @@ Green checkmarks = success!
 6. Schema output in page source - clean JSON-LD markup without bloat
 
 == Changelog ==
+
+= 2.10.0 - 2026-08-27 =
+* Added: About / Team page. A new settings section lets you pick a published page as your About or Team page and add team members — name, title, website, bio, areas of expertise, alma mater, professional credentials, social profiles, and a photo. Each team member is output on that page as a Person entity linked to your organization via worksFor. When exactly one person is shown, the output includes a ProfilePage wrapper for that page. Founders configured in the Founders section can be included on the About page with one checkbox, as the same entities as on the homepage.
+* Fixed: Conflict management is now scoped by page context. The full Organization/WebSite/LocalBusiness suppression of other SEO plugins' schema only applies on the homepage, where Entity Schema outputs its own entity. On blog posts and inner pages the other plugin's schema is left intact (previously its Organization and WebSite nodes were removed there, leaving broken references in its article markup); the only inner-page suppression is the other plugin's FAQ markup, and only on posts where Entity Schema has its own FAQs.
 
 = 2.9.1 - 2026-08-23 =
 * Added: Wikipedia and Wikidata URL fields on the Organization — both are appended to the Organization sameAs array alongside your social profiles

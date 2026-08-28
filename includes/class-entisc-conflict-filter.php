@@ -38,6 +38,30 @@ class Entisc_Conflict_Filter {
 	}
 
 	/**
+	 * Remove ONLY FAQPage-typed entries from a rank_math/json_ld data array.
+	 *
+	 * Inner-page scope: when Entity Schema has FAQ data for the current post it
+	 * owns the FAQPage node and nothing else, so the other plugin's
+	 * Organization/WebSite (and every reference to them) must survive intact.
+	 *
+	 * @param mixed $data The rank_math/json_ld data (associative array).
+	 * @return mixed Filtered data (unchanged if not an array).
+	 */
+	public static function remove_faq_nodes( $data ) {
+		if ( ! is_array( $data ) ) {
+			return $data;
+		}
+
+		foreach ( $data as $key => $item ) {
+			if ( is_array( $item ) && isset( $item['@type'] ) && self::type_is_owned( $item['@type'], array( 'FAQPage' ) ) ) {
+				unset( $data[ $key ] );
+			}
+		}
+
+		return $data;
+	}
+
+	/**
 	 * Filter Rank Math's `rank_math/json_ld` data: remove the Organization
 	 * (publisher), WebSite, and ANY entity Entity Schema owns by @type — which
 	 * is how Rank Math's Local SEO LocalBusiness gets stripped regardless of the

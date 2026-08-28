@@ -316,6 +316,104 @@ jQuery(document).ready(function ($) {
 
     /**
      * =========================================================================
+     * ABOUT / TEAM PAGE (shared field group — markup from Entisc_Base_Template)
+     * =========================================================================
+     */
+
+    // Toggle: checkbox reveals the team repeater (founders pattern).
+    $(document).on('change', '.entisc-has-team-check', function () {
+        $(this).closest('.entisc-team-section').find('.entisc-team-fields').toggle(this.checked);
+    });
+
+    // Next free member index: scan existing input names (not row count) so a
+    // removed middle row can never cause an index collision.
+    function nextTeamIndex($section) {
+        var max = -1;
+        $section.find('.entisc-team-items [name*="[team_members]["]').each(function () {
+            var match = this.name.match(/\[team_members\]\[(\d+)\]/);
+            if (match && parseInt(match[1], 10) > max) {
+                max = parseInt(match[1], 10);
+            }
+        });
+        return max + 1;
+    }
+
+    // Add team member: clone the inert <script> row template, substituting
+    // the {{TIDX}} placeholder (the template is never POSTed, so a
+    // placeholder row can never reach the save path).
+    $(document).on('click', '.entisc-add-team-member', function (e) {
+        e.preventDefault();
+        var $section = $(this).closest('.entisc-team-section');
+        var html = $section.find('.entisc-team-row-template').html();
+        if (!html) {
+            return;
+        }
+        var idx = nextTeamIndex($section);
+        $section.find('.entisc-team-items').append(html.replace(/\{\{TIDX\}\}/g, idx));
+    });
+
+    $(document).on('click', '.entisc-remove-team-member', function (e) {
+        e.preventDefault();
+        $(this).closest('.entisc-team-item').remove();
+    });
+
+    // Add a social-profile URL row within ONE member row: {{TIDX}} comes
+    // from the row's data attribute, {{PIDX}} from the row's own sub-input
+    // names.
+    $(document).on('click', '.entisc-add-team-profile', function (e) {
+        e.preventDefault();
+        var $row = $(this).closest('.entisc-team-item');
+        var html = $(this).closest('.entisc-team-section').find('.entisc-team-profile-template').html();
+        if (!html) {
+            return;
+        }
+        var tidx = $row.attr('data-team-index');
+        var max = -1;
+        $row.find('[name*="[same_as]["]').each(function () {
+            var match = this.name.match(/\[same_as\]\[(\d+)\]/);
+            if (match && parseInt(match[1], 10) > max) {
+                max = parseInt(match[1], 10);
+            }
+        });
+        $row.find('.entisc-team-profile-items').append(
+            html.replace(/\{\{TIDX\}\}/g, tidx).replace(/\{\{PIDX\}\}/g, max + 1)
+        );
+    });
+
+    $(document).on('click', '.entisc-remove-team-profile', function (e) {
+        e.preventDefault();
+        $(this).closest('.entisc-team-profile-item').remove();
+    });
+
+    // Add a credential row within ONE member row: same substitution scheme
+    // as the profile rows, with {{CIDX}} from the row's own sub-input names.
+    $(document).on('click', '.entisc-add-team-credential', function (e) {
+        e.preventDefault();
+        var $row = $(this).closest('.entisc-team-item');
+        var html = $(this).closest('.entisc-team-section').find('.entisc-team-credential-template').html();
+        if (!html) {
+            return;
+        }
+        var tidx = $row.attr('data-team-index');
+        var max = -1;
+        $row.find('[name*="[credentials]["]').each(function () {
+            var match = this.name.match(/\[credentials\]\[(\d+)\]/);
+            if (match && parseInt(match[1], 10) > max) {
+                max = parseInt(match[1], 10);
+            }
+        });
+        $row.find('.entisc-team-credential-items').append(
+            html.replace(/\{\{TIDX\}\}/g, tidx).replace(/\{\{CIDX\}\}/g, max + 1)
+        );
+    });
+
+    $(document).on('click', '.entisc-remove-team-credential', function (e) {
+        e.preventDefault();
+        $(this).closest('.entisc-team-credential-item').remove();
+    });
+
+    /**
+     * =========================================================================
      * TEMPLATE SELECTION
      * =========================================================================
      */
