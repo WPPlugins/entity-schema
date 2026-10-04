@@ -239,7 +239,7 @@ jQuery(document).ready(function($) {
                 '<label>Price (optional)</label>' +
                 '<input type="text" name="' + optionName + '[services][' + serviceIndex + '][price]" placeholder="e.g., 99.99" style="width: 150px;">' +
                 '<span class="description" style="display: inline-block; margin-left: 10px; color: #646970;">' +
-                    'Enter price without currency symbol. Required for Products to appear in rich results.' +
+                    'Enter a number, e.g., 99.99 or 99,99. Leave blank if the price varies. Uses the currency set above.' +
                 '</span>' +
             '</div>' +
             '<div class="entisc-field">' +
@@ -254,7 +254,7 @@ jQuery(document).ready(function($) {
                     '<div class="entisc-media-preview" id="service_image_' + serviceIndex + '-preview" style="margin-top: 10px;"></div>' +
                 '</div>' +
                 '<span class="description" style="display: block; margin-top: 5px; color: #646970;">' +
-                    'Required for Products to appear in rich results. Minimum 696x696 pixels recommended.' +
+                    'An image of this product or service.' +
                 '</span>' +
             '</div>' +
             '<div class="entisc-field-row">' +
@@ -262,7 +262,7 @@ jQuery(document).ready(function($) {
                     '<label>Service URL (optional)</label>' +
                     '<input type="url" name="' + optionName + '[services][' + serviceIndex + '][url]">' +
                     '<span class="description" style="display: block; margin-top: 5px; color: #646970;">' +
-                        'Set this to the page about this item. On that page Entity Schema outputs a standalone Product/Service node (with price &amp; image) — what Google needs for Product / Merchant Listing rich results. Listed here either way as part of your organization.' +
+                        'Set this to the page about this item. Entity Schema outputs a standalone Product or Service node on that page, including the price if you\'ve entered one. If the page is a WooCommerce product, leave this blank; WooCommerce already outputs Product markup there.' +
                     '</span>' +
                 '</div>' +
                 '<div class="entisc-field">' +

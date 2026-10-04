@@ -599,7 +599,7 @@ abstract class Entisc_Base_Template {
 					<input type="checkbox" class="entisc-has-founders-check" name="<?php echo esc_attr( $this->option_name ); ?>[has_founders]" value="1" <?php checked( $has ); ?>>
 					<?php esc_html_e( 'This organization has founders', 'entity-schema' ); ?>
 				</label>
-				<small style="display:block; margin-top:4px;"><?php esc_html_e( 'Each founder is added to your schema as a Person. Helps search engines and AI systems understand who founded this organization; founder markup is not used for Google rich results.', 'entity-schema' ); ?></small>
+				<small style="display:block; margin-top:4px;"><?php esc_html_e( 'Each founder is added to your schema as a Person, linked to your organization as its founder. Founder markup is not used for Google rich results.', 'entity-schema' ); ?></small>
 			</div>
 
 			<div class="entisc-founders-fields" style="<?php echo esc_attr( $has ? '' : 'display:none;' ); ?>">
@@ -968,7 +968,7 @@ abstract class Entisc_Base_Template {
 					<input type="checkbox" class="entisc-has-team-check" name="<?php echo esc_attr( $this->option_name ); ?>[has_team]" value="1" <?php checked( $has ); ?>>
 					<?php esc_html_e( 'This organization has team members to display on the About page', 'entity-schema' ); ?>
 				</label>
-				<small style="display:block; margin-top:4px;"><?php esc_html_e( 'Each team member is added to your schema as a Person on the About page. Helps search engines and AI systems understand who works at this organization; it is not a Google rich-results feature.', 'entity-schema' ); ?></small>
+				<small style="display:block; margin-top:4px;"><?php esc_html_e( 'Each team member is added to your schema as a Person on the About page, linked to your organization as their employer. Team member markup is not used for Google rich results.', 'entity-schema' ); ?></small>
 			</div>
 
 			<div class="entisc-team-fields" style="<?php echo esc_attr( $has ? '' : 'display:none;' ); ?>">
@@ -1213,19 +1213,16 @@ abstract class Entisc_Base_Template {
 	 * (same @ids as their homepage rendering, so both merge into one
 	 * entity, plus a worksFor back-reference the homepage direction makes
 	 * redundant there), team-member Person nodes with worksFor
-	 * back-references, and — for exactly ONE Person — a ProfilePage wrapper (Google's
-	 * ProfilePage spec requires a single person as the primary focus, so
-	 * several Persons render as plain top-level nodes).
+	 * back-references. Every Person renders as a plain top-level node.
 	 *
 	 * Founder slugs are claimed first, in build_founder_nodes() order, so a
 	 * team member sharing a founder's name dedupes to -2/-3 exactly like a
 	 * duplicate founder name would.
 	 *
 	 * @param array $data Template settings.
-	 * @param array $args { about_url: the About page permalink, modified: ISO 8601 page-modified date }.
 	 * @return array Top-level nodes for the About page (empty when nothing renders).
 	 */
-	public function build_team_graph( $data, $args = array() ) {
+	public function build_team_graph( $data ) {
 		$base_id = trailingslashit( home_url() );
 		$taken   = array();
 		$nodes   = array();
@@ -1303,23 +1300,6 @@ abstract class Entisc_Base_Template {
 			}
 		}
 
-		if ( empty( $nodes ) ) {
-			return array();
-		}
-
-		$about_url = ( isset( $args['about_url'] ) && is_string( $args['about_url'] ) ) ? $args['about_url'] : '';
-		if ( 1 === count( $nodes ) && '' !== $about_url ) {
-			$profile = array(
-				'@type'      => 'ProfilePage',
-				'@id'        => trailingslashit( $about_url ) . '#profilepage',
-				'mainEntity' => array( '@id' => $nodes[0]['@id'] ),
-			);
-			if ( ! empty( $args['modified'] ) && is_string( $args['modified'] ) ) {
-				$profile['dateModified'] = $args['modified'];
-			}
-			$nodes[] = $profile;
-		}
-
 		return $nodes;
 	}
 
@@ -1328,6 +1308,85 @@ abstract class Entisc_Base_Template {
 	 * SCHEMA GENERATION HELPERS
 	 * =========================================================================
 	 */
+
+	/**
+	 * Site-wide currency for offering prices: the stored ISO 4217 code when
+	 * it is one the Currency dropdown offers, otherwise USD (also the
+	 * default when the key has never been saved).
+	 *
+	 * @param array $data Schema settings (or raw save input).
+	 * @return string Three-letter currency code.
+	 */
+	public static function resolve_price_currency( $data ) {
+		$code = is_array( $data ) && isset( $data['price_currency'] ) && is_string( $data['price_currency'] )
+			? strtoupper( trim( $data['price_currency'] ) )
+			: '';
+		if ( '' === $code ) {
+			return 'USD';
+		}
+		$known = class_exists( 'Entisc_Admin_UI' ) ? Entisc_Admin_UI::currency_codes() : array( 'USD' => 'US Dollar' );
+		return isset( $known[ $code ] ) ? $code : 'USD';
+	}
+
+	/**
+	 * Parse a user-entered price. The ONE parser used both on save and on
+	 * output, so a value that was stored before this parser existed can never
+	 * be published as a mangled number.
+	 *
+	 * Currency symbols and whitespace are stripped. What remains must be:
+	 *   - digits only ("1299", "0"), or
+	 *   - digits, a period, and 1-2 decimals ("99.99"), or
+	 *   - digits, a comma, and 1-2 decimals ("99,99" -> "99.99").
+	 * Everything else is rejected, including thousands separators ("1,299",
+	 * "1.299,00") and text ("Call for pricing"). Zero is a valid price.
+	 *
+	 * @param mixed $raw Raw price.
+	 * @return string|false Normalized price, '' for empty input, false when rejected.
+	 */
+	public static function parse_price( $raw ) {
+		if ( null === $raw ) {
+			return '';
+		}
+		if ( ! is_scalar( $raw ) || is_bool( $raw ) ) {
+			return false;
+		}
+		$raw = (string) $raw;
+		if ( '' === trim( $raw ) ) {
+			return '';
+		}
+		$value = preg_replace( '/[\p{Sc}\s\x{00A0}]+/u', '', $raw );
+		if ( ! is_string( $value ) || '' === $value ) {
+			return false;
+		}
+		if ( preg_match( '/^\d+$/', $value ) ) {
+			return $value;
+		}
+		if ( preg_match( '/^\d+[.,]\d{1,2}$/', $value ) ) {
+			return str_replace( ',', '.', $value );
+		}
+		return false;
+	}
+
+	/**
+	 * Offer node for a Product/Service price, shared by the homepage catalog
+	 * and the standalone offering output so both publish the same thing: the
+	 * price plus the site-wide currency.
+	 *
+	 * @param mixed $raw_price Stored price value.
+	 * @param array $data      Schema settings (source of the currency).
+	 * @return array|null Offer node, or null when there is no price or the stored value does not parse.
+	 */
+	public static function price_offer( $raw_price, $data ) {
+		$price = self::parse_price( $raw_price );
+		if ( false === $price || '' === $price ) {
+			return null;
+		}
+		return array(
+			'@type'         => 'Offer',
+			'price'         => $price,
+			'priceCurrency' => self::resolve_price_currency( $data ),
+		);
+	}
 
 	/**
 	 * Generate PostalAddress schema object.

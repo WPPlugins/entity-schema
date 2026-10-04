@@ -3,7 +3,7 @@
  * Plugin Name: Entity Schema
  * Plugin URI: https://entityschema.com
  * Description: LocalBusiness schema with multi-type support (up to 4 @type values), 135+ business types, and FAQ schema. Clean JSON-LD, no dependencies.
- * Version: 2.10.0
+ * Version: 2.10.1
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Author: Entity Schema
@@ -123,7 +123,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 	}
 
 	// Plugin version.
-	define( 'ENTISC_VERSION', '2.10.0' );
+	define( 'ENTISC_VERSION', '2.10.1' );
 
 	define( 'ENTISC_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 	define( 'ENTISC_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -271,13 +271,23 @@ if ( function_exists( 'entisc_fs' ) ) {
 		 * @since 1.0.3
 		 */
 		public function check_version_upgrade() {
-			$db_version = get_option( 'entisc_db_version', '0' );
+			$db_version = (string) get_option( 'entisc_db_version', '0' );
+
+			if ( ENTISC_VERSION === $db_version ) {
+				return;
+			}
+
+			// The running plugin is not the version that last wrote the schema
+			// cache (an update, or a rollback), so cached output may come from
+			// different code. Clear it rather than serve it until it expires.
+			$this->invalidate_schema_cache();
 
 			// Only run upgrade if database version is older than current plugin version.
 			if ( version_compare( $db_version, ENTISC_VERSION, '<' ) ) {
 				$this->run_upgrade( $db_version, ENTISC_VERSION );
-				update_option( 'entisc_db_version', ENTISC_VERSION, false ); // No autoload - only checked on admin_init.
 			}
+
+			update_option( 'entisc_db_version', ENTISC_VERSION, false ); // No autoload - only checked on admin_init.
 		}
 
 		/**
@@ -589,7 +599,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 				$owned_types = $remove_types;
 
 				// Rank Math uses rank_math/json_ld for all schema output
-				// Data structure uses keyed associative array: publisher, WebSite, WebPage, ProfilePage, etc.
+				// Data structure uses keyed associative array: publisher, WebSite, WebPage, etc.
 				// Priority 99 ensures Rank Math has populated the data before we filter it.
 				add_filter(
 					'rank_math/json_ld',
@@ -1802,6 +1812,16 @@ if ( function_exists( 'entisc_fs' ) ) {
 		}
 
 		/**
+		 * Whether the active template (the one loaded for the stored business
+		 * type and the current plan) is the Universal template.
+		 *
+		 * @return bool
+		 */
+		private function is_universal_template_active() {
+			return is_object( $this->template ) && 'Entisc_Universal_Template' === get_class( $this->template );
+		}
+
+		/**
 		 * Get product/service matching current page URL.
 		 *
 		 * @since 1.0.5
@@ -1809,6 +1829,14 @@ if ( function_exists( 'entisc_fs' ) ) {
 		 */
 		private function get_current_page_offering() {
 			if ( ! is_singular() ) {
+				return null;
+			}
+
+			// Offerings belong to the Universal template: it is the only one
+			// with a form to add, edit or remove them. Under any other active
+			// template, offerings left in stored data from before a template
+			// switch must not keep emitting markup nobody can see or manage.
+			if ( ! $this->is_universal_template_active() ) {
 				return null;
 			}
 
@@ -1906,18 +1934,13 @@ if ( function_exists( 'entisc_fs' ) ) {
 				}
 			}
 
-			// Add offers with price if available.
-			if ( ! empty( $offering['price'] ) ) {
-				$price = preg_replace( '/[^0-9.]/', '', $offering['price'] );
-				if ( ! empty( $price ) && is_numeric( $price ) ) {
-					$schema['offers'] = array(
-						'@type'         => 'Offer',
-						'price'         => $price,
-						'priceCurrency' => 'USD',
-						'availability'  => 'https://schema.org/InStock',
-						'url'           => ! empty( $offering['url'] ) ? esc_url( $offering['url'] ) : '',
-					);
-				}
+			// Add offers with price if available, in the site-wide currency
+			// (same Offer node the homepage catalog nests in the item).
+			$price_offer = Entisc_Base_Template::price_offer( $offering['price'] ?? '', $data );
+			// Availability is never emitted: there is no field for it.
+			if ( null !== $price_offer ) {
+				$price_offer['url'] = ! empty( $offering['url'] ) ? esc_url( $offering['url'] ) : '';
+				$schema['offers']   = $price_offer;
 			}
 
 			return $schema;
@@ -2750,7 +2773,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 						<p>
 							<?php
 							/* translators: %s: comma-separated list of missing fields */
-							echo '<strong>' . esc_html__( 'Entity Schema:', 'entity-schema' ) . '</strong> ' . esc_html( sprintf( __( 'Settings saved successfully. For complete Rich Results validation, consider adding: %s', 'entity-schema' ), $missing_list ) );
+							echo '<strong>' . esc_html__( 'Entity Schema:', 'entity-schema' ) . '</strong> ' . esc_html( sprintf( __( 'Settings saved. For a more complete business entity, consider adding: %s', 'entity-schema' ), $missing_list ) );
 							?>
 						</p>
 						<p><small><?php esc_html_e( 'Test your schema at', 'entity-schema' ); ?> <a href="https://search.google.com/test/rich-results?url=<?php echo esc_attr( rawurlencode( home_url() ) ); ?>" target="_blank"><?php esc_html_e( 'Google Rich Results Test', 'entity-schema' ); ?></a></small></p>
@@ -2999,7 +3022,8 @@ if ( function_exists( 'entisc_fs' ) ) {
 								<input type="radio" name="<?php echo esc_attr( $this->option_name ); ?>[faq_style]" value="minimal" <?php checked( $faq_style_setting, 'minimal' ); ?>>
 								<?php esc_html_e( 'Minimal', 'entity-schema' ); ?>
 							</label>
-							<small><?php esc_html_e( 'List keeps every answer visible (Google-recommended for snippet eligibility).', 'entity-schema' ); ?></small>
+							<small><?php esc_html_e( 'List keeps every answer visible. Google says visible content makes "Read more" links in search results more likely.', 'entity-schema' ); ?></small><br>
+							<small><?php esc_html_e( 'Collapsed answers are hidden until clicked, which can make "Read more" links in search results less likely.', 'entity-schema' ); ?></small>
 						</div>
 
 						<div class="entisc-field">
@@ -3129,22 +3153,13 @@ if ( function_exists( 'entisc_fs' ) ) {
 				$team_data     = get_option( $this->schema_option, array() );
 				$about_page_id = absint( is_array( $team_data ) ? ( $team_data['about_page_id'] ?? 0 ) : 0 );
 				if ( $about_page_id && is_page( $about_page_id ) ) {
-					$about_modified = get_post_modified_time( 'c', true, $about_page_id );
-					$about_modified = is_string( $about_modified ) ? $about_modified : '';
-
-					// Self-invalidating key (homepage-schema pattern): settings
-					// or page-modified changes produce a fresh key.
-					$cache_key  = 'entisc_team_schema_' . md5( maybe_serialize( $team_data ) . '|' . $about_page_id . '|' . $about_modified );
+					// Self-invalidating key (homepage-schema pattern): a settings
+					// change produces a fresh key.
+					$cache_key  = 'entisc_team_schema_' . md5( maybe_serialize( $team_data ) . '|' . $about_page_id );
 					$team_nodes = get_transient( $cache_key );
 
 					if ( false === $team_nodes || ! is_array( $team_nodes ) ) {
-						$team_nodes = $this->template->build_team_graph(
-							$team_data,
-							array(
-								'about_url' => get_permalink( $about_page_id ),
-								'modified'  => $about_modified,
-							)
-						);
+						$team_nodes = $this->template->build_team_graph( $team_data );
 						if ( ! empty( $team_nodes ) && is_array( $team_nodes ) ) {
 							set_transient( $cache_key, $team_nodes, HOUR_IN_SECONDS );
 						}

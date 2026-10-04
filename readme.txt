@@ -4,7 +4,7 @@ Tags: schema, structured data, local seo, faq, seo
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.10.0
+Stable tag: 2.10.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,7 +40,7 @@ Entity Schema gives WordPress sites multi-type LocalBusiness schema (up to 4 @ty
 ✓ Unlimited FAQs per page/post
 ✓ Drag-and-drop reordering
 ✓ Three display styles: list (default), accordion, and minimal
-✓ List default aligns with Google's snippet visibility guidance
+✓ List default keeps every answer visible, which Google recommends for "Read more" links in search results
 ✓ Automatic theme color matching
 ✓ Custom color overrides via shortcode
 ✓ Clean, accessible markup
@@ -137,9 +137,9 @@ No JSON editing. No code snippets. No complicated settings. If you can fill out 
 
 = Will this improve my SEO? =
 
-Schema markup helps search engines and AI systems understand your business accurately. It won't make weak content rank higher, but it makes your business facts machine-readable, which means search engines don't have to guess what you do, where you operate, or what you offer.
+Schema markup gives search engines like Google an explicit, machine-readable description of your business. It won't make weak content rank higher, but it means search engines don't have to guess what you do, where you operate, or what you offer.
 
-Two things get conflated here. Structured data (schema markup) makes your business facts explicit. Structured content (clear headings, direct answers, useful information) is what earns visibility in search results and AI-generated answers. Schema handles the first half; your content handles the second. Entity Schema gives you the tools for both.
+Two things get conflated here. Structured data (schema markup) makes your business facts explicit. Structured content (clear headings, direct answers, useful information) is what earns visibility in search results and AI-generated answers. Schema handles the first half; your content handles the second.
 
 = Does it work with page builders? =
 
@@ -184,7 +184,7 @@ After adding FAQs in the FAQ Schema metabox, add this shortcode to your page con
 `[entisc_faq]`
 
 **Display style options:**
-* `[entisc_faq]` - Default list style (recommended for SEO and snippet visibility)
+* `[entisc_faq]` - Default list style (every answer visible; recommended)
 * `[entisc_faq style="accordion"]` - Accordion with expand/collapse
 * `[entisc_faq style="minimal"]` - Minimal styling
 
@@ -257,6 +257,8 @@ Two easy ways:
 
 Green checkmarks = success!
 
+Note: The Rich Results Test no longer reports FAQ markup. Use the Schema.org Validator for FAQs. A clean Rich Results result means your markup is valid for the features Google supports; it doesn't guarantee a rich result will appear.
+
 **Built-In Links:** Entity Schema includes direct links to both the Google Rich Results Test and Schema.org's validator right from the plugin settings, so you can verify your markup from your WordPress dashboard.
 
 == Screenshots ==
@@ -269,6 +271,18 @@ Green checkmarks = success!
 6. Schema output in page source - clean JSON-LD markup without bloat
 
 == Changelog ==
+
+= 2.10.1 - 2026-10-03 =
+* Removed: automatic ProfilePage markup on About/Team pages showing a single person. Person schema is unchanged. ProfilePage describes the page's main focus, which the plugin can't reliably determine.
+* Changed: FAQ and validation help text now matches Google's current guidance.
+* Changed: help text and documentation no longer state that AI systems read schema markup directly.
+* Added: currency setting for product and service prices.
+* Fixed: prices entered with a comma decimal (99,99) were output 100 times too high.
+* Fixed: product and service offers no longer claim InStock availability.
+* Fixed: product and service markup no longer appears on pages after switching to a template without an offerings section.
+* Changed: services now show their price in the homepage catalog when one is entered.
+* Changed: cached schema is refreshed automatically after a plugin update.
+* Note: Prices saved before 2.10.1 that include thousands separators or words (for example, "$1,200" or "from $50") are no longer output. Re-enter them as digits, such as 1200.
 
 = 2.10.0 - 2026-08-27 =
 * Added: About / Team page. A new settings section lets you pick a published page as your About or Team page and add team members — name, title, website, bio, areas of expertise, alma mater, professional credentials, social profiles, and a photo. Each team member is output on that page as a Person entity linked to your organization via worksFor. When exactly one person is shown, the output includes a ProfilePage wrapper for that page. Founders configured in the Founders section can be included on the About page with one checkbox, as the same entities as on the homepage.

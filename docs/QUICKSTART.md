@@ -65,11 +65,7 @@ A few things to keep in mind:
 
 **Service Area:**
 
-Add each area you serve as its own entry. For each one, pick a type and enter its name:
-- **City** — e.g., "Los Angeles"
-- **State** — e.g., "California"
-- **Country** — e.g., "United States"
-- **AdministrativeArea** — a region that doesn't fit the above, such as a metro area or district
+List the areas you serve. Each area can include an optional Wikipedia or Wikidata link that identifies the place unambiguously.
 
 Leave the service area empty if you're a storefront that doesn't serve a wider area. Several specific entries create stronger search signals than one broad one.
 
@@ -125,7 +121,7 @@ Add your main services or products:
 View page source on your homepage:
 
 ```html
-<!-- Entity Schema V2.4.0 - Organization Schema -->
+<!-- Entity Schema - Organization Schema -->
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -169,7 +165,7 @@ View page source on your homepage:
 **Problem:** Google reports duplicate schema
 
 **Solutions:**
-1. Enable conflict management: **Entity Schema → Conflicts**
+1. Enable conflict management: **Entity Schema → Tools**
 2. Check "Enable automatic conflict management"
 3. Save settings
 4. Re-test with Google Rich Results Test
@@ -189,7 +185,7 @@ View page source on your homepage:
 **Problem:** Service area not in schema
 
 **Solutions:**
-1. Make sure each area has both a type and a name filled in
+1. Make sure each area has a name filled in.
 2. Add each area as its own entry (don't combine several into one field)
 3. Save and refresh
 
@@ -209,7 +205,7 @@ View page source on your homepage:
 
 ### Optimization
 
-- Fill in every field that's accurate for your business — complete, correct schema gives search engines and AI systems a clearer picture
+- Fill in every field that's accurate for your business. Complete, correct schema gives search engines a clearer picture of who you are.
 - Keep information current and accurate
 - Use high-quality images for logos
 - Write clear, concise descriptions
@@ -230,4 +226,4 @@ Need help?
 
 ---
 
-**Congratulations!** 🎉 Your business is now accurately represented in structured data that search engines and AI systems can read.
+**Congratulations!** 🎉 Your business is now described in structured data that search engines can read.

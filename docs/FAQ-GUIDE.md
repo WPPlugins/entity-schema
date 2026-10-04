@@ -4,7 +4,7 @@
 
 1. [What is FAQ Schema?](#what-is-faq-schema)
 2. [Why Use FAQ Schema?](#why-use-faq-schema)
-   - [Search & AI Benefits](#search--ai-benefits)
+   - [Benefits](#benefits)
    - [User Experience Benefits](#user-experience-benefits)
 3. [Adding FAQs to Pages](#adding-faqs-to-pages)
 4. [Displaying FAQs (Shortcode)](#displaying-faqs-shortcode)
@@ -20,9 +20,9 @@
 
 ## What is FAQ Schema?
 
-FAQ Schema (FAQPage structured data) is a special type of markup that tells search engines and AI systems "this page contains frequently asked questions and their answers." It turns your Q&A content into machine-readable data that answer engines, assistants, and other tools can parse reliably.
+FAQ Schema (FAQPage structured data) is markup that tells search engines "this page contains frequently asked questions and their answers." It turns your Q&A content into machine-readable data.
 
-**One important note up front:** Google restricted FAQ rich results to government and health sites in August 2023, then removed them entirely for all sites on May 7, 2026. Those expandable question dropdowns no longer appear in Google search results for anyone. So the goal of FAQ schema today is *not* to win those dropdowns. Its value now is making your answers machine-readable (for Google's AI Overviews, assistants, and other consumers of structured data) and, through the shortcode, giving your visitors a clean on-page FAQ display.
+**One important note up front:** Google restricted FAQ rich results to government and health sites in August 2023, then removed them entirely for all sites on May 7, 2026. Those expandable question dropdowns no longer appear in Google search results for anyone. So the goal of FAQ schema today is *not* to win those dropdowns. Its value now is publishing your answers as machine-readable data for search engines and other tools that read structured data, and, through the shortcode, giving your visitors a clean on-page FAQ display.
 
 ### What Entity Schema Provides
 
@@ -41,18 +41,15 @@ This is enterprise-level functionality that major SEO plugins put behind paywall
 
 ## Why Use FAQ Schema?
 
-### Search & AI Benefits
+### Benefits
 
-**1. Machine-Readable Answers for AI and Search**
-Structured FAQ data gives search engines and AI systems (Google's AI Overviews, Gemini, ChatGPT, Perplexity, and others) a clean, unambiguous version of your questions and answers. When these systems assemble a response, well-structured Q&A content is far easier for them to parse and represent accurately than the same text buried in prose.
+**1. Machine-Readable Answers**
+FAQPage markup gives search engines a clean, unambiguous version of your questions and answers that matches what's on the page. How much AI systems use structured data is still unsettled; current evidence suggests they mostly read a page's visible text, which is one reason the List display style shows every answer.
 
-**2. Answer Engines and Voice Assistants**
-Virtual assistants and answer engines often pull from structured content. Marking your answers up as FAQPage data makes them easier for these systems to extract and read back accurately.
+**2. Support for Question Queries**
+Questions written the way people actually ask them can match question-style searches. That comes from the visible questions and answers on the page; FAQPage markup describes that content but isn't a ranking signal on its own.
 
-**3. Support for Question Queries**
-People search using questions: "How do I...", "What is...", "Where can I...". Organizing your content as clear questions with direct answers — and marking it up so machines can read it — helps that content surface for these long-tail, high-intent queries.
-
-**4. Valid, Portable Structured Data**
+**3. Valid, Portable Structured Data**
 FAQPage is a standard schema.org type. Beyond Google, other search engines, crawlers, and tools understand it. Clean, valid markup means any consumer of structured data reads your content correctly.
 
 **A note on Google rich results:** Google restricted FAQ rich results to government and health sites in 2023, then removed them for all sites in May 2026. Don't add FAQ schema expecting those dropdowns. Add it for the machine-readability and on-page benefits above.
@@ -199,11 +196,11 @@ or explicitly:
 [entisc_faq style="list"]
 ```
 
-Every question and answer is shown, fully expanded. This is the default because Google's guidance favors visible content over hidden accordion panels for deep-link snippet eligibility, and fully-visible answers are the friendliest for AI systems and assistants reading your page.
+Every question and answer is shown, fully expanded. This is the default because Google's snippet documentation says content hidden behind expandable sections can make "Read more" links in search results less likely.
 
 **Best for:**
 - Maximum visibility of your answers
-- AI and answer-engine readability
+- Every answer visible to readers and to systems that read page text
 - Pages where you want every answer seen without a click
 
 ### Accordion Style
@@ -337,7 +334,7 @@ All colors use standard hex codes (#RRGGBB format).
 ✓ **Match search queries** - Think about what users type into Google
 ✓ **Be specific** - "Do you offer same-day delivery in Los Angeles?" not "Do you deliver fast?"
 ✓ **Front-load keywords** - "WordPress hosting: Do you offer managed WordPress?" not "Do you offer managed WordPress hosting?"
-✓ **Keep it under 10 words** - Short questions scan better and work better for voice search
+✓ **Keep it under 10 words** - Keep questions short and specific so readers can scan them quickly.
 
 **DON'T:**
 
@@ -473,7 +470,7 @@ Google's Rich Results Test no longer reports FAQ markup (see the note below), so
 **No.** Google restricted FAQ rich results to government and health sites in August 2023, then removed them entirely for all sites on May 7, 2026. Those dropdowns no longer appear for anyone, and the Rich Results Test no longer reports FAQ markup at all.
 
 That does **not** make FAQ schema pointless. Valid FAQPage data still:
-- Gives AI systems and answer engines a clean, machine-readable version of your Q&A that's easy to parse and represent accurately
+- Publishes a clean, machine-readable version of your Q&A that matches the visible content
 - Is understood by other search engines and tools that consume structured data
 - Powers the on-page FAQ display your visitors see via the shortcode
 
@@ -610,10 +607,10 @@ Switch to a default WordPress theme (Twenty Twenty-Four) temporarily. If FAQs wo
 
 ### FAQ Rich Results Not Showing in Google
 
-**This is expected.** Google retired FAQ rich results (the expandable dropdowns) for general websites in 2023. If you're not a recognized government or health authority, those dropdowns will not appear no matter how valid your markup is — and Google Search Console no longer has an FAQ enhancement report.
+**This is expected.** Google limited FAQ rich results to government and health sites in August 2023, then removed them for all sites on May 7, 2026. They will not appear no matter how valid your markup is, and Search Console no longer has an FAQ enhancement report.
 
 **This is not a bug, and your schema is not wasted.** Valid FAQPage data still does its job:
-- AI systems and answer engines can read and represent your Q&A accurately
+- Your Q&A is published as valid, machine-readable markup that matches the visible content
 - Other search engines and structured-data tools understand it
 - Your visitors see the on-page FAQ display rendered by the `[entisc_faq]` shortcode
 
@@ -675,7 +672,7 @@ Entity Schema gives you **completely free** FAQ schema that competitors charge $
 2. Add `[entisc_faq]` shortcode to your page
 3. Verify the markup with the [Schema.org Validator](https://validator.schema.org/)
 
-Note: Google removed FAQ rich results for all sites as of May 2026. FAQ schema today is about machine-readable answers for AI and search plus a clean on-page display — not SERP dropdowns.
+Note: Google removed FAQ rich results for all sites as of May 2026. FAQ schema today is about machine-readable answers plus a clean on-page display, not SERP dropdowns.
 
 **Questions?**
 Contact us at [entityschema.com/support](https://entityschema.com/support)

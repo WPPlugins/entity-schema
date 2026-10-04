@@ -117,6 +117,7 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 
 			// Services.
 			'services'                  => array(),
+			'price_currency'            => 'USD',
 
 			// Social Profiles.
 			'social_profiles'           => array(
@@ -671,6 +672,21 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 				</ul>
 			</div>
 
+			<div class="entisc-field">
+				<label for="entisc-price-currency">Currency</label>
+				<select id="entisc-price-currency" name="<?php echo esc_attr( $this->option_name ); ?>[price_currency]" style="width: 300px;">
+					<?php
+					$current_currency = self::resolve_price_currency( $data );
+					foreach ( Entisc_Admin_UI::currency_codes() as $currency_code => $currency_name ) :
+						?>
+					<option value="<?php echo esc_attr( $currency_code ); ?>" <?php selected( $current_currency, $currency_code ); ?>><?php echo esc_html( $currency_code . ' - ' . $currency_name ); ?></option>
+					<?php endforeach; ?>
+				</select>
+				<span class="description" style="display: block; margin-top: 5px; color: #646970;">
+					Used for every price you enter below.
+				</span>
+			</div>
+
 			<div class="entisc-services-container">
 				<?php
 				$services = ! empty( $data['services'] ) ? $data['services'] : array( array() );
@@ -716,7 +732,7 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 							placeholder="e.g., 99.99"
 							style="width: 150px;">
 						<span class="description" style="display: inline-block; margin-left: 10px; color: #646970;">
-							Enter price without currency symbol. Required for Products to appear in rich results.
+							Enter a number, e.g., 99.99 or 99,99. Leave blank if the price varies. Uses the currency set above.
 						</span>
 					</div>
 
@@ -771,7 +787,7 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 							</div>
 						</div>
 						<span class="description" style="display: block; margin-top: 5px; color: #646970;">
-							Required for Products to appear in rich results. Minimum 696x696 pixels recommended.
+							An image of this product or service.
 						</span>
 					</div>
 
@@ -783,7 +799,7 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 								value="<?php echo esc_attr( $service['url'] ?? '' ); ?>"
 								placeholder="<?php echo esc_url( home_url( '/services/service-name' ) ); ?>">
 							<span class="description" style="display: block; margin-top: 5px; color: #646970;">
-								Set this to the page about this item. On that page Entity Schema outputs a standalone Product/Service node (with price &amp; image) &mdash; what Google needs for Product / Merchant Listing rich results. Listed here either way as part of your organization.
+								Set this to the page about this item. Entity Schema outputs a standalone Product or Service node on that page, including the price if you've entered one. If the page is a WooCommerce product, leave this blank; WooCommerce already outputs Product markup there.
 							</span>
 						</div>
 
@@ -1250,17 +1266,13 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 						}
 					}
 
-					// For Products with price: nest offers INSIDE the Product entity.
-					// Only the user-entered price is emitted — there is no UI for
-					// currency or availability, so neither is invented here.
-					if ( $is_product && ! empty( $service['price'] ) ) {
-						$price = preg_replace( '/[^0-9.]/', '', $service['price'] );
-						if ( ! empty( $price ) && is_numeric( $price ) ) {
-							$item_offered['offers'] = array(
-								'@type' => 'Offer',
-								'price' => $price,
-							);
-						}
+					// Products and Services with a price: nest offers INSIDE the
+					// item, with the site-wide currency (same node the standalone
+					// offering page gets). There is no UI for availability, so
+					// none is invented here.
+					$price_offer = self::price_offer( $service['price'] ?? '', $data );
+					if ( null !== $price_offer ) {
+						$item_offered['offers'] = $price_offer;
 					}
 
 					// Build the catalog offer item.
@@ -1805,17 +1817,13 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 					}
 				}
 
-				// For Products with price: nest offers INSIDE the Product entity.
-				// Only the user-entered price is emitted — there is no UI for
-				// currency or availability, so neither is invented here.
-				if ( $is_product && ! empty( $service['price'] ) ) {
-					$price = preg_replace( '/[^0-9.]/', '', $service['price'] );
-					if ( ! empty( $price ) && is_numeric( $price ) ) {
-						$item_offered['offers'] = array(
-							'@type' => 'Offer',
-							'price' => $price,
-						);
-					}
+				// Products and Services with a price: nest offers INSIDE the
+				// item, with the site-wide currency (same node the standalone
+				// offering page gets). There is no UI for availability, so
+				// none is invented here.
+				$price_offer = self::price_offer( $service['price'] ?? '', $data );
+				if ( null !== $price_offer ) {
+					$item_offered['offers'] = $price_offer;
 				}
 
 				// Build the catalog offer item.
@@ -2053,6 +2061,10 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 		// Service areas - validate each entry.
 		$validated['service_areas'] = $this->sanitize_service_areas( $input['service_areas'] ?? array() );
 
+		// Site-wide currency for offering prices (ISO 4217). Missing or
+		// unrecognized values fall back to USD.
+		$validated['price_currency'] = self::resolve_price_currency( $input );
+
 		// Services - validate each service/product item.
 		if ( ! empty( $input['services'] ) && is_array( $input['services'] ) ) {
 			$validated['services'] = array();
@@ -2062,11 +2074,31 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 					continue; // Skip items without names.
 				}
 
+				// Price: store the normalized value. A value the parser rejects
+				// is dropped (the offering itself is kept) with a notice naming
+				// the offering.
+				$raw_price = $service['price'] ?? '';
+				$price     = self::parse_price( is_scalar( $raw_price ) ? sanitize_text_field( (string) $raw_price ) : $raw_price );
+				if ( false === $price ) {
+					$price = '';
+					if ( function_exists( 'add_settings_error' ) ) {
+						add_settings_error(
+							'entisc_schema_data',
+							'entisc_price_' . count( $validated['services'] ),
+							sprintf(
+								/* translators: %s: name of the service or product */
+								__( 'Price not saved for %s: use digits with an optional decimal, e.g., 99.99 or 99,99. No currency symbols or thousands separators.', 'entity-schema' ),
+								sanitize_text_field( $service['name'] )
+							)
+						);
+					}
+				}
+
 				$validated_service = array(
 					'name'        => sanitize_text_field( $service['name'] ),
 					'type'        => ( ! empty( $service['type'] ) && 'product' === $service['type'] ) ? 'product' : 'service',
 					'description' => sanitize_textarea_field( $service['description'] ?? '' ),
-					'price'       => ! empty( $service['price'] ) ? sanitize_text_field( $service['price'] ) : '',
+					'price'       => $price,
 					'image_id'    => absint( $service['image_id'] ?? 0 ),
 					'image_url'   => esc_url_raw( $service['image_url'] ?? '' ),
 					'url'         => esc_url_raw( $service['url'] ?? '' ),
