@@ -181,6 +181,43 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 				'serviceIndex'          => ! empty( $services ) ? count( $services ) : 0,
 				'serviceAreaIndex'      => ! empty( $service_areas ) ? count( $service_areas ) : 1,
 				'optionName'            => $this->option_name,
+				// Strings used by the admin script. 'dialogs' go to confirm()/
+				// alert(); 'row' strings are inserted into the JS-built
+				// service row markup, so they are escaped here.
+				'i18n'                  => array(
+					'dialogs' => array(
+						'removeLocation'    => __( 'Remove this location?', 'entity-schema' ),
+						'removeService'     => __( 'Remove this service/product?', 'entity-schema' ),
+						'removeServiceArea' => __( 'Remove this service area?', 'entity-schema' ),
+						'selectTypeFirst'   => __( 'Please select a business type first.', 'entity-schema' ),
+						'switchConfirm'     => __( 'Switching templates changes which fields this form shows. Settings specific to your current template are kept and will return if you switch back. Per-location details the new template doesn\'t have, such as pharmacy hours or location images, will not be kept. Continue?', 'entity-schema' ),
+						/* translators: %s: business type name */
+						'saveWithType'      => __( 'Save with %s business type?', 'entity-schema' ),
+						'infoPreserved'     => __( 'Your information will be preserved', 'entity-schema' ),
+						'continueUniversal' => __( 'You\'ll continue using the Universal template', 'entity-schema' ),
+						'continue'          => __( 'Continue?', 'entity-schema' ),
+					),
+					'row'     => array(
+						'serviceName'            => esc_html__( 'Service/Product Name', 'entity-schema' ),
+						'serviceNamePlaceholder' => esc_attr__( 'e.g., Managed IT Services, Computer Sales', 'entity-schema' ),
+						'type'                   => esc_html__( 'Type', 'entity-schema' ),
+						'service'                => esc_html__( 'Service', 'entity-schema' ),
+						'product'                => esc_html__( 'Product', 'entity-schema' ),
+						'typeHelp'               => esc_html__( 'Services are intangible (consulting, repairs). Products are tangible items or digital goods.', 'entity-schema' ),
+						'description'            => esc_html__( 'Description', 'entity-schema' ),
+						'price'                  => esc_html__( 'Price (optional)', 'entity-schema' ),
+						'pricePlaceholder'       => esc_attr__( 'e.g., 99.99', 'entity-schema' ),
+						'priceHelp'              => esc_html__( 'Enter a number, e.g., 99.99 or 99,99. Leave blank if the price varies. Uses the currency set above.', 'entity-schema' ),
+						'image'                  => esc_html__( 'Image', 'entity-schema' ),
+						'selectFromMedia'        => esc_html__( 'Select from Media Library', 'entity-schema' ),
+						'deleteImage'            => esc_html__( 'Delete Image', 'entity-schema' ),
+						'imageHelp'              => esc_html__( 'An image of this product or service.', 'entity-schema' ),
+						'serviceUrl'             => esc_html__( 'Service URL (optional)', 'entity-schema' ),
+						'serviceUrlHelp'         => esc_html__( 'Set this to the page about this item. Entity Schema outputs a standalone Product or Service node on that page, including the price if you\'ve entered one. If the page is a WooCommerce product, leave this blank; WooCommerce already outputs Product markup there.', 'entity-schema' ),
+						'category'               => esc_html__( 'Category (optional)', 'entity-schema' ),
+						'removeService'          => esc_html__( 'Remove Service/Product', 'entity-schema' ),
+					),
+				),
 				// type => "Healthcare" etc., derived from the dropdown so the
 				// switch-template dialog names the same destination routing uses.
 				'specializedTemplates'  => Entisc_Admin_UI::specialized_template_labels(),
@@ -221,31 +258,58 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 		?>
 		<!-- Business Information -->
 		<div class="entisc-section">
-			<h2>Business Information</h2>
+			<h2><?php esc_html_e( 'Business Information', 'entity-schema' ); ?></h2>
 
 			<!-- Business Type Selector -->
 			<div style="background: #f9f9f9; border: 1px solid #ddd; padding: 15px; margin-bottom: 20px; border-radius: 4px;">
 				<h3 style="margin-top: 0; display: flex; align-items: center; gap: 8px;">
 					<span style="font-size: 20px;">🏢</span>
-					<span>Business Type</span>
+					<span><?php esc_html_e( 'Business Type', 'entity-schema' ); ?></span>
 				</h3>
 
+				<?php
+				// Inactive entitlement with a stored Pro type: the type is shown
+				// locked and re-submitted unchanged, so saving the fallback form
+				// can never overwrite it (also enforced in sanitize_schema_data()).
+				$locked_pro_type = ( ! Entisc_Pro_State::is_active() && Entisc_Pro_State::is_pro_type( $data['business_type'] ) )
+					? $data['business_type']
+					: '';
+				if ( '' !== $locked_pro_type ) :
+					$locked_pro_label = $locked_pro_type;
+					foreach ( Entisc_Admin_UI::get_business_types( true ) as $locked_group_types ) {
+						if ( isset( $locked_group_types[ $locked_pro_type ] ) ) {
+							$locked_pro_label = $locked_group_types[ $locked_pro_type ];
+							break;
+						}
+					}
+					?>
+				<input type="hidden" name="<?php echo esc_attr( $this->option_name ); ?>[business_type]" value="<?php echo esc_attr( $locked_pro_type ); ?>">
+				<select id="entisc-business-type"
+					class="entisc-business-type-dropdown entisc-locked-business-type"
+					style="max-width: 400px; height: 38px; margin-bottom: 10px;"
+					disabled>
+					<option value="<?php echo esc_attr( $locked_pro_type ); ?>" selected><?php echo esc_html( Entisc_Admin_UI::business_type_label( $locked_pro_type, $locked_pro_label ) ); ?></option>
+				</select>
+				<p class="description" style="margin-top: 5px; color: #666; margin-bottom: 0;">
+					<?php esc_html_e( 'This premium business type is preserved while premium features are inactive and cannot be changed here. Your site outputs LocalBusiness schema until your license is active again.', 'entity-schema' ); ?>
+				</p>
+				<?php else : ?>
 				<div style="display: flex; gap: 10px; align-items: center; margin-bottom: 10px;">
 					<select name="<?php echo esc_attr( $this->option_name ); ?>[business_type]"
 						id="entisc-business-type"
 						class="entisc-business-type-dropdown"
 						style="flex: 1; max-width: 400px; height: 38px;"
 						required>
-						<option value="">-- Select Business Type --</option>
+						<option value=""><?php esc_html_e( '-- Select Business Type --', 'entity-schema' ); ?></option>
 						<?php
 						$business_types = Entisc_Admin_UI::get_business_types();
 						foreach ( $business_types as $group => $types ) :
 							?>
-						<optgroup label="<?php echo esc_attr( $group ); ?>">
+						<optgroup label="<?php echo esc_attr( Entisc_Admin_UI::business_type_group_label( $group ) ); ?>">
 							<?php foreach ( $types as $value => $label ) : ?>
 							<option value="<?php echo esc_attr( $value ); ?>"
 								<?php selected( $data['business_type'], $value ); ?>>
-								<?php echo esc_html( $label ); ?>
+								<?php echo esc_html( Entisc_Admin_UI::business_type_label( $value, $label ) ); ?>
 							</option>
 							<?php endforeach; ?>
 						</optgroup>
@@ -253,13 +317,14 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 					</select>
 
 					<button type="submit" name="entisc_switch_template" value="1" class="button" style="white-space: nowrap; height: 38px;">
-						Switch Template →
+						<?php esc_html_e( 'Switch Template →', 'entity-schema' ); ?>
 					</button>
 				</div>
 
 				<p class="description" style="margin-top: 5px; color: #666; margin-bottom: 0;">
-					Select the Schema.org type that best describes your business. Click "Switch Template" to apply specialized templates if needed.
+					<?php esc_html_e( 'Select the Schema.org type that best describes your business. Click "Switch Template" to apply specialized templates if needed.', 'entity-schema' ); ?>
 				</p>
+				<?php endif; ?>
 			</div>
 
 			<?php
@@ -313,7 +378,7 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 							continue;
 						}
 						?>
-					<optgroup label="<?php echo esc_attr( $group ); ?>">
+					<optgroup label="<?php echo esc_attr( Entisc_Admin_UI::business_type_group_label( $group ) ); ?>">
 						<?php
 						foreach ( $eligible as $value => $label ) :
 							$is_selected = in_array( $value, $selected_additional, true );
@@ -322,7 +387,7 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 						<option value="<?php echo esc_attr( $value ); ?>"
 							<?php selected( $is_selected ); ?>
 							<?php disabled( $is_disabled ); ?>>
-							<?php echo esc_html( $label ); ?>
+							<?php echo esc_html( Entisc_Admin_UI::business_type_label( $value, $label ) ); ?>
 						</option>
 						<?php endforeach; ?>
 					</optgroup>
@@ -332,54 +397,54 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 			</div>
 
 			<div class="entisc-field">
-				<label for="universal_custom_business_type">Custom Business Type</label>
+				<label for="universal_custom_business_type"><?php esc_html_e( 'Custom Business Type', 'entity-schema' ); ?></label>
 				<input type="text"
 					id="universal_custom_business_type"
 					name="<?php echo esc_attr( $this->option_name ); ?>[custom_business_type]"
 					value="<?php echo esc_attr( $data['custom_business_type'] ); ?>"
-					placeholder="e.g., OnlineBusiness, MedicalClinic, ProfessionalService">
-				<small>Only use this if your business type isn't listed above. Must be a valid Schema.org type.</small>
+					placeholder="<?php esc_attr_e( 'e.g., OnlineBusiness, MedicalClinic, ProfessionalService', 'entity-schema' ); ?>">
+				<small><?php esc_html_e( 'Only use this if your business type isn\'t listed above. Must be a valid Schema.org type.', 'entity-schema' ); ?></small>
 			</div>
 
 			<div class="entisc-field">
-				<label for="universal_business_name">Business Name *</label>
+				<label for="universal_business_name"><?php esc_html_e( 'Business Name *', 'entity-schema' ); ?></label>
 				<input type="text"
 					id="universal_business_name"
 					name="<?php echo esc_attr( $this->option_name ); ?>[business_name]"
 					value="<?php echo esc_attr( '' !== $data['business_name'] ? $data['business_name'] : get_bloginfo( 'name' ) ); ?>"
 					required>
-				<small>The official name of your business (pre-filled from your site title until saved)</small>
+				<small><?php esc_html_e( 'The official name of your business (pre-filled from your site title until saved)', 'entity-schema' ); ?></small>
 			</div>
 
 			<div class="entisc-field">
-				<label for="universal_legal_name">Legal Business Name</label>
+				<label for="universal_legal_name"><?php esc_html_e( 'Legal Business Name', 'entity-schema' ); ?></label>
 				<input type="text"
 					id="universal_legal_name"
 					name="<?php echo esc_attr( $this->option_name ); ?>[legal_name]"
 					value="<?php echo esc_attr( $data['legal_name'] ); ?>">
-				<small>Official registered name if different from business name (optional)</small>
+				<small><?php esc_html_e( 'Official registered name if different from business name (optional)', 'entity-schema' ); ?></small>
 			</div>
 
 			<div class="entisc-field">
-				<label for="universal_description">Business Description *</label>
+				<label for="universal_description"><?php esc_html_e( 'Business Description *', 'entity-schema' ); ?></label>
 				<textarea id="universal_description"
 					name="<?php echo esc_attr( $this->option_name ); ?>[description]"
 					rows="4"><?php echo esc_textarea( $data['description'] ); ?></textarea>
-				<small>Brief description of your business (200-300 characters recommended)</small>
+				<small><?php esc_html_e( 'Brief description of your business (200-300 characters recommended)', 'entity-schema' ); ?></small>
 			</div>
 
 			<div class="entisc-field">
-				<label for="universal_url">Website URL *</label>
+				<label for="universal_url"><?php esc_html_e( 'Website URL *', 'entity-schema' ); ?></label>
 				<input type="url"
 					id="universal_url"
 					name="<?php echo esc_attr( $this->option_name ); ?>[url]"
 					value="<?php echo esc_attr( '' !== $data['url'] ? $data['url'] : home_url() ); ?>">
-				<small>Pre-filled from your site address until saved</small>
+				<small><?php esc_html_e( 'Pre-filled from your site address until saved', 'entity-schema' ); ?></small>
 			</div>
 
 			<div class="entisc-field-row">
 				<div class="entisc-field">
-					<label for="universal_phone">Primary Phone *</label>
+					<label for="universal_phone"><?php esc_html_e( 'Primary Phone *', 'entity-schema' ); ?></label>
 					<input type="tel"
 						id="universal_phone"
 						name="<?php echo esc_attr( $this->option_name ); ?>[phone]"
@@ -388,7 +453,7 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 				</div>
 
 				<div class="entisc-field">
-					<label for="universal_email">Primary Email</label>
+					<label for="universal_email"><?php esc_html_e( 'Primary Email', 'entity-schema' ); ?></label>
 					<input type="email"
 						id="universal_email"
 						name="<?php echo esc_attr( $this->option_name ); ?>[email]"
@@ -417,6 +482,11 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 			<div class="entisc-field entisc-type-conditional-field"
 				data-entisc-conditional-field="<?php echo esc_attr( $field_key ); ?>"
 				style="<?php echo esc_attr( $field_visible ? '' : 'display:none;' ); ?>">
+				<?php
+				// Translated strings for this field; the registry's own
+				// (English) values are the fallback.
+				$field_def = array_merge( $field_def, self::type_conditional_field_strings()[ $field_key ] ?? array() );
+				?>
 				<label for="universal_tcf_<?php echo esc_attr( $field_key ); ?>"><?php echo esc_html( $field_def['label'] ); ?></label>
 				<?php if ( 'select' === $field_def['input'] ) : ?>
 				<select id="universal_tcf_<?php echo esc_attr( $field_key ); ?>"
@@ -440,9 +510,9 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 			// Logo.
 			$this->render_media_selector(
 				'logo',
-				'Logo',
+				__( 'Logo', 'entity-schema' ),
 				$data['logo_id'],
-				'Square or horizontal logo, minimum 112x112 pixels',
+				__( 'Square or horizontal logo, minimum 112x112 pixels', 'entity-schema' ),
 				$data['logo'] ?? '',
 				array(
 					'dom_id'   => 'logo_id',
@@ -454,9 +524,9 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 			// Primary Image.
 			$this->render_media_selector(
 				'image',
-				'Primary Image',
+				__( 'Primary Image', 'entity-schema' ),
 				$data['image_id'],
-				'Main image representing your business',
+				__( 'Main image representing your business', 'entity-schema' ),
 				$data['image'] ?? '',
 				array(
 					'dom_id'   => 'image_id',
@@ -468,15 +538,15 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 
 			<div class="entisc-button-row" style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #ddd;">
 				<button type="submit" class="button button-primary button-large">
-					<span class="dashicons dashicons-saved" style="margin-top: 3px; color: #fff;"></span> Save All Changes
+					<span class="dashicons dashicons-saved" style="margin-top: 3px; color: #fff;"></span> <?php esc_html_e( 'Save All Changes', 'entity-schema' ); ?>
 				</button>
 			</div>
 		</div>
 
 		<!-- Physical Location Toggle -->
 		<div class="entisc-section">
-			<h2>Business Type</h2>
-			<p>Does your business have a physical location that customers can visit?</p>
+			<h2><?php esc_html_e( 'Business Type', 'entity-schema' ); ?></h2>
+			<p><?php esc_html_e( 'Does your business have a physical location that customers can visit?', 'entity-schema' ); ?></p>
 
 			<div class="entisc-field" style="background: #f9f9f9; padding: 15px; border-radius: 4px; border: 1px solid #ddd;">
 				<label style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px; cursor: pointer;">
@@ -487,11 +557,11 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 						class="entisc-location-toggle">
 					<span style="font-weight: 500;">
 						<span class="dashicons dashicons-store" style="color: #2271b1;"></span>
-						Yes, customers visit my location(s)
+						<?php esc_html_e( 'Yes, customers visit my location(s)', 'entity-schema' ); ?>
 					</span>
 				</label>
 				<p class="description" style="margin-left: 25px; margin-top: 0; color: #666;">
-					Select this for retail stores, restaurants, offices, clinics, etc.
+					<?php esc_html_e( 'Select this for retail stores, restaurants, offices, clinics, etc.', 'entity-schema' ); ?>
 				</p>
 
 				<label style="display: flex; align-items: center; gap: 10px; margin-top: 15px; cursor: pointer;">
@@ -502,17 +572,17 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 						class="entisc-location-toggle">
 					<span style="font-weight: 500;">
 						<span class="dashicons dashicons-admin-site-alt3" style="color: #2271b1;"></span>
-						No, I serve customers remotely or at their location
+						<?php esc_html_e( 'No, I serve customers remotely or at their location', 'entity-schema' ); ?>
 					</span>
 				</label>
 				<p class="description" style="margin-left: 25px; margin-top: 0; color: #666;">
-					Select this for online-only, home service, or traveling businesses.
+					<?php esc_html_e( 'Select this for online-only, home service, or traveling businesses.', 'entity-schema' ); ?>
 				</p>
 			</div>
 
 			<div class="entisc-button-row" style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #ddd;">
 				<button type="submit" class="button button-primary button-large">
-					<span class="dashicons dashicons-saved" style="margin-top: 3px; color: #fff;"></span> Save All Changes
+					<span class="dashicons dashicons-saved" style="margin-top: 3px; color: #fff;"></span> <?php esc_html_e( 'Save All Changes', 'entity-schema' ); ?>
 				</button>
 			</div>
 		</div>
@@ -520,8 +590,8 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 		<!-- Locations -->
 		<div class="entisc-section entisc-locations-section" id="entisc-locations-section" style="<?php echo esc_attr( ( $data['has_physical_location'] ?? 'yes' ) === 'no' ? 'display: none;' : '' ); ?>">
 
-			<h2>Location</h2>
-			<p>Enter your business location details.</p>
+			<h2><?php esc_html_e( 'Location', 'entity-schema' ); ?></h2>
+			<p><?php esc_html_e( 'Enter your business location details.', 'entity-schema' ); ?></p>
 
 				<?php
 				$location = $data['locations'][0] ?? array();
@@ -532,34 +602,34 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 				<div class="entisc-location-item" style="border: 2px solid #2271b1; padding: 20px; margin-bottom: 20px; border-radius: 8px; background: #f9f9f9;">
 					<h3>
 						<span class="dashicons dashicons-location" style="color: #2271b1;"></span>
-						Your Location
+						<?php esc_html_e( 'Your Location', 'entity-schema' ); ?>
 					</h3>
 
 					<div class="entisc-field">
-						<label>Location Name</label>
+						<label><?php esc_html_e( 'Location Name', 'entity-schema' ); ?></label>
 						<input type="text" name="<?php echo esc_attr( $this->option_name ); ?>[locations][0][name]"
 							value="<?php echo esc_attr( $location['name'] ?? '' ); ?>"
-							placeholder="e.g., Downtown Office, Main Store">
-						<small>Optional: Helps identify this location</small>
+							placeholder="<?php esc_attr_e( 'e.g., Downtown Office, Main Store', 'entity-schema' ); ?>">
+						<small><?php esc_html_e( 'Optional: Helps identify this location', 'entity-schema' ); ?></small>
 					</div>
 
-					<h4>Address</h4>
+					<h4><?php esc_html_e( 'Address', 'entity-schema' ); ?></h4>
 
 					<div class="entisc-field">
-						<label>Street Address *</label>
+						<label><?php esc_html_e( 'Street Address *', 'entity-schema' ); ?></label>
 						<input type="text" name="<?php echo esc_attr( $this->option_name ); ?>[locations][0][street_address]"
 							value="<?php echo esc_attr( $location['street_address'] ?? '' ); ?>">
 					</div>
 
 					<div class="entisc-field-row">
 						<div class="entisc-field">
-							<label>City *</label>
+							<label><?php esc_html_e( 'City *', 'entity-schema' ); ?></label>
 							<input type="text" name="<?php echo esc_attr( $this->option_name ); ?>[locations][0][city]"
 								value="<?php echo esc_attr( $location['city'] ?? '' ); ?>">
 						</div>
 
 						<div class="entisc-field">
-							<label>State/Province *</label>
+							<label><?php esc_html_e( 'State/Province *', 'entity-schema' ); ?></label>
 							<input type="text" name="<?php echo esc_attr( $this->option_name ); ?>[locations][0][state]"
 								value="<?php echo esc_attr( $location['state'] ?? '' ); ?>" placeholder="NM">
 						</div>
@@ -567,13 +637,13 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 
 					<div class="entisc-field-row">
 						<div class="entisc-field">
-							<label>Postal Code *</label>
+							<label><?php esc_html_e( 'Postal Code *', 'entity-schema' ); ?></label>
 							<input type="text" name="<?php echo esc_attr( $this->option_name ); ?>[locations][0][postal_code]"
 								value="<?php echo esc_attr( $location['postal_code'] ?? '' ); ?>">
 						</div>
 
 						<div class="entisc-field">
-							<label>Country *</label>
+							<label><?php esc_html_e( 'Country *', 'entity-schema' ); ?></label>
 							<input type="text" name="<?php echo esc_attr( $this->option_name ); ?>[locations][0][country]"
 								value="<?php echo esc_attr( $location['country'] ?? '' ); ?>" placeholder="US">
 						</div>
@@ -581,29 +651,29 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 
 					<div class="entisc-field-row">
 						<div class="entisc-field">
-							<label>Phone</label>
+							<label><?php esc_html_e( 'Phone', 'entity-schema' ); ?></label>
 							<input type="tel" name="<?php echo esc_attr( $this->option_name ); ?>[locations][0][phone]"
 								value="<?php echo esc_attr( $location['phone'] ?? '' ); ?>" placeholder="(505) 555-0100">
 						</div>
 
 						<div class="entisc-field">
-							<label>Email</label>
+							<label><?php esc_html_e( 'Email', 'entity-schema' ); ?></label>
 							<input type="email" name="<?php echo esc_attr( $this->option_name ); ?>[locations][0][email]"
 								value="<?php echo esc_attr( $location['email'] ?? '' ); ?>">
 						</div>
 					</div>
 
-					<h4>Geo Coordinates (Optional but Recommended)</h4>
-					<p><small>Add latitude and longitude for enhanced local search visibility. <a href="https://www.google.com/maps" target="_blank">Find coordinates on Google Maps</a></small></p>
+					<h4><?php esc_html_e( 'Geo Coordinates (Optional but Recommended)', 'entity-schema' ); ?></h4>
+					<p><small><?php esc_html_e( 'Add latitude and longitude for enhanced local search visibility.', 'entity-schema' ); ?> <a href="https://www.google.com/maps" target="_blank"><?php esc_html_e( 'Find coordinates on Google Maps', 'entity-schema' ); ?></a></small></p>
 
 					<div class="entisc-field-row">
 						<div class="entisc-field">
-							<label>Latitude</label>
+							<label><?php esc_html_e( 'Latitude', 'entity-schema' ); ?></label>
 							<input type="text" name="<?php echo esc_attr( $this->option_name ); ?>[locations][0][latitude]"
 								value="<?php echo esc_attr( $location['latitude'] ?? '' ); ?>">
 						</div>
 						<div class="entisc-field">
-							<label>Longitude</label>
+							<label><?php esc_html_e( 'Longitude', 'entity-schema' ); ?></label>
 							<input type="text" name="<?php echo esc_attr( $this->option_name ); ?>[locations][0][longitude]"
 								value="<?php echo esc_attr( $location['longitude'] ?? '' ); ?>">
 						</div>
@@ -613,7 +683,7 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 						<label>
 							<input type="checkbox" class="entisc-open-24-7-check" name="<?php echo esc_attr( $this->option_name ); ?>[locations][0][open_24_7]" value="1"
 								<?php checked( ! empty( $location['open_24_7'] ) ); ?>>
-							Open 24/7
+							<?php esc_html_e( 'Open 24/7', 'entity-schema' ); ?>
 						</label>
 					</div>
 					<div class="entisc-hours-wrap" style="<?php echo esc_attr( ! empty( $location['open_24_7'] ) ? 'display:none;' : '' ); ?>">
@@ -623,15 +693,15 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 
 			<div class="entisc-button-row" style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #ddd;">
 				<button type="submit" class="button button-primary button-large">
-					<span class="dashicons dashicons-saved" style="margin-top: 3px; color: #fff;"></span> Save All Changes
+					<span class="dashicons dashicons-saved" style="margin-top: 3px; color: #fff;"></span> <?php esc_html_e( 'Save All Changes', 'entity-schema' ); ?>
 				</button>
 			</div>
 		</div>
 
 		<!-- Service Area -->
 		<div class="entisc-section">
-			<h2>Service Area</h2>
-			<p>Define the geographic areas your business serves. This helps search engines understand your coverage area.</p>
+			<h2><?php esc_html_e( 'Service Area', 'entity-schema' ); ?></h2>
+			<p><?php esc_html_e( 'Define the geographic areas your business serves. This helps search engines understand your coverage area.', 'entity-schema' ); ?></p>
 			<p><small><?php esc_html_e( 'Add each city, county, or state you serve as a separate entry. Multiple specific entries create stronger search signals than a single broad one.', 'entity-schema' ); ?></small></p>
 
 			<div id="entisc-service-areas-container">
@@ -648,42 +718,42 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 
 			<div class="entisc-button-row">
 				<button type="button" class="button button-secondary entisc-add-service-area">
-					<span class="dashicons dashicons-plus-alt"></span> Add Service Area
+					<span class="dashicons dashicons-plus-alt"></span> <?php esc_html_e( 'Add Service Area', 'entity-schema' ); ?>
 				</button>
 			</div>
 
 			<div class="entisc-button-row" style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #ddd;">
 				<button type="submit" class="button button-primary button-large">
-					<span class="dashicons dashicons-saved" style="margin-top: 3px; color: #fff;"></span> Save All Changes
+					<span class="dashicons dashicons-saved" style="margin-top: 3px; color: #fff;"></span> <?php esc_html_e( 'Save All Changes', 'entity-schema' ); ?>
 				</button>
 			</div>
 		</div>
 
 		<!-- Services -->
 		<div class="entisc-section">
-			<h2>Services / Products Offered</h2>
-			<p>List the main services or product categories you offer (optional but recommended).</p>
+			<h2><?php esc_html_e( 'Services / Products Offered', 'entity-schema' ); ?></h2>
+			<p><?php esc_html_e( 'List the main services or product categories you offer (optional but recommended).', 'entity-schema' ); ?></p>
 
 			<div class="entisc-info-box" style="background: #e7f3ff; padding: 12px; border-left: 4px solid #2271b1; margin-bottom: 15px;">
-				<strong>ℹ️ Service vs Product:</strong>
+				<strong><?php esc_html_e( 'ℹ️ Service vs Product:', 'entity-schema' ); ?></strong>
 				<ul style="margin: 8px 0 0 20px; font-size: 13px;">
-					<li><strong>Service</strong> - Things you do for customers (consulting, classes, repairs, appointments)</li>
-					<li><strong>Product</strong> - Things customers purchase or own (physical goods, digital downloads, memberships)</li>
+					<li><strong><?php esc_html_e( 'Service', 'entity-schema' ); ?></strong> <?php esc_html_e( '- Things you do for customers (consulting, classes, repairs, appointments)', 'entity-schema' ); ?></li>
+					<li><strong><?php esc_html_e( 'Product', 'entity-schema' ); ?></strong> <?php esc_html_e( '- Things customers purchase or own (physical goods, digital downloads, memberships)', 'entity-schema' ); ?></li>
 				</ul>
 			</div>
 
 			<div class="entisc-field">
-				<label for="entisc-price-currency">Currency</label>
+				<label for="entisc-price-currency"><?php esc_html_e( 'Currency', 'entity-schema' ); ?></label>
 				<select id="entisc-price-currency" name="<?php echo esc_attr( $this->option_name ); ?>[price_currency]" style="width: 300px;">
 					<?php
 					$current_currency = self::resolve_price_currency( $data );
 					foreach ( Entisc_Admin_UI::currency_codes() as $currency_code => $currency_name ) :
 						?>
-					<option value="<?php echo esc_attr( $currency_code ); ?>" <?php selected( $current_currency, $currency_code ); ?>><?php echo esc_html( $currency_code . ' - ' . $currency_name ); ?></option>
+					<option value="<?php echo esc_attr( $currency_code ); ?>" <?php selected( $current_currency, $currency_code ); ?>><?php echo esc_html( $currency_code . ' - ' . Entisc_Admin_UI::currency_name( $currency_code, $currency_name ) ); ?></option>
 					<?php endforeach; ?>
 				</select>
 				<span class="description" style="display: block; margin-top: 5px; color: #646970;">
-					Used for every price you enter below.
+					<?php esc_html_e( 'Used for every price you enter below.', 'entity-schema' ); ?>
 				</span>
 			</div>
 
@@ -694,45 +764,45 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 					?>
 				<div class="entisc-service-item" style="background: #f9f9f9; padding: 15px; margin-bottom: 10px; border-radius: 4px; border: 1px solid #ddd;">
 					<div class="entisc-field">
-						<label>Service/Product Name</label>
+						<label><?php esc_html_e( 'Service/Product Name', 'entity-schema' ); ?></label>
 						<input type="text"
 							name="<?php echo esc_attr( $this->option_name ); ?>[services][<?php echo esc_attr( $index ); ?>][name]"
 							value="<?php echo esc_attr( $service['name'] ?? '' ); ?>"
-							placeholder="e.g., Managed IT Services, Computer Sales">
+							placeholder="<?php esc_attr_e( 'e.g., Managed IT Services, Computer Sales', 'entity-schema' ); ?>">
 					</div>
 
 					<div class="entisc-field">
-						<label>Type</label>
+						<label><?php esc_html_e( 'Type', 'entity-schema' ); ?></label>
 						<select name="<?php echo esc_attr( $this->option_name ); ?>[services][<?php echo esc_attr( $index ); ?>][type]"
 							style="width: 200px;">
 							<option value="service" <?php selected( $service['type'] ?? 'service', 'service' ); ?>>
-								Service
+								<?php esc_html_e( 'Service', 'entity-schema' ); ?>
 							</option>
 							<option value="product" <?php selected( $service['type'] ?? 'service', 'product' ); ?>>
-								Product
+								<?php esc_html_e( 'Product', 'entity-schema' ); ?>
 							</option>
 						</select>
 						<span class="description" style="display: block; margin-top: 5px; color: #646970;">
-							Services are intangible (consulting, repairs). Products are tangible items or digital goods.
+							<?php esc_html_e( 'Services are intangible (consulting, repairs). Products are tangible items or digital goods.', 'entity-schema' ); ?>
 						</span>
 					</div>
 
 					<div class="entisc-field">
-						<label>Description</label>
+						<label><?php esc_html_e( 'Description', 'entity-schema' ); ?></label>
 						<textarea name="<?php echo esc_attr( $this->option_name ); ?>[services][<?php echo esc_attr( $index ); ?>][description]"
 							rows="2"
-							placeholder="Brief description of this service/product"><?php echo esc_textarea( $service['description'] ?? '' ); ?></textarea>
+							placeholder="<?php esc_attr_e( 'Brief description of this service/product', 'entity-schema' ); ?>"><?php echo esc_textarea( $service['description'] ?? '' ); ?></textarea>
 					</div>
 
 					<div class="entisc-field">
-						<label>Price (optional)</label>
+						<label><?php esc_html_e( 'Price (optional)', 'entity-schema' ); ?></label>
 						<input type="text"
 							name="<?php echo esc_attr( $this->option_name ); ?>[services][<?php echo esc_attr( $index ); ?>][price]"
 							value="<?php echo esc_attr( $service['price'] ?? '' ); ?>"
-							placeholder="e.g., 99.99"
+							placeholder="<?php esc_attr_e( 'e.g., 99.99', 'entity-schema' ); ?>"
 							style="width: 150px;">
 						<span class="description" style="display: inline-block; margin-left: 10px; color: #646970;">
-							Enter a number, e.g., 99.99 or 99,99. Leave blank if the price varies. Uses the currency set above.
+							<?php esc_html_e( 'Enter a number, e.g., 99.99 or 99,99. Leave blank if the price varies. Uses the currency set above.', 'entity-schema' ); ?>
 						</span>
 					</div>
 
@@ -747,7 +817,7 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 					}
 					?>
 					<div class="entisc-field">
-						<label>Image</label>
+						<label><?php esc_html_e( 'Image', 'entity-schema' ); ?></label>
 						<div class="entisc-media-field">
 							<input type="url"
 								id="service_image_<?php echo esc_attr( $index ); ?>_url"
@@ -769,13 +839,13 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 								<button type="button" class="button entisc-media-upload-btn"
 									data-target="#service_image_<?php echo esc_attr( $index ); ?>"
 									data-url-field="#service_image_<?php echo esc_attr( $index ); ?>_url">
-									<?php echo esc_html( $image_id ? 'Change Image' : 'Select from Media Library' ); ?>
+									<?php echo $image_id ? esc_html__( 'Change Image', 'entity-schema' ) : esc_html__( 'Select from Media Library', 'entity-schema' ); ?>
 								</button>
 								<?php if ( $image_id ) : ?>
 								<button type="button" class="button button-link-delete entisc-media-remove-btn"
 									data-target="#service_image_<?php echo esc_attr( $index ); ?>"
 									data-url-field="#service_image_<?php echo esc_attr( $index ); ?>_url">
-									Delete Image
+									<?php esc_html_e( 'Delete Image', 'entity-schema' ); ?>
 								</button>
 								<?php endif; ?>
 							</div>
@@ -787,34 +857,34 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 							</div>
 						</div>
 						<span class="description" style="display: block; margin-top: 5px; color: #646970;">
-							An image of this product or service.
+							<?php esc_html_e( 'An image of this product or service.', 'entity-schema' ); ?>
 						</span>
 					</div>
 
 					<div class="entisc-field-row">
 						<div class="entisc-field">
-							<label>Service URL (optional)</label>
+							<label><?php esc_html_e( 'Service URL (optional)', 'entity-schema' ); ?></label>
 							<input type="url"
 								name="<?php echo esc_attr( $this->option_name ); ?>[services][<?php echo esc_attr( $index ); ?>][url]"
 								value="<?php echo esc_attr( $service['url'] ?? '' ); ?>"
 								placeholder="<?php echo esc_url( home_url( '/services/service-name' ) ); ?>">
 							<span class="description" style="display: block; margin-top: 5px; color: #646970;">
-								Set this to the page about this item. Entity Schema outputs a standalone Product or Service node on that page, including the price if you've entered one. If the page is a WooCommerce product, leave this blank; WooCommerce already outputs Product markup there.
+								<?php esc_html_e( 'Set this to the page about this item. Entity Schema outputs a standalone Product or Service node on that page, including the price if you\'ve entered one. If the page is a WooCommerce product, leave this blank; WooCommerce already outputs Product markup there.', 'entity-schema' ); ?>
 							</span>
 						</div>
 
 						<div class="entisc-field">
-							<label>Category (optional)</label>
+							<label><?php esc_html_e( 'Category (optional)', 'entity-schema' ); ?></label>
 							<input type="text"
 								name="<?php echo esc_attr( $this->option_name ); ?>[services][<?php echo esc_attr( $index ); ?>][category]"
 								value="<?php echo esc_attr( $service['category'] ?? '' ); ?>"
-								placeholder="e.g., IT Services, Sales">
+								placeholder="<?php esc_attr_e( 'e.g., IT Services, Sales', 'entity-schema' ); ?>">
 						</div>
 					</div>
 
 					<?php if ( $index > 0 ) : ?>
 					<button type="button" class="button button-small button-link-delete entisc-remove-service">
-						Remove Service/Product
+						<?php esc_html_e( 'Remove Service/Product', 'entity-schema' ); ?>
 					</button>
 					<?php endif; ?>
 				</div>
@@ -823,13 +893,13 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 
 			<div class="entisc-button-row">
 				<button type="button" class="button button-secondary entisc-add-service">
-					<span class="dashicons dashicons-plus-alt"></span> Add Service/Product
+					<span class="dashicons dashicons-plus-alt"></span> <?php esc_html_e( 'Add Service/Product', 'entity-schema' ); ?>
 				</button>
 			</div>
 
 			<div class="entisc-button-row" style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #ddd;">
 				<button type="submit" class="button button-primary button-large">
-					<span class="dashicons dashicons-saved" style="margin-top: 3px; color: #fff;"></span> Save All Changes
+					<span class="dashicons dashicons-saved" style="margin-top: 3px; color: #fff;"></span> <?php esc_html_e( 'Save All Changes', 'entity-schema' ); ?>
 				</button>
 			</div>
 		</div>
@@ -864,20 +934,20 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 
 			<div class="entisc-button-row" style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #ddd;">
 				<button type="submit" class="button button-primary button-large">
-					<span class="dashicons dashicons-saved" style="margin-top: 3px; color: #fff;"></span> Save All Changes
+					<span class="dashicons dashicons-saved" style="margin-top: 3px; color: #fff;"></span> <?php esc_html_e( 'Save All Changes', 'entity-schema' ); ?>
 				</button>
 			</div>
 		</div>
 
 		<!-- Google Business Profile -->
 		<div class="entisc-section">
-			<h2>Google Business Profile</h2>
+			<h2><?php esc_html_e( 'Google Business Profile', 'entity-schema' ); ?></h2>
 
 			<?php $this->render_gbp_field( $data['google_business_profile'] ?? '', $this->gbp_org_help_args( $data ) ); ?>
 
 			<div class="entisc-button-row" style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #ddd;">
 				<button type="submit" class="button button-primary button-large">
-					<span class="dashicons dashicons-saved" style="margin-top: 3px; color: #fff;"></span> Save All Changes
+					<span class="dashicons dashicons-saved" style="margin-top: 3px; color: #fff;"></span> <?php esc_html_e( 'Save All Changes', 'entity-schema' ); ?>
 				</button>
 			</div>
 		</div>
@@ -887,7 +957,7 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 
 		<!-- Business Details -->
 		<div class="entisc-section">
-			<h2>Additional Business Details</h2>
+			<h2><?php esc_html_e( 'Additional Business Details', 'entity-schema' ); ?></h2>
 
 			<?php Entisc_Admin_UI::payment_methods_fields( $data['payment_methods'], $this->option_name ); ?>
 
@@ -897,13 +967,13 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 				<?php Entisc_Admin_UI::founding_date_field( $data['founding_date'], $this->option_name, 'universal_founding_date' ); ?>
 
 				<div class="entisc-field">
-					<label for="universal_tax_id">Tax ID / EIN</label>
+					<label for="universal_tax_id"><?php esc_html_e( 'Tax ID / EIN', 'entity-schema' ); ?></label>
 					<input type="text"
 						id="universal_tax_id"
 						name="<?php echo esc_attr( $this->option_name ); ?>[tax_id]"
 						value="<?php echo esc_attr( $data['tax_id'] ); ?>"
 						placeholder="12-3456789">
-					<small>Optional: US Tax ID or EIN</small>
+					<small><?php esc_html_e( 'Optional: US Tax ID or EIN', 'entity-schema' ); ?></small>
 				</div>
 			</div>
 
@@ -947,7 +1017,7 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 
 			<div class="entisc-button-row" style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #ddd;">
 				<button type="submit" class="button button-primary button-large">
-					<span class="dashicons dashicons-saved" style="margin-top: 3px; color: #fff;"></span> Save All Changes
+					<span class="dashicons dashicons-saved" style="margin-top: 3px; color: #fff;"></span> <?php esc_html_e( 'Save All Changes', 'entity-schema' ); ?>
 				</button>
 			</div>
 		</div>
@@ -968,7 +1038,9 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 	 * @return array Schema markup.
 	 */
 	public function generate_schema( $context = array() ) {
-		$data = $this->settings;
+		// Inactive entitlement: LocalBusiness and the first location only.
+		// Narrowed in memory; stored data is untouched.
+		$data = Entisc_Pro_State::output_view( $this->settings );
 
 		$location_filter = array_key_exists( 'location_filter', $context ) ? $context['location_filter'] : null;
 		$include_org     = ! array_key_exists( 'include_organization', $context ) || ! empty( $context['include_organization'] );
@@ -990,9 +1062,9 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 
 		// A location entity is a place, not an organization. When the selected
 		// type is the parent Organization type or an online-business type
-		// (OnlineBusiness/OnlineStore are organizations, not places), render
-		// location entities as LocalBusiness.
-		$location_type = in_array( $business_type, array( 'Organization', 'OnlineBusiness', 'OnlineStore' ), true )
+		// (OnlineBusiness/OnlineStore/OnlineMarketplace are organizations, not
+		// places), render location entities as LocalBusiness.
+		$location_type = in_array( $business_type, array( 'Organization', 'OnlineBusiness', 'OnlineStore', 'OnlineMarketplace' ), true )
 			? 'LocalBusiness'
 			: $business_type;
 
@@ -1357,7 +1429,7 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 	 * constraint in validate_settings()/render_settings(), so the two can never
 	 * drift. Mirrors the "Organizations" section of the $valid_types allowlist
 	 * in validate_settings(), minus the bare 'Organization' pick and the
-	 * OnlineBusiness/OnlineStore picks, which are converted to 'LocalBusiness'
+	 * OnlineBusiness/OnlineStore/OnlineMarketplace picks, which are converted to 'LocalBusiness'
 	 * upstream (see the $location_type mapping in generate_schema) before they
 	 * reach any consumer of this list. If a new Organization-side type is
 	 * added to that allowlist section, add it here too.
@@ -1366,9 +1438,11 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 	 */
 	private static function organization_side_types() {
 		return array(
+			'Cooperative',
 			'Corporation',
 			'EducationalOrganization',
 			'GovernmentOrganization',
+			'NewsMediaOrganization',
 			'NGO',
 			'PerformingGroup',
 			'SportsOrganization',
@@ -1467,6 +1541,47 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 				'types'       => array( 'Entisc_Admin_UI', 'lodging_business_types' ),
 				'help'        => 'Whether pets are allowed. "Not specified" omits the property from schema.',
 				'placeholder' => '',
+			),
+		);
+	}
+
+	/**
+	 * Translated admin strings for the type_conditional_fields() registry,
+	 * keyed by field. Kept out of the registry so the registry stays plain
+	 * data: it is read on every settings load, sanitize and schema build,
+	 * where no translation is needed. render_settings() merges these over the
+	 * registry's English values. Must mirror the registry's label, help,
+	 * options and placeholder text (asserted in tests).
+	 *
+	 * @return array<string,array>
+	 */
+	private static function type_conditional_field_strings() {
+		return array(
+			'serves_cuisine' => array(
+				'label'       => __( 'Cuisine Type', 'entity-schema' ),
+				'help'        => __( 'The cuisine(s) served, e.g. New Mexican, Italian, Steakhouse.', 'entity-schema' ),
+				'placeholder' => __( 'e.g., New Mexican', 'entity-schema' ),
+			),
+			'menu_url'       => array(
+				'label' => __( 'Menu URL', 'entity-schema' ),
+				'help'  => __( 'Link to the page with your full menu.', 'entity-schema' ),
+			),
+			'checkin_time'   => array(
+				'label' => __( 'Check-in Time', 'entity-schema' ),
+				'help'  => __( 'Earliest check-in time, 24-hour format (e.g. 15:00).', 'entity-schema' ),
+			),
+			'checkout_time'  => array(
+				'label' => __( 'Check-out Time', 'entity-schema' ),
+				'help'  => __( 'Latest check-out time, 24-hour format (e.g. 11:00).', 'entity-schema' ),
+			),
+			'pets_allowed'   => array(
+				'label'   => __( 'Pets Allowed', 'entity-schema' ),
+				'options' => array(
+					''    => __( 'Not specified', 'entity-schema' ),
+					'yes' => __( 'Yes', 'entity-schema' ),
+					'no'  => __( 'No', 'entity-schema' ),
+				),
+				'help'    => __( 'Whether pets are allowed. "Not specified" omits the property from schema.', 'entity-schema' ),
 			),
 		);
 	}
@@ -1662,7 +1777,7 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 			array_diff(
 				array_merge(
 					self::organization_side_types(),
-					array( 'Organization', 'OnlineBusiness', 'OnlineStore' )
+					array( 'Organization', 'OnlineBusiness', 'OnlineStore', 'OnlineMarketplace' )
 				),
 				$education_types
 			)
@@ -2142,7 +2257,11 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 		$validated['price_range']     = sanitize_text_field( $input['price_range'] ?? '' );
 		$validated['founding_date']   = $this->validate_founding_date( $input['founding_date'] ?? '', $this->get_settings()['founding_date'] ?? '' );
 		$validated['tax_id']          = sanitize_text_field( $input['tax_id'] ?? '' );
-		$validated['duns_number']     = sanitize_text_field( $input['duns_number'] ?? '' );
+		// No form field renders duns_number (it arrives via import), so a save
+		// that does not submit it carries the stored value forward.
+		$validated['duns_number'] = array_key_exists( 'duns_number', $input )
+			? sanitize_text_field( $input['duns_number'] )
+			: sanitize_text_field( $existing_settings['duns_number'] ?? '' );
 
 		// Google Business Profile URL (validate + light clean; feeds sameAs).
 		// On reject, retain the prior stored value rather than wiping it, and

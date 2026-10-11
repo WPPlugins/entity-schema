@@ -3,7 +3,7 @@
  * Plugin Name: Entity Schema
  * Plugin URI: https://entityschema.com
  * Description: LocalBusiness schema with multi-type support (up to 4 @type values), 135+ business types, and FAQ schema. Clean JSON-LD, no dependencies.
- * Version: 2.10.1
+ * Version: 2.10.2
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Author: Entity Schema
@@ -123,7 +123,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 	}
 
 	// Plugin version.
-	define( 'ENTISC_VERSION', '2.10.1' );
+	define( 'ENTISC_VERSION', '2.10.2' );
 
 	define( 'ENTISC_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 	define( 'ENTISC_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -138,6 +138,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 	require_once ENTISC_PLUGIN_DIR . 'includes/class-entisc-schema-migrator.php';
 	require_once ENTISC_PLUGIN_DIR . 'includes/class-entisc-base-template.php';
 	require_once ENTISC_PLUGIN_DIR . 'includes/class-entisc-admin-ui.php';
+	require_once ENTISC_PLUGIN_DIR . 'includes/class-entisc-pro-state.php';
 	require_once ENTISC_PLUGIN_DIR . 'includes/class-entisc-location-router.php';
 	require_once ENTISC_PLUGIN_DIR . 'includes/class-entisc-settings.php';
 	require_once ENTISC_PLUGIN_DIR . 'includes/class-entisc-conflict-filter.php';
@@ -227,6 +228,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 			// the Layer 2 notice and consumes (deletes) that transient.
 			add_action( 'admin_notices', array( $this, 'show_capacity_notice' ), 9 );
 			add_action( 'admin_notices', array( $this, 'show_admin_notices' ) );
+			add_action( 'admin_notices', array( $this, 'show_inactive_pro_notice' ) );
 			add_action( 'current_screen', array( $this, 'check_schema_completeness' ) );
 
 			// FAQ Metabox.
@@ -1494,6 +1496,19 @@ if ( function_exists( 'entisc_fs' ) ) {
 			// Check for template switching (business type change).
 			$old_data          = get_option( $this->schema_option, array() );
 			$old_business_type = $old_data['business_type'] ?? '';
+
+			// Inactive entitlement: the fallback form cannot change a stored Pro
+			// business type, so reactivation routes straight back to the Pro
+			// template. Enforced here, not just in the form markup.
+			if ( ! Entisc_Pro_State::is_active() && Entisc_Pro_State::is_pro_type( $old_business_type ) ) {
+				$input['business_type'] = $old_business_type;
+			}
+
+			// What a save made while the entitlement is inactive must put back
+			// (see Entisc_Pro_State::preserve_on_save()). Migrated first so the
+			// carried-forward rows match the canonical stamp applied below.
+			$dormant_data = is_array( $old_data ) ? Entisc_Schema_Migrator::migrate( $old_data ) : array();
+
 			$new_business_type = $input['business_type'] ?? '';
 
 			if ( ! empty( $old_business_type ) && ! empty( $new_business_type ) && $old_business_type !== $new_business_type ) {
@@ -1603,6 +1618,17 @@ if ( function_exists( 'entisc_fs' ) ) {
 			// If we have a template with validation, use it.
 			if ( $validation_template && method_exists( $validation_template, 'validate_settings' ) ) {
 				$validated = $validation_template->validate_settings( $input );
+				$validated = Entisc_Pro_State::preserve_on_save(
+					$validated,
+					$dormant_data,
+					method_exists( $validation_template, 'get_managed_keys' ) ? $validation_template->get_managed_keys() : array()
+				);
+				$validated = $this->carry_forward_unrendered_keys(
+					$validated,
+					$dormant_data,
+					$input,
+					$this->posting_form_keys( $old_business_type, $validation_template )
+				);
 				if ( is_array( $validated ) ) {
 					// A save from a current form is canonical by construction
 					// (Phase 0 Session 2). Stamping here also survives the
@@ -1697,6 +1723,8 @@ if ( function_exists( 'entisc_fs' ) ) {
 				}
 			}
 
+			$sanitized = Entisc_Pro_State::preserve_on_save( $sanitized, $dormant_data );
+
 			if ( is_array( $sanitized ) ) {
 				// A save from a current form is canonical by construction
 				// (Phase 0 Session 2). Stamping here also survives the
@@ -1761,6 +1789,74 @@ if ( function_exists( 'entisc_fs' ) ) {
 		}
 
 		/**
+		 * Top-level keys rendered by the form that posted this save.
+		 *
+		 * The posting form is the one rendered BEFORE the save: the template
+		 * routed from the stored business type. On a template switch that is
+		 * the old template, not the one validating the POST. A template's
+		 * managed keys (its default-settings keys) are a superset of what its
+		 * form renders, asserted per template by the i18n/preservation tests,
+		 * so they stand in for the rendered set.
+		 *
+		 * @param string $old_business_type   Business type stored before the save.
+		 * @param object $validation_template Template validating the POST (fallback).
+		 * @return string[]
+		 */
+		private function posting_form_keys( $old_business_type, $validation_template ) {
+			$posting = $validation_template;
+			if ( '' !== (string) $old_business_type ) {
+				$class = $this->get_template_for_business_type( $old_business_type );
+				if ( $class && class_exists( $class ) ) {
+					$posting = new $class();
+				}
+			}
+			return ( $posting && method_exists( $posting, 'get_managed_keys' ) ) ? $posting->get_managed_keys() : array();
+		}
+
+		/**
+		 * Keep stored top-level keys the posting form did not render.
+		 *
+		 * A form can only act on what it shows. When the POST comes from a
+		 * different template's form (a switch, or the first save after one),
+		 * the validator rebuilds its own keys from a POST that never carried
+		 * them and would store empties; the same whitelist rebuild drops keys
+		 * belonging to a third template. Both are data loss without a user
+		 * action, so the stored value wins for every key outside the posting
+		 * form's rendered set that the request did not submit either (a
+		 * submitted value, e.g. from an import, still wins — the DUNS rule).
+		 *
+		 * Keys the posting form renders keep the validator's result: an
+		 * absent checkbox is "unchecked", a cleared field stays cleared, a
+		 * removed row stays removed. The business type is the save's own
+		 * decision. 'locations' is carried only as a whole key, for a form that
+		 * renders no locations at all (Casino); fields inside a row are out of
+		 * scope. Inactive-entitlement saves are owned wholesale by
+		 * Entisc_Pro_State::preserve_on_save() and are not touched here.
+		 *
+		 * @param mixed    $validated Result of validate_settings() (+ preserve_on_save()).
+		 * @param array    $stored    Currently stored (migrated) data.
+		 * @param array    $input     Raw POST.
+		 * @param string[] $form_keys Top-level keys the posting form renders.
+		 * @return mixed
+		 */
+		private function carry_forward_unrendered_keys( $validated, $stored, $input, $form_keys ) {
+			if ( ! Entisc_Pro_State::is_active() || ! is_array( $validated ) || ! is_array( $stored ) ) {
+				return $validated;
+			}
+			$never = array( 'business_type', '_schema_version' );
+			foreach ( $stored as $key => $value ) {
+				if ( in_array( $key, $never, true ) || in_array( $key, $form_keys, true ) ) {
+					continue;
+				}
+				if ( is_array( $input ) && array_key_exists( $key, $input ) ) {
+					continue;
+				}
+				$validated[ $key ] = $value;
+			}
+			return $validated;
+		}
+
+		/**
 		 * Invalidate schema output cache.
 		 * Called when settings are saved to force schema regeneration.
 		 *
@@ -1787,7 +1883,9 @@ if ( function_exists( 'entisc_fs' ) ) {
 		 * @return array
 		 */
 		private function get_location_routing_map() {
-			$data = get_option( $this->schema_option, array() );
+			// Inactive entitlement: only the first location is output, so only
+			// it may claim a page.
+			$data = Entisc_Pro_State::output_view( get_option( $this->schema_option, array() ) );
 			if ( isset( $data['has_physical_location'] ) && 'yes' !== $data['has_physical_location'] ) {
 				return array();
 			}
@@ -2358,6 +2456,13 @@ if ( function_exists( 'entisc_fs' ) ) {
 				array(
 					'welcomeNonce' => wp_create_nonce( 'entisc_dismiss_welcome' ),
 					'ajaxUrl'      => admin_url( 'admin-ajax.php' ),
+					'i18n'         => array(
+						'changeImage'     => __( 'Change Image', 'entity-schema' ),
+						'selectFromMedia' => __( 'Select from Media Library', 'entity-schema' ),
+						'hoursCopied'     => __( 'Monday hours copied to all days!', 'entity-schema' ),
+						'selectImage'     => __( 'Select Image', 'entity-schema' ),
+						'useThisImage'    => __( 'Use this image', 'entity-schema' ),
+					),
 				)
 			);
 
@@ -2374,6 +2479,36 @@ if ( function_exists( 'entisc_fs' ) ) {
                 });
             });
         '
+			);
+		}
+
+		/**
+		 * Warn that Pro features are inactive while a Pro configuration is
+		 * stored. Shown on the Dashboard, the Plugins screen and the plugin's
+		 * own screens. The stored configuration is untouched; it is simply not
+		 * output until the entitlement is active again.
+		 *
+		 * @return void
+		 */
+		public function show_inactive_pro_notice() {
+			if ( ! current_user_can( 'manage_options' ) ) {
+				return;
+			}
+
+			$screen = get_current_screen();
+			if ( ! $screen
+				|| ( ! in_array( $screen->id, array( 'dashboard', 'plugins' ), true ) && false === strpos( $screen->id, 'entity-schema' ) ) ) {
+				return;
+			}
+
+			if ( ! Entisc_Pro_State::has_dormant_data( get_option( $this->schema_option, array() ) ) ) {
+				return;
+			}
+
+			printf(
+				'<div class="notice notice-warning"><p><strong>%1$s</strong> %2$s</p></div>',
+				esc_html__( 'Entity Schema: Premium features are inactive.', 'entity-schema' ),
+				esc_html__( 'Your site is currently outputting basic LocalBusiness schema for the first location only. Your saved settings — including your business type, additional locations, and premium-only fields — are preserved and will be restored when your license is active again.', 'entity-schema' )
 			);
 		}
 
@@ -2408,7 +2543,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 				delete_transient( 'entisc_template_switched' );
 
 				$template_names = array(
-					'Entisc_Universal_Template' => 'Universal Schema Builder',
+					'Entisc_Universal_Template' => __( 'Universal Schema Builder', 'entity-schema' ),
 				);
 
 				$old_name = $template_names[ $template_switched['old_template'] ] ?? $template_switched['old_template'];
@@ -2416,8 +2551,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 
 				?>
 			<div class="notice notice-warning is-dismissible">
-				<h3><?php esc_html_e( 'Template Changed', 'entity-schema' ); ?></h3>
-				<p><strong><?php esc_html_e( 'Your business type change switched templates:', 'entity-schema' ); ?></strong></p>
+				<p><?php esc_html_e( 'Template switched. Settings specific to your previous template are kept and will return if you switch back. Per-location details this template doesn\'t have will not be kept.', 'entity-schema' ); ?></p>
 				<ul style="list-style-type: disc; margin-left: 20px;">
 					<li>
 						<?php
@@ -2432,7 +2566,6 @@ if ( function_exists( 'entisc_fs' ) ) {
 						?>
 					</li>
 				</ul>
-				<p><?php esc_html_e( 'Your previous configuration has been preserved but may contain fields specific to the old template. You can switch back at any time by changing your business type.', 'entity-schema' ); ?></p>
 			</div>
 				<?php
 			}
@@ -2721,7 +2854,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 
 			// Check core business fields.
 			if ( empty( $schema_data['description'] ) ) {
-				$missing[] = 'Business Description';
+				$missing[] = __( 'Business Description', 'entity-schema' );
 			}
 
 			// Check for at least one location with address
@@ -2748,7 +2881,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 			}
 
 			if ( ! $has_complete_address ) {
-				$missing[] = 'Complete Address (street, city, state)';
+				$missing[] = __( 'Complete Address (street, city, state)', 'entity-schema' );
 			}
 
 			// Check for phone number.
@@ -2759,7 +2892,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 				}
 			}
 			if ( ! $has_phone ) {
-				$missing[] = 'Phone Number';
+				$missing[] = __( 'Phone Number', 'entity-schema' );
 			}
 
 			// Only show notice if there are missing fields.
@@ -2794,7 +2927,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 
 			// Verify user has permission to manage options.
 			if ( ! current_user_can( 'manage_options' ) ) {
-				wp_send_json_error( 'Permission denied' );
+				wp_send_json_error( __( 'Permission denied', 'entity-schema' ) );
 			}
 
 			update_option( 'entisc_welcome_dismissed', true, false ); // No autoload - checked once per admin session.
@@ -3073,7 +3206,9 @@ if ( function_exists( 'entisc_fs' ) ) {
 			// Homepage organization schema.
 			if ( is_front_page() && $this->template ) {
 				// Check transient cache first (performance optimization).
-				$cache_key = 'entisc_homepage_schema_' . md5( maybe_serialize( get_option( $this->schema_option, array() ) ) );
+				// The entitlement salt keeps cached output from outliving a
+				// license change in either direction.
+				$cache_key = 'entisc_homepage_schema_' . md5( maybe_serialize( get_option( $this->schema_option, array() ) ) . Entisc_Pro_State::cache_salt() );
 				$schema    = get_transient( $cache_key );
 
 				// Treat any non-array cache hit as a miss (defensive: older
@@ -3116,7 +3251,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 				if ( ! empty( $matched_locations ) ) {
 					global $wp;
 					$current_url = trailingslashit( home_url( add_query_arg( array(), $wp->request ) ) );
-					$cache_key   = 'entisc_location_schema_' . md5( $current_url );
+					$cache_key   = 'entisc_location_schema_' . md5( $current_url . Entisc_Pro_State::cache_salt() );
 					$loc_schema  = get_transient( $cache_key );
 
 					if ( false === $loc_schema || ! is_array( $loc_schema ) ) {
@@ -3313,6 +3448,30 @@ if ( function_exists( 'entisc_fs' ) ) {
 				'entiscFaqAdmin',
 				array(
 					'faqIndex' => ! empty( $faqs ) ? count( $faqs ) : 2,
+					// Strings used by the FAQ editor script. 'dialogs' go to
+					// confirm()/prompt(); 'row' strings are inserted into
+					// JS-built markup, so they are escaped here.
+					'i18n'     => array(
+						'dialogs' => array(
+							'removeHeading' => __( 'Remove this heading?', 'entity-schema' ),
+							'removeFaq'     => __( 'Remove this FAQ?', 'entity-schema' ),
+							'enterUrl'      => __( 'Enter URL:', 'entity-schema' ),
+							'enterLinkText' => __( 'Enter link text:', 'entity-schema' ),
+							'openNewTab'    => __( 'Open link in a new tab?', 'entity-schema' ),
+						),
+						'row'     => array(
+							'faq'                => esc_html__( 'FAQ', 'entity-schema' ),
+							'sectionHeading'     => esc_html__( 'Section Heading', 'entity-schema' ),
+							'remove'             => esc_html__( 'Remove', 'entity-schema' ),
+							'question'           => esc_html__( 'Question:', 'entity-schema' ),
+							'answer'             => esc_html__( 'Answer:', 'entity-schema' ),
+							'headingText'        => esc_html__( 'Heading Text:', 'entity-schema' ),
+							'dragToReorder'      => esc_attr__( 'Drag to reorder', 'entity-schema' ),
+							'headingPlaceholder' => esc_attr__( 'e.g., Getting Started, Features, etc.', 'entity-schema' ),
+							'insertLink'         => esc_attr__( 'Insert Link', 'entity-schema' ),
+							'removeLink'         => esc_attr__( 'Remove Link', 'entity-schema' ),
+						),
+					),
 				)
 			);
 		}

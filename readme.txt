@@ -4,7 +4,7 @@ Tags: schema, structured data, local seo, faq, seo
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.10.1
+Stable tag: 2.10.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -66,7 +66,6 @@ Entity Schema gives WordPress sites multi-type LocalBusiness schema (up to 4 @ty
 * **No Database Bloat** - Uses standard WordPress storage efficiently
 * **Proper Escaping** - All output sanitized and escaped per WordPress standards
 * **PHPDoc Coverage** - Fully documented code for developers
-* **Hooks & Filters** - Extensible for custom development
 
 == Installation ==
 
@@ -271,6 +270,19 @@ Note: The Rich Results Test no longer reports FAQ markup. Use the Schema.org Val
 6. Schema output in page source - clean JSON-LD markup without bloat
 
 == Changelog ==
+
+= 2.10.2 - 2026-10-10 =
+* Added: full translation support. Admin screens, premium templates, and front-end FAQ output are now translation-ready.
+* Added: an 'Issued by' field for team member credentials, published as recognizedBy.
+* Added: three business types — Online Marketplace, Cooperative and News Media Organization.
+* Added: in Entity Schema Pro, three Healthcare business types — Audiology, Ophthalmology and Physician's Office.
+* Changed: team member credential fields now have visible labels.
+* Changed: template switch messages now describe exactly what is kept.
+* Updated: Freemius SDK to 2.13.5.
+* Fixed: the Universal settings form is now translation-ready. Its labels, help text, headings, buttons, placeholders and dialogs were plain English strings that translation tools could not see.
+* Fixed: in Entity Schema Pro, saving the Healthcare, Casino or Nonprofit form no longer erases a stored DUNS number.
+* Fixed: when premium features are inactive, saved premium settings and additional locations are preserved, and the site outputs LocalBusiness schema for the first location until the license is active again.
+* Fixed: switching back to a Pro template no longer clears its template-specific settings.
 
 = 2.10.1 - 2026-10-03 =
 * Removed: automatic ProfilePage markup on About/Team pages showing a single person. Person schema is unchanged. ProfilePage describes the page's main focus, which the plugin can't reliably determine.

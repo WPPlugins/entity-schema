@@ -1,5 +1,11 @@
 // Entity Schema v2.0 - Admin JavaScript
 jQuery(document).ready(function ($) {
+    // Translated strings from PHP (wp_localize_script 'entiscAdmin'); the
+    // English text is the fallback when a key is missing.
+    var mediaI18n = (window.entiscAdmin && window.entiscAdmin.i18n) || {};
+    function mediaText(key, fallback) {
+        return mediaI18n[key] || fallback;
+    }
     var entiscMediaFrame;
 
     /**
@@ -15,8 +21,8 @@ jQuery(document).ready(function ($) {
         }
 
         entiscMediaFrame = wp.media({
-            title: 'Select Image',
-            button: { text: 'Use this image' },
+            title: mediaText('selectImage', 'Select Image'),
+            button: { text: mediaText('useThisImage', 'Use this image') },
             multiple: false
         });
 
@@ -58,8 +64,8 @@ jQuery(document).ready(function ($) {
         }
 
         entiscMediaFrame = wp.media({
-            title: 'Select Image',
-            button: { text: 'Use this image' },
+            title: mediaText('selectImage', 'Select Image'),
+            button: { text: mediaText('useThisImage', 'Use this image') },
             multiple: false
         });
 
@@ -89,7 +95,7 @@ jQuery(document).ready(function ($) {
             }
 
             // Update button text and show remove button
-            $button.text('Change Image');
+            $button.text(mediaText('changeImage', 'Change Image'));
             $button.next('.entisc-media-remove-btn').show();
         });
 
@@ -131,7 +137,7 @@ jQuery(document).ready(function ($) {
         $preview.empty();
 
         // Update button text and hide remove button
-        $uploadBtn.text('Select from Media Library');
+        $uploadBtn.text(mediaText('selectFromMedia', 'Select from Media Library'));
         $button.hide();
     });
 
@@ -167,7 +173,7 @@ jQuery(document).ready(function ($) {
                 if (idField) {
                     var $btn = $('button.entisc-media-upload-btn[data-url-field="#' + $input.attr('id') + '"]');
                     if ($btn.length) {
-                        $btn.text('Change Image');
+                        $btn.text(mediaText('changeImage', 'Change Image'));
                         $btn.next('.entisc-media-remove-btn').show();
                     }
                 }
@@ -180,7 +186,7 @@ jQuery(document).ready(function ($) {
             if (idField) {
                 var $btn = $('button.entisc-media-upload-btn[data-url-field="#' + $input.attr('id') + '"]');
                 if ($btn.length) {
-                    $btn.text('Select from Media Library');
+                    $btn.text(mediaText('selectFromMedia', 'Select from Media Library'));
                     $btn.next('.entisc-media-remove-btn').hide();
                 }
             }
@@ -220,7 +226,7 @@ jQuery(document).ready(function ($) {
             }
         });
 
-        alert('Monday hours copied to all days!');
+        alert(mediaText('hoursCopied', 'Monday hours copied to all days!'));
     });
 
     // Disable time fields when "Closed" is checked

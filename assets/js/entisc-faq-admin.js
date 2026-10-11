@@ -10,6 +10,16 @@ jQuery(document).ready(function($) {
         ? parseInt(entiscFaqAdmin.faqIndex, 10)
         : 1;
 
+    // Translated strings from PHP (wp_localize_script); the English text is
+    // the fallback when a key is missing.
+    var faqI18n = (typeof entiscFaqAdmin !== 'undefined' && entiscFaqAdmin.i18n) || {};
+    function faqDialogText(key, fallback) {
+        return (faqI18n.dialogs && faqI18n.dialogs[key]) || fallback;
+    }
+    function faqRowText(key, fallback) {
+        return (faqI18n.row && faqI18n.row[key]) || fallback;
+    }
+
     // Initialize sortable for drag-and-drop reordering
     $('#entisc-faq-repeater').sortable({
         handle: '.entisc-faq-drag-handle',
@@ -46,25 +56,25 @@ jQuery(document).ready(function($) {
 
     // Link toolbar HTML template
     var linkToolbarHtml = '<div class="entisc-faq-answer-toolbar">' +
-        '<button type="button" class="button button-small entisc-insert-link" title="Insert Link"><span class="dashicons dashicons-admin-links"></span></button>' +
-        '<button type="button" class="button button-small entisc-remove-link" title="Remove Link"><span class="dashicons dashicons-editor-unlink"></span></button>' +
+        '<button type="button" class="button button-small entisc-insert-link" title="' + faqRowText('insertLink', 'Insert Link') + '"><span class="dashicons dashicons-admin-links"></span></button>' +
+        '<button type="button" class="button button-small entisc-remove-link" title="' + faqRowText('removeLink', 'Remove Link') + '"><span class="dashicons dashicons-editor-unlink"></span></button>' +
         '</div>';
 
     // Add FAQ button
     $('#entisc-add-faq').on('click', function() {
         var newRow = '<div class="entisc-faq-item entisc-faq-type-faq" data-type="faq">' +
             '<h4>' +
-                '<span class="entisc-faq-drag-handle" title="Drag to reorder">\u22EE\u22EE</span>' +
-                '<span class="entisc-faq-number">FAQ</span>' +
-                '<a href="#" class="entisc-remove-faq">Remove</a>' +
+                '<span class="entisc-faq-drag-handle" title="' + faqRowText('dragToReorder', 'Drag to reorder') + '">\u22EE\u22EE</span>' +
+                '<span class="entisc-faq-number">' + faqRowText('faq', 'FAQ') + '</span>' +
+                '<a href="#" class="entisc-remove-faq">' + faqRowText('remove', 'Remove') + '</a>' +
             '</h4>' +
             '<input type="hidden" name="entisc_faqs[' + faqIndex + '][type]" value="faq" class="entisc-faq-type-field" />' +
             '<div class="entisc-faq-field">' +
-                '<label>Question:</label>' +
+                '<label>' + faqRowText('question', 'Question:') + '</label>' +
                 '<input type="text" name="entisc_faqs[' + faqIndex + '][question]" value="" class="entisc-faq-question-field" />' +
             '</div>' +
             '<div class="entisc-faq-field">' +
-                '<label>Answer:</label>' +
+                '<label>' + faqRowText('answer', 'Answer:') + '</label>' +
                 linkToolbarHtml +
                 '<textarea name="entisc_faqs[' + faqIndex + '][answer]" class="entisc-faq-answer-field"></textarea>' +
             '</div>' +
@@ -78,14 +88,14 @@ jQuery(document).ready(function($) {
     $('#entisc-add-heading').on('click', function() {
         var newRow = '<div class="entisc-faq-item entisc-faq-type-heading" data-type="heading">' +
             '<h4>' +
-                '<span class="entisc-faq-drag-handle" title="Drag to reorder">\u22EE\u22EE</span>' +
-                '<span class="entisc-faq-number">Section Heading</span>' +
-                '<a href="#" class="entisc-remove-faq">Remove</a>' +
+                '<span class="entisc-faq-drag-handle" title="' + faqRowText('dragToReorder', 'Drag to reorder') + '">\u22EE\u22EE</span>' +
+                '<span class="entisc-faq-number">' + faqRowText('sectionHeading', 'Section Heading') + '</span>' +
+                '<a href="#" class="entisc-remove-faq">' + faqRowText('remove', 'Remove') + '</a>' +
             '</h4>' +
             '<input type="hidden" name="entisc_faqs[' + faqIndex + '][type]" value="heading" class="entisc-faq-type-field" />' +
             '<div class="entisc-faq-field">' +
-                '<label>Heading Text:</label>' +
-                '<input type="text" name="entisc_faqs[' + faqIndex + '][text]" value="" class="entisc-faq-heading-field" placeholder="e.g., Getting Started, Features, etc." />' +
+                '<label>' + faqRowText('headingText', 'Heading Text:') + '</label>' +
+                '<input type="text" name="entisc_faqs[' + faqIndex + '][text]" value="" class="entisc-faq-heading-field" placeholder="' + faqRowText('headingPlaceholder', 'e.g., Getting Started, Features, etc.') + '" />' +
             '</div>' +
         '</div>';
         $('#entisc-faq-repeater').append(newRow);
@@ -97,7 +107,9 @@ jQuery(document).ready(function($) {
     $(document).on('click', '.entisc-remove-faq', function(e) {
         e.preventDefault();
         var itemType = $(this).closest('.entisc-faq-item').data('type') || 'FAQ';
-        var confirmMsg = itemType === 'heading' ? 'Remove this heading?' : 'Remove this FAQ?';
+        var confirmMsg = itemType === 'heading'
+            ? faqDialogText('removeHeading', 'Remove this heading?')
+            : faqDialogText('removeFaq', 'Remove this FAQ?');
         if (confirm(confirmMsg)) {
             $(this).closest('.entisc-faq-item').remove();
             renumberItems();
@@ -118,20 +130,20 @@ jQuery(document).ready(function($) {
         var text = textarea.value;
         var selectedText = text.substring(start, end);
 
-        var url = prompt('Enter URL:', 'https://');
+        var url = prompt(faqDialogText('enterUrl', 'Enter URL:'), 'https://');
         if (!url || url === 'https://') {
             return;
         }
 
         var linkText = selectedText;
         if (!linkText) {
-            linkText = prompt('Enter link text:');
+            linkText = prompt(faqDialogText('enterLinkText', 'Enter link text:'));
             if (!linkText) {
                 return;
             }
         }
 
-        var newTab = confirm('Open link in a new tab?');
+        var newTab = confirm(faqDialogText('openNewTab', 'Open link in a new tab?'));
         var tag;
         if (newTab) {
             tag = '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + linkText + '</a>';

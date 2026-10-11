@@ -16,6 +16,7 @@ if ( ! defined( 'WPINC' ) ) {
 }
 
 require_once __DIR__ . '/class-entisc-schema-migrator.php';
+require_once __DIR__ . '/class-entisc-pro-state.php';
 
 /**
  * Abstract base template class for all Entity Schema templates.
@@ -151,6 +152,39 @@ abstract class Entisc_Base_Template {
 	}
 
 	/**
+	 * Top-level settings keys this template manages (its form and validator
+	 * own them). Any other stored key belongs to a different template.
+	 *
+	 * @return string[]
+	 */
+	public function get_managed_keys() {
+		return array_keys( $this->get_default_settings() );
+	}
+
+	/**
+	 * Resolve duns_number for a save from a template whose form does not
+	 * render a DUNS field (the value arrives via import).
+	 *
+	 * A submitted value wins, sanitized — including an explicitly empty one.
+	 * Otherwise the stored value is carried forward, so a form that does not
+	 * own the field can never erase it.
+	 *
+	 * @param mixed $input Raw settings input.
+	 * @return string|null Value to store, or null when there is nothing to
+	 *                     store (not submitted and nothing stored).
+	 */
+	protected function resolve_duns_number( $input ) {
+		if ( is_array( $input ) && array_key_exists( 'duns_number', $input ) ) {
+			return sanitize_text_field( $input['duns_number'] );
+		}
+		$stored = get_option( $this->option_name, array() );
+		if ( is_array( $stored ) && array_key_exists( 'duns_number', $stored ) ) {
+			return sanitize_text_field( $stored['duns_number'] );
+		}
+		return null;
+	}
+
+	/**
 	 * Save template settings.
 	 *
 	 * @param array $settings Settings to save.
@@ -255,7 +289,7 @@ abstract class Entisc_Base_Template {
 			<?php
 			$days = array( 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday' );
 			foreach ( $days as $day ) :
-				$day_name = ucfirst( $day );
+				$day_name = self::weekday_labels()[ $day ];
 				?>
 			<div class="entisc-hours-row" data-day="<?php echo esc_attr( $day ); ?>" data-group="<?php echo esc_attr( $unique_id ); ?>">
 				<label><?php echo esc_html( $day_name ); ?></label>
@@ -1126,14 +1160,27 @@ abstract class Entisc_Base_Template {
 	 *
 	 * @param int|string $tindex     Member index (or '{{TIDX}}').
 	 * @param int|string $cindex     Credential index within the member (or '{{CIDX}}').
-	 * @param array      $credential Saved credential ({category, name}).
+	 * @param array      $credential Saved credential ({category, name, issued_by}).
 	 */
 	protected function render_team_credential_row( $tindex, $cindex, $credential = array() ) {
 		$cred_base = $this->option_name . '[team_members][' . $tindex . '][credentials][' . $cindex . ']';
+		// Unique per row so each label can target its input; the clone
+		// template's {{TIDX}}/{{CIDX}} tokens are substituted here too.
+		$cred_id = 'entisc-team-' . $tindex . '-credential-' . $cindex;
 		?>
-		<div class="entisc-team-credential-item" style="display:flex; gap:8px; align-items:center; margin-bottom:6px;">
-			<input type="text" style="flex:1; max-width:240px;" name="<?php echo esc_attr( $cred_base ); ?>[category]" value="<?php echo esc_attr( $credential['category'] ?? '' ); ?>" placeholder="<?php echo esc_attr__( 'e.g., Board Certification', 'entity-schema' ); ?>">
-			<input type="text" style="flex:1; max-width:240px;" name="<?php echo esc_attr( $cred_base ); ?>[name]" value="<?php echo esc_attr( $credential['name'] ?? '' ); ?>" placeholder="<?php echo esc_attr__( 'e.g., MD', 'entity-schema' ); ?>">
+		<div class="entisc-team-credential-item" style="display:flex; gap:8px; align-items:flex-end; margin-bottom:10px;">
+			<div style="flex:1; max-width:240px;">
+				<label for="<?php echo esc_attr( $cred_id ); ?>-category"><?php esc_html_e( 'Credential type', 'entity-schema' ); ?></label>
+				<input type="text" style="width:100%;" id="<?php echo esc_attr( $cred_id ); ?>-category" name="<?php echo esc_attr( $cred_base ); ?>[category]" value="<?php echo esc_attr( $credential['category'] ?? '' ); ?>" placeholder="<?php echo esc_attr__( 'e.g., Board Certification', 'entity-schema' ); ?>">
+			</div>
+			<div style="flex:1; max-width:240px;">
+				<label for="<?php echo esc_attr( $cred_id ); ?>-name"><?php esc_html_e( 'Credential name', 'entity-schema' ); ?></label>
+				<input type="text" style="width:100%;" id="<?php echo esc_attr( $cred_id ); ?>-name" name="<?php echo esc_attr( $cred_base ); ?>[name]" value="<?php echo esc_attr( $credential['name'] ?? '' ); ?>" placeholder="<?php echo esc_attr__( 'e.g., MD', 'entity-schema' ); ?>">
+			</div>
+			<div style="flex:1; max-width:300px;">
+				<label for="<?php echo esc_attr( $cred_id ); ?>-issued-by"><?php esc_html_e( 'Issued by', 'entity-schema' ); ?></label>
+				<input type="text" style="width:100%;" id="<?php echo esc_attr( $cred_id ); ?>-issued-by" name="<?php echo esc_attr( $cred_base ); ?>[issued_by]" value="<?php echo esc_attr( $credential['issued_by'] ?? '' ); ?>" placeholder="<?php echo esc_attr__( 'e.g., American Board of Pediatrics', 'entity-schema' ); ?>">
+			</div>
 			<button type="button" class="button button-small button-link-delete entisc-remove-team-credential"><?php esc_html_e( 'Remove', 'entity-schema' ); ?></button>
 		</div>
 		<?php
@@ -1169,12 +1216,14 @@ abstract class Entisc_Base_Template {
 					}
 					$category  = sanitize_text_field( $credential['category'] ?? '' );
 					$cred_name = sanitize_text_field( $credential['name'] ?? '' );
-					if ( '' === $category && '' === $cred_name ) {
+					$issued_by = sanitize_text_field( $credential['issued_by'] ?? '' );
+					if ( '' === $category && '' === $cred_name && '' === $issued_by ) {
 						continue;
 					}
 					$credentials[] = array(
-						'category' => $category,
-						'name'     => $cred_name,
+						'category'  => $category,
+						'name'      => $cred_name,
+						'issued_by' => $issued_by,
 					);
 				}
 				$clean = array(
@@ -1286,6 +1335,14 @@ abstract class Entisc_Base_Template {
 						}
 						if ( ! empty( $credential['name'] ) ) {
 							$entry['name'] = $credential['name'];
+						}
+						// The granting organization. recognizedBy is the only
+						// organization property schema.org defines for credentials.
+						if ( ! empty( $credential['issued_by'] ) ) {
+							$entry['recognizedBy'] = array(
+								'@type' => 'Organization',
+								'name'  => $credential['issued_by'],
+							);
 						}
 						if ( count( $entry ) > 1 ) {
 							$credentials[] = $entry;
@@ -1514,6 +1571,25 @@ abstract class Entisc_Base_Template {
 	}
 
 	/**
+	 * Translated weekday labels for the hours UI, keyed by the stored
+	 * (English, lowercase) day key. Display only: stored keys and the
+	 * schema.org dayOfWeek output stay English (see generate_hours_schema()).
+	 *
+	 * @return array<string,string>
+	 */
+	protected static function weekday_labels() {
+		return array(
+			'monday'    => __( 'Monday', 'entity-schema' ),
+			'tuesday'   => __( 'Tuesday', 'entity-schema' ),
+			'wednesday' => __( 'Wednesday', 'entity-schema' ),
+			'thursday'  => __( 'Thursday', 'entity-schema' ),
+			'friday'    => __( 'Friday', 'entity-schema' ),
+			'saturday'  => __( 'Saturday', 'entity-schema' ),
+			'sunday'    => __( 'Sunday', 'entity-schema' ),
+		);
+	}
+
+	/**
 	 * Generate OpeningHoursSpecification schema array.
 	 *
 	 * @param array $hours_data Hours data.
@@ -1676,6 +1752,7 @@ abstract class Entisc_Base_Template {
 			'AmusementPark',
 			'ArtGallery',
 			'Attorney',
+			'Audiology',
 			'AutoBodyShop',
 			'AutoDealer',
 			'AutoPartsStore',
@@ -1750,6 +1827,7 @@ abstract class Entisc_Base_Template {
 			'Obstetric',
 			'OfficeEquipmentStore',
 			'Oncologic',
+			'Ophthalmology',
 			'Optician',
 			'Optometric',
 			'Otolaryngologic',
@@ -1759,6 +1837,7 @@ abstract class Entisc_Base_Template {
 			'PetStore',
 			'Pharmacy',
 			'Physician',
+			'PhysiciansOffice',
 			'Physiotherapy',
 			'PlasticSurgery',
 			'Plumber',

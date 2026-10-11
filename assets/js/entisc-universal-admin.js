@@ -17,6 +17,15 @@ jQuery(document).ready(function($) {
 
     // Get localized data
     var config = window.entiscUniversalAdmin || {};
+    // Translated strings from PHP (wp_localize_script); the English text is
+    // the fallback when a key is missing.
+    var i18n = config.i18n || {};
+    function dialogText(key, fallback) {
+        return (i18n.dialogs && i18n.dialogs[key]) || fallback;
+    }
+    function rowText(key, fallback) {
+        return (i18n.row && i18n.row[key]) || fallback;
+    }
     var optionName = config.optionName || 'entisc_schema_data';
 
     // Physical location toggle
@@ -185,7 +194,7 @@ jQuery(document).ready(function($) {
     // Remove location.
     $(document).on('click', '.entisc-remove-location', function(e) {
         e.preventDefault();
-        if (confirm('Remove this location?')) {
+        if (confirm(dialogText('removeLocation', 'Remove this location?'))) {
             $(this).closest('.entisc-location-item').fadeOut(300, function() {
                 $(this).remove();
             });
@@ -218,59 +227,59 @@ jQuery(document).ready(function($) {
         var serviceIndex = nextServiceIndex();
         var template = '<div class="entisc-service-item" style="background: #f9f9f9; padding: 15px; margin-bottom: 10px; border-radius: 4px; border: 1px solid #ddd;">' +
             '<div class="entisc-field">' +
-                '<label>Service/Product Name</label>' +
-                '<input type="text" name="' + optionName + '[services][' + serviceIndex + '][name]" placeholder="e.g., Managed IT Services, Computer Sales">' +
+                '<label>' + rowText('serviceName', 'Service/Product Name') + '</label>' +
+                '<input type="text" name="' + optionName + '[services][' + serviceIndex + '][name]" placeholder="' + rowText('serviceNamePlaceholder', 'e.g., Managed IT Services, Computer Sales') + '">' +
             '</div>' +
             '<div class="entisc-field">' +
-                '<label>Type</label>' +
+                '<label>' + rowText('type', 'Type') + '</label>' +
                 '<select name="' + optionName + '[services][' + serviceIndex + '][type]" style="width: 200px;">' +
-                    '<option value="service" selected>Service</option>' +
-                    '<option value="product">Product</option>' +
+                    '<option value="service" selected>' + rowText('service', 'Service') + '</option>' +
+                    '<option value="product">' + rowText('product', 'Product') + '</option>' +
                 '</select>' +
                 '<span class="description" style="display: block; margin-top: 5px; color: #646970;">' +
-                    'Services are intangible (consulting, repairs). Products are tangible items or digital goods.' +
+                    rowText('typeHelp', 'Services are intangible (consulting, repairs). Products are tangible items or digital goods.') +
                 '</span>' +
             '</div>' +
             '<div class="entisc-field">' +
-                '<label>Description</label>' +
+                '<label>' + rowText('description', 'Description') + '</label>' +
                 '<textarea name="' + optionName + '[services][' + serviceIndex + '][description]" rows="2"></textarea>' +
             '</div>' +
             '<div class="entisc-field">' +
-                '<label>Price (optional)</label>' +
-                '<input type="text" name="' + optionName + '[services][' + serviceIndex + '][price]" placeholder="e.g., 99.99" style="width: 150px;">' +
+                '<label>' + rowText('price', 'Price (optional)') + '</label>' +
+                '<input type="text" name="' + optionName + '[services][' + serviceIndex + '][price]" placeholder="' + rowText('pricePlaceholder', 'e.g., 99.99') + '" style="width: 150px;">' +
                 '<span class="description" style="display: inline-block; margin-left: 10px; color: #646970;">' +
-                    'Enter a number, e.g., 99.99 or 99,99. Leave blank if the price varies. Uses the currency set above.' +
+                    rowText('priceHelp', 'Enter a number, e.g., 99.99 or 99,99. Leave blank if the price varies. Uses the currency set above.') +
                 '</span>' +
             '</div>' +
             '<div class="entisc-field">' +
-                '<label>Image</label>' +
+                '<label>' + rowText('image', 'Image') + '</label>' +
                 '<div class="entisc-media-field">' +
                     '<input type="url" id="service_image_' + serviceIndex + '_url" name="' + optionName + '[services][' + serviceIndex + '][image_url]" class="entisc-media-url" data-id-field="#service_image_' + serviceIndex + '" data-preview="#service_image_' + serviceIndex + '-preview" placeholder="https://yoursite.com/image.jpg" style="width: 100%; max-width: 500px;">' +
                     '<input type="hidden" id="service_image_' + serviceIndex + '" name="' + optionName + '[services][' + serviceIndex + '][image_id]" class="entisc-media-id">' +
                     '<div style="margin-top: 8px;">' +
-                        '<button type="button" class="button entisc-media-upload-btn" data-target="#service_image_' + serviceIndex + '" data-url-field="#service_image_' + serviceIndex + '_url">Select from Media Library</button>' +
-                        '<button type="button" class="button button-link-delete entisc-media-remove-btn" data-target="#service_image_' + serviceIndex + '" data-url-field="#service_image_' + serviceIndex + '_url" style="display: none;">Delete Image</button>' +
+                        '<button type="button" class="button entisc-media-upload-btn" data-target="#service_image_' + serviceIndex + '" data-url-field="#service_image_' + serviceIndex + '_url">' + rowText('selectFromMedia', 'Select from Media Library') + '</button>' +
+                        '<button type="button" class="button button-link-delete entisc-media-remove-btn" data-target="#service_image_' + serviceIndex + '" data-url-field="#service_image_' + serviceIndex + '_url" style="display: none;">' + rowText('deleteImage', 'Delete Image') + '</button>' +
                     '</div>' +
                     '<div class="entisc-media-preview" id="service_image_' + serviceIndex + '-preview" style="margin-top: 10px;"></div>' +
                 '</div>' +
                 '<span class="description" style="display: block; margin-top: 5px; color: #646970;">' +
-                    'An image of this product or service.' +
+                    rowText('imageHelp', 'An image of this product or service.') +
                 '</span>' +
             '</div>' +
             '<div class="entisc-field-row">' +
                 '<div class="entisc-field">' +
-                    '<label>Service URL (optional)</label>' +
+                    '<label>' + rowText('serviceUrl', 'Service URL (optional)') + '</label>' +
                     '<input type="url" name="' + optionName + '[services][' + serviceIndex + '][url]">' +
                     '<span class="description" style="display: block; margin-top: 5px; color: #646970;">' +
-                        'Set this to the page about this item. Entity Schema outputs a standalone Product or Service node on that page, including the price if you\'ve entered one. If the page is a WooCommerce product, leave this blank; WooCommerce already outputs Product markup there.' +
+                        rowText('serviceUrlHelp', 'Set this to the page about this item. Entity Schema outputs a standalone Product or Service node on that page, including the price if you\'ve entered one. If the page is a WooCommerce product, leave this blank; WooCommerce already outputs Product markup there.') +
                     '</span>' +
                 '</div>' +
                 '<div class="entisc-field">' +
-                    '<label>Category (optional)</label>' +
+                    '<label>' + rowText('category', 'Category (optional)') + '</label>' +
                     '<input type="text" name="' + optionName + '[services][' + serviceIndex + '][category]">' +
                 '</div>' +
             '</div>' +
-            '<button type="button" class="button button-small button-link-delete entisc-remove-service">Remove Service/Product</button>' +
+            '<button type="button" class="button button-small button-link-delete entisc-remove-service">' + rowText('removeService', 'Remove Service/Product') + '</button>' +
         '</div>';
         $('.entisc-services-container').append(template);
     });
@@ -278,7 +287,7 @@ jQuery(document).ready(function($) {
     // Remove service
     $(document).on('click', '.entisc-remove-service', function(e) {
         e.preventDefault();
-        if (confirm('Remove this service/product?')) {
+        if (confirm(dialogText('removeService', 'Remove this service/product?'))) {
             $(this).closest('.entisc-service-item').fadeOut(300, function() {
                 $(this).remove();
             });
@@ -303,7 +312,7 @@ jQuery(document).ready(function($) {
     // Remove service area
     $(document).on('click', '.entisc-remove-service-area', function(e) {
         e.preventDefault();
-        if (confirm('Remove this service area?')) {
+        if (confirm(dialogText('removeServiceArea', 'Remove this service area?'))) {
             $(this).closest('.entisc-service-area-item').fadeOut(300, function() {
                 $(this).remove();
             });
@@ -347,7 +356,7 @@ jQuery(document).ready(function($) {
         var selectedType = $('#entisc-business-type').val();
 
         if (!selectedType) {
-            alert('Please select a business type first.');
+            alert(dialogText('selectTypeFirst', 'Please select a business type first.'));
             return false;
         }
 
@@ -360,15 +369,13 @@ jQuery(document).ready(function($) {
         var message = '';
 
         if (specializedTemplates[selectedType]) {
-            message = 'Switch to "' + specializedTemplates[selectedType] + '" template?\n\n';
-            message += '\u2713 Common fields (name, description, contact info, locations) will be preserved.\n';
-            message += '\u2713 You\'ll see a specialized form for ' + specializedTemplates[selectedType] + '.\n\n';
-            message += 'Continue?';
+            // A real template switch: the form's fields change.
+            message = dialogText('switchConfirm', 'Switching templates changes which fields this form shows. Settings specific to your current template are kept and will return if you switch back. Per-location details the new template doesn\'t have, such as pharmacy hours or location images, will not be kept. Continue?');
         } else {
-            message = 'Save with ' + typeName + ' business type?\n\n';
-            message += '\u2713 Your information will be preserved\n';
-            message += '\u2713 You\'ll continue using the Universal template\n\n';
-            message += 'Continue?';
+            message = dialogText('saveWithType', 'Save with %s business type?').replace('%s', typeName) + '\n\n';
+            message += '\u2713 ' + dialogText('infoPreserved', 'Your information will be preserved') + '\n';
+            message += '\u2713 ' + dialogText('continueUniversal', 'You\'ll continue using the Universal template') + '\n\n';
+            message += dialogText('continue', 'Continue?');
         }
 
         if (!confirm(message)) {

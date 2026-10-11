@@ -239,16 +239,16 @@ class Entisc_Admin_UI {
 	 */
 	public static function payment_methods_fields( $selected_methods, $option_name ) {
 		$payment_methods = array(
-			'Cash'           => 'Cash',
-			'Credit Card'    => 'Credit Card',
-			'Debit Card'     => 'Debit Card',
-			'Check'          => 'Check',
-			'Invoice'        => 'Invoice/Net Terms',
+			'Cash'           => __( 'Cash', 'entity-schema' ),
+			'Credit Card'    => __( 'Credit Card', 'entity-schema' ),
+			'Debit Card'     => __( 'Debit Card', 'entity-schema' ),
+			'Check'          => __( 'Check', 'entity-schema' ),
+			'Invoice'        => __( 'Invoice/Net Terms', 'entity-schema' ),
 			'PayPal'         => 'PayPal',
 			'Venmo'          => 'Venmo',
-			'Cryptocurrency' => 'Cryptocurrency',
-			'Wire Transfer'  => 'Wire Transfer',
-			'ACH'            => 'ACH/Direct Deposit',
+			'Cryptocurrency' => __( 'Cryptocurrency', 'entity-schema' ),
+			'Wire Transfer'  => __( 'Wire Transfer', 'entity-schema' ),
+			'ACH'            => __( 'ACH/Direct Deposit', 'entity-schema' ),
 		);
 
 		?>
@@ -559,13 +559,16 @@ class Entisc_Admin_UI {
 			'Organization'          => array(
 				'Organization'           => 'Organization (no physical location)',
 				'Corporation'            => 'Corporation',
+				'Cooperative'            => 'Cooperative (co-op)',
 				'GovernmentOrganization' => 'Government Organization',
+				'NewsMediaOrganization'  => 'News Media Organization',
 				'PerformingGroup'        => 'Performing Group (band, theater troupe)',
 				'SportsOrganization'     => 'Sports Organization / Team',
 			),
 			'Online Business'       => array(
-				'OnlineBusiness' => 'Online Business (SaaS, telehealth, online media)',
-				'OnlineStore'    => 'Online Store / eCommerce',
+				'OnlineBusiness'    => 'Online Business (SaaS, telehealth, online media)',
+				'OnlineStore'       => 'Online Store / eCommerce',
+				'OnlineMarketplace' => 'Online Marketplace',
 			),
 			'Professional Services' => array(
 				'ProfessionalService' => 'Professional Service (general)',
@@ -730,6 +733,7 @@ class Entisc_Admin_UI {
 			// Add Pro healthcare types as their own optgroup (general healthcare types live under Health & Beauty).
 			$types['Healthcare'] = array(
 				'MedicalBusiness'     => 'Medical Business (general)',
+				'Audiology'           => 'Audiology',
 				'CommunityHealth'     => 'Community Health Center',
 				'Dermatology'         => 'Dermatology',
 				'DietNutrition'       => 'Dietitian / Nutritionist',
@@ -747,10 +751,12 @@ class Entisc_Admin_UI {
 				'Nursing'             => 'Nursing / Home Health / Hospice',
 				'Obstetric'           => 'Obstetric',
 				'Oncologic'           => 'Oncology',
+				'Ophthalmology'       => 'Ophthalmology',
 				'Optometric'          => 'Optometry / Eye Care',
 				'Otolaryngologic'     => 'ENT / Ear, Nose & Throat',
 				'Pediatric'           => 'Pediatric',
 				'Physician'           => 'Physician',
+				'PhysiciansOffice'    => 'Physician\'s Office',
 				'Physiotherapy'       => 'Physical Therapy',
 				'PlasticSurgery'      => 'Plastic & Cosmetic Surgery',
 				'Podiatric'           => 'Podiatry / Foot & Ankle',
@@ -770,15 +776,470 @@ class Entisc_Admin_UI {
 	}
 
 	/**
+	 * Locale the display-label caches below were built for.
+	 *
+	 * @return string
+	 */
+	private static function display_label_locale() {
+		return function_exists( 'determine_locale' ) ? (string) determine_locale() : '';
+	}
+
+	/**
+	 * Translated DISPLAY labels for business types, keyed by type value.
+	 *
+	 * Render-time only. get_business_types() stays plain, language-neutral
+	 * data: it is read on every request (routing, conflict filtering,
+	 * whitelists, imports) where no translation is wanted, and its keys are
+	 * what gets stored and output. Only the dropdown renders call this.
+	 *
+	 * The English source text here must mirror the catalog label, minus the
+	 * Pro display suffix (asserted by tests/test-display-label-translation.php).
+	 *
+	 * @return array<string,string>
+	 */
+	public static function business_type_display_labels() {
+		static $cache = array();
+		$locale       = self::display_label_locale();
+		if ( isset( $cache[ $locale ] ) ) {
+			return $cache[ $locale ];
+		}
+		$cache[ $locale ] = array(
+			'Organization'                => __( 'Organization (no physical location)', 'entity-schema' ),
+			'Corporation'                 => __( 'Corporation', 'entity-schema' ),
+			'Cooperative'                 => __( 'Cooperative (co-op)', 'entity-schema' ),
+			'GovernmentOrganization'      => __( 'Government Organization', 'entity-schema' ),
+			'NewsMediaOrganization'       => __( 'News Media Organization', 'entity-schema' ),
+			'PerformingGroup'             => __( 'Performing Group (band, theater troupe)', 'entity-schema' ),
+			'SportsOrganization'          => __( 'Sports Organization / Team', 'entity-schema' ),
+			'OnlineBusiness'              => __( 'Online Business (SaaS, telehealth, online media)', 'entity-schema' ),
+			'OnlineStore'                 => __( 'Online Store / eCommerce', 'entity-schema' ),
+			'OnlineMarketplace'           => __( 'Online Marketplace', 'entity-schema' ),
+			'ProfessionalService'         => __( 'Professional Service (general)', 'entity-schema' ),
+			'AccountingService'           => __( 'Accounting Service', 'entity-schema' ),
+			'Attorney'                    => __( 'Attorney/Law Firm', 'entity-schema' ),
+			'LegalService'                => __( 'Legal Service (general)', 'entity-schema' ),
+			'InsuranceAgency'             => __( 'Insurance Agency', 'entity-schema' ),
+			'RealEstateAgent'             => __( 'Real Estate Office / Brokerage', 'entity-schema' ),
+			'Notary'                      => __( 'Notary', 'entity-schema' ),
+			'FinancialService'            => __( 'Financial Service (general)', 'entity-schema' ),
+			'BankOrCreditUnion'           => __( 'Bank or Credit Union', 'entity-schema' ),
+			'AutomatedTeller'             => __( 'ATM Location', 'entity-schema' ),
+			'Store'                       => __( 'Store (general)', 'entity-schema' ),
+			'ElectronicsStore'            => __( 'Electronics Store', 'entity-schema' ),
+			'ComputerStore'               => __( 'Computer Store', 'entity-schema' ),
+			'HardwareStore'               => __( 'Hardware Store', 'entity-schema' ),
+			'FurnitureStore'              => __( 'Furniture Store', 'entity-schema' ),
+			'HobbyShop'                   => __( 'Hobby / Craft Store', 'entity-schema' ),
+			'HomeGoodsStore'              => __( 'Home Goods Store', 'entity-schema' ),
+			'ClothingStore'               => __( 'Clothing Store', 'entity-schema' ),
+			'ShoeStore'                   => __( 'Shoe Store', 'entity-schema' ),
+			'BookStore'                   => __( 'Book Store', 'entity-schema' ),
+			'GroceryStore'                => __( 'Grocery Store', 'entity-schema' ),
+			'LiquorStore'                 => __( 'Liquor Store', 'entity-schema' ),
+			'ConvenienceStore'            => __( 'Convenience Store', 'entity-schema' ),
+			'DepartmentStore'             => __( 'Department Store', 'entity-schema' ),
+			'JewelryStore'                => __( 'Jewelry Store', 'entity-schema' ),
+			'TireShop'                    => __( 'Tire Shop', 'entity-schema' ),
+			'ToyStore'                    => __( 'Toy Store', 'entity-schema' ),
+			'SportingGoodsStore'          => __( 'Sporting Goods Store', 'entity-schema' ),
+			'BikeStore'                   => __( 'Bike Store', 'entity-schema' ),
+			'Florist'                     => __( 'Florist', 'entity-schema' ),
+			'GardenStore'                 => __( 'Garden Store', 'entity-schema' ),
+			'PawnShop'                    => __( 'Pawn Shop', 'entity-schema' ),
+			'PetStore'                    => __( 'Pet Store', 'entity-schema' ),
+			'MobilePhoneStore'            => __( 'Mobile Phone Store', 'entity-schema' ),
+			'MusicStore'                  => __( 'Music Store', 'entity-schema' ),
+			'OfficeEquipmentStore'        => __( 'Office Equipment Store', 'entity-schema' ),
+			'OutletStore'                 => __( 'Outlet Store', 'entity-schema' ),
+			'WholesaleStore'              => __( 'Wholesale Store', 'entity-schema' ),
+			'AutomotiveBusiness'          => __( 'Automotive Business (general)', 'entity-schema' ),
+			'AutoBodyShop'                => __( 'Auto Body Shop', 'entity-schema' ),
+			'AutoDealer'                  => __( 'Auto Dealer', 'entity-schema' ),
+			'AutoPartsStore'              => __( 'Auto Parts Store', 'entity-schema' ),
+			'AutoRental'                  => __( 'Auto Rental', 'entity-schema' ),
+			'AutoRepair'                  => __( 'Auto Repair', 'entity-schema' ),
+			'AutoWash'                    => __( 'Auto Wash', 'entity-schema' ),
+			'GasStation'                  => __( 'Gas Station', 'entity-schema' ),
+			'MotorcycleDealer'            => __( 'Motorcycle Dealer', 'entity-schema' ),
+			'MotorcycleRepair'            => __( 'Motorcycle Repair', 'entity-schema' ),
+			'ParkingFacility'             => __( 'Parking Facility', 'entity-schema' ),
+			'FoodEstablishment'           => __( 'Food Establishment (general)', 'entity-schema' ),
+			'Restaurant'                  => __( 'Restaurant', 'entity-schema' ),
+			'Bakery'                      => __( 'Bakery', 'entity-schema' ),
+			'BarOrPub'                    => __( 'Bar or Pub', 'entity-schema' ),
+			'Brewery'                     => __( 'Brewery', 'entity-schema' ),
+			'CafeOrCoffeeShop'            => __( 'Cafe or Coffee Shop', 'entity-schema' ),
+			'FastFoodRestaurant'          => __( 'Fast Food Restaurant', 'entity-schema' ),
+			'IceCreamShop'                => __( 'Ice Cream Shop', 'entity-schema' ),
+			'Winery'                      => __( 'Winery', 'entity-schema' ),
+			'Distillery'                  => __( 'Distillery', 'entity-schema' ),
+			'HomeAndConstructionBusiness' => __( 'Home & Construction (general)', 'entity-schema' ),
+			'Electrician'                 => __( 'Electrician', 'entity-schema' ),
+			'GeneralContractor'           => __( 'General Contractor', 'entity-schema' ),
+			'HousePainter'                => __( 'House Painter', 'entity-schema' ),
+			'Locksmith'                   => __( 'Locksmith', 'entity-schema' ),
+			'MovingCompany'               => __( 'Moving Company', 'entity-schema' ),
+			'Plumber'                     => __( 'Plumber', 'entity-schema' ),
+			'RoofingContractor'           => __( 'Roofing Contractor', 'entity-schema' ),
+			'HVACBusiness'                => __( 'HVAC Business', 'entity-schema' ),
+			'LodgingBusiness'             => __( 'Lodging Business (general)', 'entity-schema' ),
+			'Hotel'                       => __( 'Hotel', 'entity-schema' ),
+			'Motel'                       => __( 'Motel', 'entity-schema' ),
+			'BedAndBreakfast'             => __( 'Bed and Breakfast', 'entity-schema' ),
+			'Hostel'                      => __( 'Hostel', 'entity-schema' ),
+			'Resort'                      => __( 'Resort', 'entity-schema' ),
+			'Campground'                  => __( 'Campground', 'entity-schema' ),
+			'VacationRental'              => __( 'Vacation Rental', 'entity-schema' ),
+			'HealthAndBeautyBusiness'     => __( 'Health & Beauty (general)', 'entity-schema' ),
+			'BeautySalon'                 => __( 'Beauty Salon', 'entity-schema' ),
+			'DaySpa'                      => __( 'Day Spa', 'entity-schema' ),
+			'HairSalon'                   => __( 'Hair Salon', 'entity-schema' ),
+			'HealthClub'                  => __( 'Health Club', 'entity-schema' ),
+			'NailSalon'                   => __( 'Nail Salon', 'entity-schema' ),
+			'TattooParlor'                => __( 'Tattoo Parlor', 'entity-schema' ),
+			'Dentist'                     => __( 'Dentist', 'entity-schema' ),
+			'Pharmacy'                    => __( 'Pharmacy', 'entity-schema' ),
+			'Optician'                    => __( 'Optician', 'entity-schema' ),
+			'VeterinaryCare'              => __( 'Veterinary Care', 'entity-schema' ),
+			'EntertainmentBusiness'       => __( 'Entertainment Business (general)', 'entity-schema' ),
+			'AmusementPark'               => __( 'Amusement Park', 'entity-schema' ),
+			'ArtGallery'                  => __( 'Art Gallery', 'entity-schema' ),
+			'MovieTheater'                => __( 'Movie Theater', 'entity-schema' ),
+			'NightClub'                   => __( 'Night Club', 'entity-schema' ),
+			'ComedyClub'                  => __( 'Comedy Club', 'entity-schema' ),
+			'Museum'                      => __( 'Museum', 'entity-schema' ),
+			'Zoo'                         => __( 'Zoo', 'entity-schema' ),
+			'Casino'                      => __( 'Casino', 'entity-schema' ),
+			'SportsActivityLocation'      => __( 'Sports Activity Location (general)', 'entity-schema' ),
+			'BowlingAlley'                => __( 'Bowling Alley', 'entity-schema' ),
+			'ExerciseGym'                 => __( 'Exercise Gym', 'entity-schema' ),
+			'GolfCourse'                  => __( 'Golf Course', 'entity-schema' ),
+			'SkiResort'                   => __( 'Ski Resort', 'entity-schema' ),
+			'StadiumOrArena'              => __( 'Stadium or Arena', 'entity-schema' ),
+			'TennisComplex'               => __( 'Tennis Complex', 'entity-schema' ),
+			'PublicSwimmingPool'          => __( 'Public Swimming Pool', 'entity-schema' ),
+			'SportsClub'                  => __( 'Sports Club', 'entity-schema' ),
+			'EducationalOrganization'     => __( 'Educational Organization (general)', 'entity-schema' ),
+			'Preschool'                   => __( 'Preschool', 'entity-schema' ),
+			'ElementarySchool'            => __( 'Elementary School', 'entity-schema' ),
+			'MiddleSchool'                => __( 'Middle School', 'entity-schema' ),
+			'HighSchool'                  => __( 'High School', 'entity-schema' ),
+			'School'                      => __( 'School (general)', 'entity-schema' ),
+			'CollegeOrUniversity'         => __( 'College or University', 'entity-schema' ),
+			'LocalBusiness'               => __( 'Local Business (general)', 'entity-schema' ),
+			'AnimalShelter'               => __( 'Animal Shelter', 'entity-schema' ),
+			'ChildCare'                   => __( 'Child Care', 'entity-schema' ),
+			'DryCleaningOrLaundry'        => __( 'Dry Cleaning or Laundry', 'entity-schema' ),
+			'EmergencyService'            => __( 'Emergency Service', 'entity-schema' ),
+			'EmploymentAgency'            => __( 'Employment Agency', 'entity-schema' ),
+			'GovernmentOffice'            => __( 'Government Office', 'entity-schema' ),
+			'Library'                     => __( 'Library', 'entity-schema' ),
+			'SelfStorage'                 => __( 'Self Storage', 'entity-schema' ),
+			'TravelAgency'                => __( 'Travel Agency', 'entity-schema' ),
+			'InternetCafe'                => __( 'Internet Cafe', 'entity-schema' ),
+			'RadioStation'                => __( 'Radio Station', 'entity-schema' ),
+			'TelevisionStation'           => __( 'Television Station', 'entity-schema' ),
+			'RecyclingCenter'             => __( 'Recycling Center', 'entity-schema' ),
+			'ShoppingCenter'              => __( 'Shopping Center', 'entity-schema' ),
+			'TouristInformationCenter'    => __( 'Tourist Information Center', 'entity-schema' ),
+			'ArchiveOrganization'         => __( 'Archive Organization', 'entity-schema' ),
+			'MedicalBusiness'             => __( 'Medical Business (general)', 'entity-schema' ),
+			'Audiology'                   => __( 'Audiology', 'entity-schema' ),
+			'CommunityHealth'             => __( 'Community Health Center', 'entity-schema' ),
+			'Dermatology'                 => __( 'Dermatology', 'entity-schema' ),
+			'DietNutrition'               => __( 'Dietitian / Nutritionist', 'entity-schema' ),
+			'Emergency'                   => __( 'Emergency Medicine / Urgent Care', 'entity-schema' ),
+			'Geriatric'                   => __( 'Geriatrics / Senior Care', 'entity-schema' ),
+			'Gynecologic'                 => __( 'Gynecologic / OB-GYN', 'entity-schema' ),
+			'Hospital'                    => __( 'Hospital', 'entity-schema' ),
+			'MedicalClinic'               => __( 'Medical Clinic', 'entity-schema' ),
+			'MedicalOrganization'         => __( 'Medical Organization', 'entity-schema' ),
+			'Midwifery'                   => __( 'Midwifery / Birth Center', 'entity-schema' ),
+			'Nursing'                     => __( 'Nursing / Home Health / Hospice', 'entity-schema' ),
+			'Obstetric'                   => __( 'Obstetric', 'entity-schema' ),
+			'Oncologic'                   => __( 'Oncology', 'entity-schema' ),
+			'Ophthalmology'               => __( 'Ophthalmology', 'entity-schema' ),
+			'Optometric'                  => __( 'Optometry / Eye Care', 'entity-schema' ),
+			'Otolaryngologic'             => __( 'ENT / Ear, Nose & Throat', 'entity-schema' ),
+			'Pediatric'                   => __( 'Pediatric', 'entity-schema' ),
+			'Physician'                   => __( 'Physician', 'entity-schema' ),
+			'PhysiciansOffice'            => __( 'Physician\'s Office', 'entity-schema' ),
+			'Physiotherapy'               => __( 'Physical Therapy', 'entity-schema' ),
+			'PlasticSurgery'              => __( 'Plastic & Cosmetic Surgery', 'entity-schema' ),
+			'Podiatric'                   => __( 'Podiatry / Foot & Ankle', 'entity-schema' ),
+			'PrimaryCare'                 => __( 'Primary Care / Family Medicine', 'entity-schema' ),
+			'Psychiatric'                 => __( 'Psychiatry / Behavioral Health', 'entity-schema' ),
+			'PublicHealth'                => __( 'Public Health', 'entity-schema' ),
+			'NGO'                         => __( 'Nonprofit Organization', 'entity-schema' ),
+		);
+		return $cache[ $locale ];
+	}
+
+	/**
+	 * Translated DISPLAY labels for the business-type groups, keyed by the
+	 * group's (language-neutral) array key in get_business_types().
+	 *
+	 * @return array<string,string>
+	 */
+	public static function business_type_group_display_labels() {
+		static $cache = array();
+		$locale       = self::display_label_locale();
+		if ( isset( $cache[ $locale ] ) ) {
+			return $cache[ $locale ];
+		}
+		$cache[ $locale ] = array(
+			'Organization'          => __( 'Organization', 'entity-schema' ),
+			'Online Business'       => __( 'Online Business', 'entity-schema' ),
+			'Professional Services' => __( 'Professional Services', 'entity-schema' ),
+			'Financial Services'    => __( 'Financial Services', 'entity-schema' ),
+			'Retail & Sales'        => __( 'Retail & Sales', 'entity-schema' ),
+			'Automotive'            => __( 'Automotive', 'entity-schema' ),
+			'Food Service'          => __( 'Food Service', 'entity-schema' ),
+			'Home Services'         => __( 'Home Services', 'entity-schema' ),
+			'Lodging'               => __( 'Lodging', 'entity-schema' ),
+			'Health & Beauty'       => __( 'Health & Beauty', 'entity-schema' ),
+			'Entertainment'         => __( 'Entertainment', 'entity-schema' ),
+			'Sports & Recreation'   => __( 'Sports & Recreation', 'entity-schema' ),
+			'Education'             => __( 'Education', 'entity-schema' ),
+			'Other'                 => __( 'Other', 'entity-schema' ),
+			'Healthcare'            => __( 'Healthcare', 'entity-schema' ),
+			'Nonprofit'             => __( 'Nonprofit', 'entity-schema' ),
+		);
+		return $cache[ $locale ];
+	}
+
+	/**
+	 * Translated DISPLAY names for currencies, keyed by ISO 4217 code.
+	 * currency_codes() stays the language-neutral whitelist.
+	 *
+	 * @return array<string,string>
+	 */
+	public static function currency_display_names() {
+		static $cache = array();
+		$locale       = self::display_label_locale();
+		if ( isset( $cache[ $locale ] ) ) {
+			return $cache[ $locale ];
+		}
+		$cache[ $locale ] = array(
+			'AED' => __( 'UAE Dirham', 'entity-schema' ),
+			'AFN' => __( 'Afghan Afghani', 'entity-schema' ),
+			'ALL' => __( 'Albanian Lek', 'entity-schema' ),
+			'AMD' => __( 'Armenian Dram', 'entity-schema' ),
+			'ANG' => __( 'Netherlands Antillean Guilder', 'entity-schema' ),
+			'AOA' => __( 'Angolan Kwanza', 'entity-schema' ),
+			'ARS' => __( 'Argentine Peso', 'entity-schema' ),
+			'AUD' => __( 'Australian Dollar', 'entity-schema' ),
+			'AWG' => __( 'Aruban Florin', 'entity-schema' ),
+			'AZN' => __( 'Azerbaijani Manat', 'entity-schema' ),
+			'BAM' => __( 'Bosnia-Herzegovina Convertible Mark', 'entity-schema' ),
+			'BBD' => __( 'Barbadian Dollar', 'entity-schema' ),
+			'BDT' => __( 'Bangladeshi Taka', 'entity-schema' ),
+			'BGN' => __( 'Bulgarian Lev', 'entity-schema' ),
+			'BHD' => __( 'Bahraini Dinar', 'entity-schema' ),
+			'BIF' => __( 'Burundian Franc', 'entity-schema' ),
+			'BMD' => __( 'Bermudian Dollar', 'entity-schema' ),
+			'BND' => __( 'Brunei Dollar', 'entity-schema' ),
+			'BOB' => __( 'Bolivian Boliviano', 'entity-schema' ),
+			'BRL' => __( 'Brazilian Real', 'entity-schema' ),
+			'BSD' => __( 'Bahamian Dollar', 'entity-schema' ),
+			'BTN' => __( 'Bhutanese Ngultrum', 'entity-schema' ),
+			'BWP' => __( 'Botswana Pula', 'entity-schema' ),
+			'BYN' => __( 'Belarusian Ruble', 'entity-schema' ),
+			'BZD' => __( 'Belize Dollar', 'entity-schema' ),
+			'CAD' => __( 'Canadian Dollar', 'entity-schema' ),
+			'CDF' => __( 'Congolese Franc', 'entity-schema' ),
+			'CHF' => __( 'Swiss Franc', 'entity-schema' ),
+			'CLP' => __( 'Chilean Peso', 'entity-schema' ),
+			'CNY' => __( 'Chinese Yuan', 'entity-schema' ),
+			'COP' => __( 'Colombian Peso', 'entity-schema' ),
+			'CRC' => __( 'Costa Rican Colon', 'entity-schema' ),
+			'CUP' => __( 'Cuban Peso', 'entity-schema' ),
+			'CVE' => __( 'Cape Verdean Escudo', 'entity-schema' ),
+			'CZK' => __( 'Czech Koruna', 'entity-schema' ),
+			'DJF' => __( 'Djiboutian Franc', 'entity-schema' ),
+			'DKK' => __( 'Danish Krone', 'entity-schema' ),
+			'DOP' => __( 'Dominican Peso', 'entity-schema' ),
+			'DZD' => __( 'Algerian Dinar', 'entity-schema' ),
+			'EGP' => __( 'Egyptian Pound', 'entity-schema' ),
+			'ERN' => __( 'Eritrean Nakfa', 'entity-schema' ),
+			'ETB' => __( 'Ethiopian Birr', 'entity-schema' ),
+			'EUR' => __( 'Euro', 'entity-schema' ),
+			'FJD' => __( 'Fijian Dollar', 'entity-schema' ),
+			'FKP' => __( 'Falkland Islands Pound', 'entity-schema' ),
+			'GBP' => __( 'Pound Sterling', 'entity-schema' ),
+			'GEL' => __( 'Georgian Lari', 'entity-schema' ),
+			'GHS' => __( 'Ghanaian Cedi', 'entity-schema' ),
+			'GIP' => __( 'Gibraltar Pound', 'entity-schema' ),
+			'GMD' => __( 'Gambian Dalasi', 'entity-schema' ),
+			'GNF' => __( 'Guinean Franc', 'entity-schema' ),
+			'GTQ' => __( 'Guatemalan Quetzal', 'entity-schema' ),
+			'GYD' => __( 'Guyanese Dollar', 'entity-schema' ),
+			'HKD' => __( 'Hong Kong Dollar', 'entity-schema' ),
+			'HNL' => __( 'Honduran Lempira', 'entity-schema' ),
+			'HTG' => __( 'Haitian Gourde', 'entity-schema' ),
+			'HUF' => __( 'Hungarian Forint', 'entity-schema' ),
+			'IDR' => __( 'Indonesian Rupiah', 'entity-schema' ),
+			'ILS' => __( 'Israeli New Shekel', 'entity-schema' ),
+			'INR' => __( 'Indian Rupee', 'entity-schema' ),
+			'IQD' => __( 'Iraqi Dinar', 'entity-schema' ),
+			'IRR' => __( 'Iranian Rial', 'entity-schema' ),
+			'ISK' => __( 'Icelandic Krona', 'entity-schema' ),
+			'JMD' => __( 'Jamaican Dollar', 'entity-schema' ),
+			'JOD' => __( 'Jordanian Dinar', 'entity-schema' ),
+			'JPY' => __( 'Japanese Yen', 'entity-schema' ),
+			'KES' => __( 'Kenyan Shilling', 'entity-schema' ),
+			'KGS' => __( 'Kyrgyzstani Som', 'entity-schema' ),
+			'KHR' => __( 'Cambodian Riel', 'entity-schema' ),
+			'KMF' => __( 'Comorian Franc', 'entity-schema' ),
+			'KPW' => __( 'North Korean Won', 'entity-schema' ),
+			'KRW' => __( 'South Korean Won', 'entity-schema' ),
+			'KWD' => __( 'Kuwaiti Dinar', 'entity-schema' ),
+			'KYD' => __( 'Cayman Islands Dollar', 'entity-schema' ),
+			'KZT' => __( 'Kazakhstani Tenge', 'entity-schema' ),
+			'LAK' => __( 'Lao Kip', 'entity-schema' ),
+			'LBP' => __( 'Lebanese Pound', 'entity-schema' ),
+			'LKR' => __( 'Sri Lankan Rupee', 'entity-schema' ),
+			'LRD' => __( 'Liberian Dollar', 'entity-schema' ),
+			'LSL' => __( 'Lesotho Loti', 'entity-schema' ),
+			'LYD' => __( 'Libyan Dinar', 'entity-schema' ),
+			'MAD' => __( 'Moroccan Dirham', 'entity-schema' ),
+			'MDL' => __( 'Moldovan Leu', 'entity-schema' ),
+			'MGA' => __( 'Malagasy Ariary', 'entity-schema' ),
+			'MKD' => __( 'Macedonian Denar', 'entity-schema' ),
+			'MMK' => __( 'Myanmar Kyat', 'entity-schema' ),
+			'MNT' => __( 'Mongolian Tugrik', 'entity-schema' ),
+			'MOP' => __( 'Macanese Pataca', 'entity-schema' ),
+			'MRU' => __( 'Mauritanian Ouguiya', 'entity-schema' ),
+			'MUR' => __( 'Mauritian Rupee', 'entity-schema' ),
+			'MVR' => __( 'Maldivian Rufiyaa', 'entity-schema' ),
+			'MWK' => __( 'Malawian Kwacha', 'entity-schema' ),
+			'MXN' => __( 'Mexican Peso', 'entity-schema' ),
+			'MYR' => __( 'Malaysian Ringgit', 'entity-schema' ),
+			'MZN' => __( 'Mozambican Metical', 'entity-schema' ),
+			'NAD' => __( 'Namibian Dollar', 'entity-schema' ),
+			'NGN' => __( 'Nigerian Naira', 'entity-schema' ),
+			'NIO' => __( 'Nicaraguan Cordoba', 'entity-schema' ),
+			'NOK' => __( 'Norwegian Krone', 'entity-schema' ),
+			'NPR' => __( 'Nepalese Rupee', 'entity-schema' ),
+			'NZD' => __( 'New Zealand Dollar', 'entity-schema' ),
+			'OMR' => __( 'Omani Rial', 'entity-schema' ),
+			'PAB' => __( 'Panamanian Balboa', 'entity-schema' ),
+			'PEN' => __( 'Peruvian Sol', 'entity-schema' ),
+			'PGK' => __( 'Papua New Guinean Kina', 'entity-schema' ),
+			'PHP' => __( 'Philippine Peso', 'entity-schema' ),
+			'PKR' => __( 'Pakistani Rupee', 'entity-schema' ),
+			'PLN' => __( 'Polish Zloty', 'entity-schema' ),
+			'PYG' => __( 'Paraguayan Guarani', 'entity-schema' ),
+			'QAR' => __( 'Qatari Riyal', 'entity-schema' ),
+			'RON' => __( 'Romanian Leu', 'entity-schema' ),
+			'RSD' => __( 'Serbian Dinar', 'entity-schema' ),
+			'RUB' => __( 'Russian Ruble', 'entity-schema' ),
+			'RWF' => __( 'Rwandan Franc', 'entity-schema' ),
+			'SAR' => __( 'Saudi Riyal', 'entity-schema' ),
+			'SBD' => __( 'Solomon Islands Dollar', 'entity-schema' ),
+			'SCR' => __( 'Seychellois Rupee', 'entity-schema' ),
+			'SDG' => __( 'Sudanese Pound', 'entity-schema' ),
+			'SEK' => __( 'Swedish Krona', 'entity-schema' ),
+			'SGD' => __( 'Singapore Dollar', 'entity-schema' ),
+			'SHP' => __( 'Saint Helena Pound', 'entity-schema' ),
+			'SLE' => __( 'Sierra Leonean Leone', 'entity-schema' ),
+			'SOS' => __( 'Somali Shilling', 'entity-schema' ),
+			'SRD' => __( 'Surinamese Dollar', 'entity-schema' ),
+			'SSP' => __( 'South Sudanese Pound', 'entity-schema' ),
+			'STN' => __( 'Sao Tome and Principe Dobra', 'entity-schema' ),
+			'SVC' => __( 'Salvadoran Colon', 'entity-schema' ),
+			'SYP' => __( 'Syrian Pound', 'entity-schema' ),
+			'SZL' => __( 'Eswatini Lilangeni', 'entity-schema' ),
+			'THB' => __( 'Thai Baht', 'entity-schema' ),
+			'TJS' => __( 'Tajikistani Somoni', 'entity-schema' ),
+			'TMT' => __( 'Turkmenistan Manat', 'entity-schema' ),
+			'TND' => __( 'Tunisian Dinar', 'entity-schema' ),
+			'TOP' => __( 'Tongan Paanga', 'entity-schema' ),
+			'TRY' => __( 'Turkish Lira', 'entity-schema' ),
+			'TTD' => __( 'Trinidad and Tobago Dollar', 'entity-schema' ),
+			'TWD' => __( 'New Taiwan Dollar', 'entity-schema' ),
+			'TZS' => __( 'Tanzanian Shilling', 'entity-schema' ),
+			'UAH' => __( 'Ukrainian Hryvnia', 'entity-schema' ),
+			'UGX' => __( 'Ugandan Shilling', 'entity-schema' ),
+			'USD' => __( 'US Dollar', 'entity-schema' ),
+			'UYU' => __( 'Uruguayan Peso', 'entity-schema' ),
+			'UZS' => __( 'Uzbekistani Som', 'entity-schema' ),
+			'VES' => __( 'Venezuelan Bolivar', 'entity-schema' ),
+			'VND' => __( 'Vietnamese Dong', 'entity-schema' ),
+			'VUV' => __( 'Vanuatu Vatu', 'entity-schema' ),
+			'WST' => __( 'Samoan Tala', 'entity-schema' ),
+			'XAF' => __( 'Central African CFA Franc', 'entity-schema' ),
+			'XCD' => __( 'East Caribbean Dollar', 'entity-schema' ),
+			'XCG' => __( 'Caribbean Guilder', 'entity-schema' ),
+			'XOF' => __( 'West African CFA Franc', 'entity-schema' ),
+			'XPF' => __( 'CFP Franc', 'entity-schema' ),
+			'YER' => __( 'Yemeni Rial', 'entity-schema' ),
+			'ZAR' => __( 'South African Rand', 'entity-schema' ),
+			'ZMW' => __( 'Zambian Kwacha', 'entity-schema' ),
+			'ZWG' => __( 'Zimbabwe Gold', 'entity-schema' ),
+		);
+		return $cache[ $locale ];
+	}
+
+	/**
+	 * Display label for one business type.
+	 *
+	 * @param string $value    Business type value (the stored key).
+	 * @param string $fallback English label from get_business_types(); shown
+	 *                         as-is when the type has no translated label.
+	 * @return string
+	 */
+	public static function business_type_label( $value, $fallback = '' ) {
+		$labels = self::business_type_display_labels();
+		if ( ! isset( $labels[ $value ] ) ) {
+			return (string) $fallback;
+		}
+		// Catalog labels of Pro types end in a display suffix; keep it after
+		// the translated name. The free build strips the suffix from label
+		// literals, this one included, which leaves it empty there.
+		$suffix = '';
+		if ( '' !== $suffix && is_string( $fallback ) && substr( $fallback, -strlen( $suffix ) ) === $suffix ) {
+			return $labels[ $value ] . $suffix;
+		}
+		return $labels[ $value ];
+	}
+
+	/**
+	 * Display label for one business-type group.
+	 *
+	 * @param string $group Group key from get_business_types().
+	 * @return string
+	 */
+	public static function business_type_group_label( $group ) {
+		$labels = self::business_type_group_display_labels();
+		return isset( $labels[ $group ] ) ? $labels[ $group ] : (string) $group;
+	}
+
+	/**
+	 * Display name for one currency.
+	 *
+	 * @param string $code     ISO 4217 code.
+	 * @param string $fallback English name from currency_codes().
+	 * @return string
+	 */
+	public static function currency_name( $code, $fallback = '' ) {
+		$names = self::currency_display_names();
+		return isset( $names[ $code ] ) ? $names[ $code ] : (string) $fallback;
+	}
+
+	/**
 	 * Map of business type => specialized template class, derived from the
 	 * business-type dropdown optgroups (get_business_types) so routing can never
 	 * drift from the options users actually see. Only populated under Pro, where
 	 * the specialized optgroups exist.
 	 *
+	 * @param bool $include_all Forwarded to get_business_types(): true bypasses
+	 *                          the plan gate, so callers can tell whether a
+	 *                          STORED type is a Pro type while Pro is inactive.
 	 * @return array<string,string>
 	 */
-	public static function get_business_template_map() {
-		$groups = self::get_business_types();
+	public static function get_business_template_map( $include_all = false ) {
+		$groups = self::get_business_types( $include_all );
 		$map    = array();
 
 		if ( ! empty( $groups['Healthcare'] ) && is_array( $groups['Healthcare'] ) ) {
@@ -936,11 +1397,11 @@ class Entisc_Admin_UI {
 				required>
 				<option value=""><?php esc_html_e( '-- Select Business Type --', 'entity-schema' ); ?></option>
 				<?php foreach ( $business_types as $group => $types ) : ?>
-				<optgroup label="<?php echo esc_attr( $group ); ?>">
+				<optgroup label="<?php echo esc_attr( self::business_type_group_label( $group ) ); ?>">
 					<?php foreach ( $types as $value => $label ) : ?>
 					<option value="<?php echo esc_attr( $value ); ?>"
 						<?php selected( $current_value, $value ); ?>>
-						<?php echo esc_html( $label ); ?>
+						<?php echo esc_html( self::business_type_label( $value, $label ) ); ?>
 					</option>
 					<?php endforeach; ?>
 				</optgroup>
@@ -955,7 +1416,7 @@ class Entisc_Admin_UI {
 			<input type="text"
 				name="<?php echo esc_attr( $option_name ); ?>[custom_business_type]"
 				value="<?php echo esc_attr( $custom_value ); ?>"
-				placeholder="e.g., MedicalClinic, ProfessionalService"
+				placeholder="<?php esc_attr_e( 'e.g., MedicalClinic, ProfessionalService', 'entity-schema' ); ?>"
 				id="entisc-custom-business-type">
 			<small><?php esc_html_e( 'Optional: Enter a specific Schema.org type not in the list above.', 'entity-schema' ); ?> <a href="https://schema.org/LocalBusiness" target="_blank"><?php esc_html_e( 'See all types', 'entity-schema' ); ?></a></small>
 		</div>
