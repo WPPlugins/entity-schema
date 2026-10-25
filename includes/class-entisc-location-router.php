@@ -42,8 +42,12 @@ class Entisc_Location_Router {
 			if ( '' === $url ) {
 				continue;
 			}
-			$url = trailingslashit( $url );
-			if ( $url === $home ) {
+			// A query string is part of the identity (plain permalinks); a
+			// slash appended after it would corrupt the last parameter.
+			if ( false === strpos( $url, '?' ) ) {
+				$url = trailingslashit( $url );
+			}
+			if ( self::normalize_url( $url ) === self::normalize_url( $home ) ) {
 				continue;
 			}
 			$map[ $index ] = $url;
@@ -63,13 +67,76 @@ class Entisc_Location_Router {
 		if ( ! is_array( $routing_map ) ) {
 			return $matches;
 		}
-		$current = trailingslashit( (string) $current_url );
+		$current = self::normalize_url( $current_url );
 		foreach ( $routing_map as $index => $url ) {
-			if ( $current === $url || untrailingslashit( $current ) === untrailingslashit( $url ) ) {
+			if ( self::normalize_url( $url ) === $current ) {
 				$matches[] = $index;
 			}
 		}
 		return $matches;
+	}
+
+	/**
+	 * Comparable form of a page URL: scheme dropped (http and https are the
+	 * same page), host lower-cased with any leading "www." removed, fragment
+	 * dropped, no trailing slash on the path. The query string is part of
+	 * the page's identity (plain permalinks are "/?page_id=12") and is kept
+	 * with its parameters sorted so only their order is ignored. Path case
+	 * is kept.
+	 *
+	 * @param string $url URL to normalize.
+	 * @return string Normalized "host/path?query" string ('' for an empty URL).
+	 */
+	public static function normalize_url( $url ) {
+		$url = trim( (string) $url );
+		if ( '' === $url ) {
+			return '';
+		}
+		$url   = preg_replace( '#^[a-z][a-z0-9+.-]*://#i', '', $url );
+		$url   = preg_replace( '/#.*$/', '', $url );
+		$query = '';
+		$qpos  = strpos( $url, '?' );
+		if ( false !== $qpos ) {
+			$query = substr( $url, $qpos + 1 );
+			$url   = substr( $url, 0, $qpos );
+		}
+		$slash = strpos( $url, '/' );
+		$host  = false === $slash ? $url : substr( $url, 0, $slash );
+		$path  = false === $slash ? '' : substr( $url, $slash );
+		$host  = strtolower( $host );
+		if ( 0 === strpos( $host, 'www.' ) ) {
+			$host = substr( $host, 4 );
+		}
+		$path = untrailingslashit( $path );
+		if ( '' !== $query ) {
+			$params = explode( '&', $query );
+			sort( $params, SORT_STRING );
+			$query = '?' . implode( '&', array_filter( $params, 'strlen' ) );
+			if ( '' === $path ) {
+				$path = '/';
+			}
+		}
+		return $host . $path . $query;
+	}
+
+	/**
+	 * The posts whose URL matches no designated location page.
+	 *
+	 * @param array $posts       List of array( 'title' => string, 'url' => string ).
+	 * @param array $routing_map Output of build_routing_map().
+	 * @return array Subset of $posts (re-indexed) that no location links to.
+	 */
+	public static function unlinked_urls( $posts, $routing_map ) {
+		$unlinked = array();
+		foreach ( (array) $posts as $post ) {
+			if ( ! is_array( $post ) || empty( $post['url'] ) ) {
+				continue;
+			}
+			if ( empty( self::match_url( $routing_map, $post['url'] ) ) ) {
+				$unlinked[] = $post;
+			}
+		}
+		return $unlinked;
 	}
 
 	/**
@@ -98,8 +165,6 @@ class Entisc_Location_Router {
 		if ( '' === $location_url ) {
 			return false;
 		}
-		$loc = trailingslashit( $location_url );
-		$f   = trailingslashit( (string) $filter );
-		return $loc === $f || untrailingslashit( $loc ) === untrailingslashit( $f );
+		return self::normalize_url( $location_url ) === self::normalize_url( $filter );
 	}
 }

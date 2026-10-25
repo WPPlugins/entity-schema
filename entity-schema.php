@@ -3,7 +3,7 @@
  * Plugin Name: Entity Schema
  * Plugin URI: https://entityschema.com
  * Description: LocalBusiness schema with multi-type support (up to 4 @type values), 135+ business types, and FAQ schema. Clean JSON-LD, no dependencies.
- * Version: 2.10.2
+ * Version: 2.10.3
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Author: Entity Schema
@@ -123,7 +123,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 	}
 
 	// Plugin version.
-	define( 'ENTISC_VERSION', '2.10.2' );
+	define( 'ENTISC_VERSION', '2.10.3' );
 
 	define( 'ENTISC_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 	define( 'ENTISC_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -474,31 +474,62 @@ if ( function_exists( 'entisc_fs' ) ) {
 				}
 			}
 
-			// Inner page without Entity Schema FAQ data: nothing on it is ours,
-			// so register no filters at all.
-			if ( ! $front && ! $filter_faq ) {
+			// Location-page rule: on a singular page where Entity Schema
+			// ACTUALLY publishes a location node (same decision as
+			// output_schema(), so an inactive entitlement or a template that
+			// skips the location leaves the other plugin's markup alone), the
+			// other plugin's business-location nodes are duplicates and are
+			// removed by @type: LocalBusiness, its dropdown subtypes and Place.
+			// Its Organization/WebSite/WebPage/Breadcrumb stay, as on every
+			// inner page.
+			$location_page = ! $front && is_singular() && $this->publishes_location_on_current_page();
+
+			// Inner page without Entity Schema FAQ data or a published
+			// location: nothing on it is ours, so register no filters at all.
+			if ( ! $front && ! $filter_faq && ! $location_page ) {
 				if ( $debug ) {
-					$this->debug_log( 'Inner page without Entity Schema FAQs - no filtering applied' );
+					$this->debug_log( 'Inner page without Entity Schema FAQs or location - no filtering applied' );
 				}
 				return;
+			}
+			if ( $debug && $location_page ) {
+				$this->debug_log( 'Entity Schema publishes a location on this page - will filter business-location schema' );
 			}
 
 			// The full owned set (base conflict types + every dropdown business
 			// type + Rank Math's companion 'Place' node), applied uniformly to
-			// ALL three plugin paths — but ONLY on the front page. Inner pages
+			// ALL three plugin paths — but ONLY on the front page. Location
+			// pages use the narrower business-location set. Other inner pages
 			// suppress nothing by @type (the empty set); their only removal is
 			// the FAQPage handled via $filter_faq.
-			$remove_types = $front ? $this->owned_schema_types() : array();
+			if ( $front ) {
+				$remove_types = $this->owned_schema_types();
+			} elseif ( $location_page ) {
+				$remove_types = $this->location_schema_types();
+			} else {
+				$remove_types = array();
+			}
 
-			// Graph names to prevent (for aioseo_schema_graphs filter);
-			// front-page-only for the same reason.
-			$remove_graphs = $front ? array(
-				'Organization',
-				'WebSite',
-				'LocalBusiness',
-				'KnowledgeGraphOrganization',
-				'KnowledgeGraph',
-			) : array();
+			// Graph names to prevent (for aioseo_schema_graphs filter): the
+			// site-level graphs on the front page, only the LocalBusiness
+			// graph (AIOSEO's per-location node) on a location page.
+			// WebSite is deliberately NOT prevented: the SEO plugin's WebSite
+			// stays on the homepage (site-name signal) and the WebPage's
+			// isPartOf resolves to it. The Organization graphs stay prevented;
+			// Entity Schema emits its own Organization under the same
+			// /#organization @id, so the WebSite's publisher resolves to it.
+			if ( $front ) {
+				$remove_graphs = array(
+					'Organization',
+					'LocalBusiness',
+					'KnowledgeGraphOrganization',
+					'KnowledgeGraph',
+				);
+			} elseif ( $location_page ) {
+				$remove_graphs = array( 'LocalBusiness' );
+			} else {
+				$remove_graphs = array();
+			}
 
 			// Filter AIOSEO schema.
 			if ( isset( $this->detected_plugins['aioseo'] ) ) {
@@ -508,8 +539,9 @@ if ( function_exists( 'entisc_fs' ) ) {
 
 				// METHOD 1: Filter the graph list BEFORE schema is built
 				// This prevents Organization/WebSite from even being generated.
-				// Front page only — inner pages keep AIOSEO's graphs intact.
-				if ( $front ) {
+				// Front page and location pages only — other inner pages keep
+				// AIOSEO's graphs intact.
+				if ( ! empty( $remove_graphs ) ) {
 					add_filter(
 						'aioseo_schema_graphs',
 						function ( $graphs ) use ( $remove_graphs, $debug ) {
@@ -554,7 +586,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 				// METHOD 2: Filter the final schema output (belt and suspenders).
 				add_filter(
 					'aioseo_schema_output',
-					function ( $schema ) use ( $remove_types, $filter_faq, $debug ) {
+					function ( $schema ) use ( $remove_types, $filter_faq, $front, $debug ) {
 						if ( $debug ) {
 							$this->debug_log( 'aioseo_schema_output filter called (priority 1)' );
 							$this->debug_log( 'Schema type: ' . gettype( $schema ) );
@@ -564,7 +596,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 							}
 						}
 
-						$filtered = $this->filter_schema( $schema, $remove_types, $filter_faq );
+						$filtered = $this->filter_schema( $schema, $remove_types, $filter_faq, $front ? $this->own_front_page_graph() : array() );
 
 						if ( $debug ) {
 							$this->debug_log( 'Schema AFTER filter: ' . wp_json_encode( $filtered, JSON_PRETTY_PRINT ) );
@@ -579,11 +611,11 @@ if ( function_exists( 'entisc_fs' ) ) {
 				// METHOD 3: Also hook at priority 999 in case something re-adds schema later.
 				add_filter(
 					'aioseo_schema_output',
-					function ( $schema ) use ( $remove_types, $filter_faq, $debug ) {
+					function ( $schema ) use ( $remove_types, $filter_faq, $front, $debug ) {
 						if ( $debug ) {
 							$this->debug_log( 'aioseo_schema_output filter called (priority 999 - late check)' );
 						}
-						return $this->filter_schema( $schema, $remove_types, $filter_faq );
+						return $this->filter_schema( $schema, $remove_types, $filter_faq, $front ? $this->own_front_page_graph() : array() );
 					},
 					999,
 					1
@@ -617,13 +649,14 @@ if ( function_exists( 'entisc_fs' ) ) {
 							$this->debug_log( 'Data keys BEFORE: ' . implode( ', ', array_keys( $data ) ) );
 						}
 
-						// Front page only: remove Organization (publisher), WebSite,
-						// AND any entity Entity Schema owns by @type — this is what
-						// strips Rank Math's Local SEO LocalBusiness, which lives
-						// under its own key rather than 'publisher'. Then clean
+						// Front page only: remove the site-wide node (Rank Math keys
+						// it 'publisher', typed Organization or the Local SEO
+						// business type), WebSite, AND any other entity Entity
+						// Schema owns by @type (the companion 'place'; a location
+						// post's node under its schema-<meta_id> key). Then clean
 						// orphaned refs. Inner pages must keep all of these.
 						if ( $front ) {
-							$data = Entisc_Conflict_Filter::filter_rank_math( $data, $owned_types );
+							$data = Entisc_Conflict_Filter::filter_rank_math( $data, $owned_types, $this->own_front_page_graph() );
 						}
 
 						// Entity Schema owns the FAQPage wherever it has FAQ data.
@@ -640,6 +673,30 @@ if ( function_exists( 'entisc_fs' ) ) {
 					99,
 					2
 				);
+
+				// Location page: Rank Math Pro adds the location post's node,
+				// its companion `place` and a slim publisher at priority 100
+				// (Frontend::add_location_schema), so the business-location
+				// removal must run after that. The priority-99 callback above
+				// is left as is for the front page and FAQ pages.
+				if ( $location_page ) {
+					$location_types = $remove_types;
+					add_filter(
+						'rank_math/json_ld',
+						function ( $data, $jsonld = null ) use ( $location_types, $debug ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
+							if ( ! is_array( $data ) ) {
+								return $data;
+							}
+							$data = Entisc_Conflict_Filter::filter_rank_math_location( $data, $location_types );
+							if ( $debug ) {
+								$this->debug_log( 'rank_math/json_ld location-page filter: keys AFTER: ' . implode( ', ', array_keys( $data ) ) );
+							}
+							return $data;
+						},
+						101,
+						2
+					);
+				}
 			}
 
 			// Filter Yoast schema.
@@ -648,28 +705,19 @@ if ( function_exists( 'entisc_fs' ) ) {
 					$this->debug_log( 'Setting up Yoast filters...' );
 				}
 
-				// METHODS 1 & 2 suppress Yoast's Organization/WebSite generation
-				// entirely — front page only; inner pages must keep them.
+				// METHODS 1 & 2 suppress Yoast's Organization generation entirely
+				// — front page only; inner pages must keep it. The WebSite piece
+				// is kept everywhere (site-name signal, not a business entity);
+				// its publisher is pointed at Entity Schema's Organization by the
+				// reference repair in METHOD 3.
 				if ( $front ) {
-					// METHOD 1: Disable Organization and WebSite pieces entirely
-					// These filters prevent the pieces from being generated at all.
+					// METHOD 1: Disable the Organization piece entirely.
+					// This filter prevents the piece from being generated at all.
 					add_filter(
 						'wpseo_schema_needs_organization',
 						function ( $needs ) use ( $debug ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
 							if ( $debug ) {
 								$this->debug_log( 'wpseo_schema_needs_organization: returning false' );
-							}
-							return false;
-						},
-						1,
-						1
-					);
-
-					add_filter(
-						'wpseo_schema_needs_website',
-						function ( $needs ) use ( $debug ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
-							if ( $debug ) {
-								$this->debug_log( 'wpseo_schema_needs_website: returning false' );
 							}
 							return false;
 						},
@@ -696,15 +744,14 @@ if ( function_exists( 'entisc_fs' ) ) {
 								$this->debug_log( 'Pieces BEFORE: ' . implode( ', ', $piece_types ) );
 							}
 
-							// Filter out Organization and WebSite pieces.
+							// Filter out the Organization piece (the WebSite piece stays).
 							$filtered_pieces = array_filter(
 								$pieces,
 								function ( $piece ) use ( $debug ) {
 									$class_name = get_class( $piece );
 
-									// Check for Organization or WebSite in class name.
-									if ( stripos( $class_name, 'Organization' ) !== false ||
-									stripos( $class_name, 'Website' ) !== false ) {
+									// Check for Organization in the class name.
+									if ( stripos( $class_name, 'Organization' ) !== false ) {
 										if ( $debug ) {
 											$this->debug_log( "Removing Yoast piece: {$class_name}" );
 										}
@@ -745,37 +792,18 @@ if ( function_exists( 'entisc_fs' ) ) {
 							$this->debug_log( 'Schema BEFORE: ' . wp_json_encode( $graph ) );
 						}
 
-						// First, filter out removed schema types ($remove_types is
-						// empty on inner pages, so only FAQPage can go there).
-						$filtered = $this->filter_schema_graph( $graph, $remove_types, $filter_faq );
+						// Filter out removed schema types ($remove_types is empty on
+						// inner pages, so only FAQPage can go there) and repair the
+						// references to removed nodes the same way as for AIOSEO: on
+						// the front page a reference is kept when Entity Schema emits
+						// that @id, remapped to its node of the same type, otherwise
+						// dropped. Inner pages keep Organization/WebSite, so nothing
+						// is orphaned there.
+						$filtered = $this->filter_schema_graph( $graph, $remove_types, $filter_faq, $front ? $this->own_front_page_graph() : array() );
 
 						// filter_schema_graph passes through non-array inputs; bail if we got one.
 						if ( ! is_array( $filtered ) ) {
 							return $filtered;
-						}
-
-						// Then clean orphaned references from remaining items.
-						// Front page only: inner pages keep Organization/WebSite,
-						// so references to them are NOT orphans there.
-						if ( $front ) {
-							foreach ( $filtered as &$item ) {
-								// Remove isPartOf if it references #website (which we removed).
-								if ( isset( $item['isPartOf']['@id'] ) && strpos( $item['isPartOf']['@id'], '#website' ) !== false ) {
-									if ( $debug ) {
-										$this->debug_log( 'Removing orphaned isPartOf reference: ' . $item['isPartOf']['@id'] );
-									}
-									unset( $item['isPartOf'] );
-								}
-
-								// Remove about if it references #organization (which we removed).
-								if ( isset( $item['about']['@id'] ) && strpos( $item['about']['@id'], '#organization' ) !== false ) {
-									if ( $debug ) {
-										$this->debug_log( 'Removing orphaned about reference: ' . $item['about']['@id'] );
-									}
-									unset( $item['about'] );
-								}
-							}
-							unset( $item );
 						}
 
 						if ( $debug ) {
@@ -801,18 +829,6 @@ if ( function_exists( 'entisc_fs' ) ) {
 						1,
 						1
 					);
-
-					add_filter(
-						'wpseo_schema_website',
-						function ( $data ) use ( $debug ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
-							if ( $debug ) {
-								$this->debug_log( 'wpseo_schema_website: returning empty array' );
-							}
-							return array(); // Return empty to prevent output.
-						},
-						1,
-						1
-					);
 				}
 			}
 
@@ -827,9 +843,11 @@ if ( function_exists( 'entisc_fs' ) ) {
 		 * @param array $schema       The schema data to filter.
 		 * @param array $remove_types Schema types to remove.
 		 * @param bool  $filter_faq   Whether to filter FAQPage schema.
+		 * @param array $own_graph    Entity Schema's own nodes on the page, for
+		 *                            repairing references to removed nodes.
 		 * @return array Filtered schema data.
 		 */
-		private function filter_schema( $schema, $remove_types, $filter_faq = false ) {
+		private function filter_schema( $schema, $remove_types, $filter_faq = false, $own_graph = array() ) {
 			if ( empty( $schema ) ) {
 				return $schema;
 			}
@@ -841,7 +859,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 				if ( $debug ) {
 					$this->debug_log( 'Detected plain array format (AIOSEO style) with ' . count( $schema ) . ' items' );
 				}
-				$filtered = $this->filter_schema_graph( $schema, $remove_types, $filter_faq );
+				$filtered = $this->filter_schema_graph( $schema, $remove_types, $filter_faq, $own_graph );
 				// Return filtered array even if empty - don't return null.
 				return $filtered;
 			}
@@ -851,7 +869,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 				if ( $debug ) {
 					$this->debug_log( 'Detected @graph format with ' . count( $schema['@graph'] ) . ' items' );
 				}
-				$schema['@graph'] = $this->filter_schema_graph( $schema['@graph'], $remove_types, $filter_faq );
+				$schema['@graph'] = $this->filter_schema_graph( $schema['@graph'], $remove_types, $filter_faq, $own_graph );
 
 				// If @graph is empty after filtering, check if there are other valuable properties.
 				if ( empty( $schema['@graph'] ) ) {
@@ -906,6 +924,11 @@ if ( function_exists( 'entisc_fs' ) ) {
 		 * pattern; nested location objects are untouched (filtering only
 		 * removes whole graph entries).
 		 *
+		 * WebSite is deliberately NOT owned: it is a site-name signal, not a
+		 * business entity, and Entity Schema emits none of its own, so the SEO
+		 * plugin's WebSite stays on the homepage. Its publisher reference is
+		 * pointed at Entity Schema's Organization by the reference repair.
+		 *
 		 * Used by ALL three plugin paths (AIOSEO, Rank Math, Yoast) so their
 		 * coverage can't drift apart again.
 		 *
@@ -914,7 +937,6 @@ if ( function_exists( 'entisc_fs' ) ) {
 		private function owned_schema_types() {
 			$remove_types = array(
 				'Organization',
-				'WebSite',
 				'LocalBusiness',
 				'Hotel',
 				'Corporation',
@@ -973,6 +995,54 @@ if ( function_exists( 'entisc_fs' ) ) {
 		}
 
 		/**
+		 * The removal set for a page where Entity Schema publishes a location:
+		 * business-location types only. LocalBusiness, every LocalBusiness
+		 * subtype the dropdown offers (including the Healthcare group), and
+		 * Place (Rank Math's companion location node). Never Organization or
+		 * WebSite — those stay on inner pages.
+		 *
+		 * @return string[] @type values.
+		 */
+		private function location_schema_types() {
+			return array_values(
+				array_unique(
+					array_merge(
+						array( 'LocalBusiness', 'Place' ),
+						Entisc_Admin_UI::location_business_type_values()
+					)
+				)
+			);
+		}
+
+		/**
+		 * Whether Entity Schema publishes a location node on the current
+		 * singular page: a stored location designates this URL AND the active
+		 * template actually renders it. This is the same decision
+		 * output_schema() makes, so the conflict manager can never strip the
+		 * other plugin's location markup from a page Entity Schema leaves
+		 * without one (inactive entitlement, non-physical business, a location
+		 * the template skips).
+		 *
+		 * Protected so a harness can stand in for the template path.
+		 *
+		 * @return bool
+		 */
+		protected function publishes_location_on_current_page() {
+			// Cheap exits first: no designated location pages at all, then no
+			// match for this URL.
+			if ( ! is_singular() || empty( $this->get_location_routing_map() ) || empty( $this->get_locations_for_current_page() ) ) {
+				return false;
+			}
+			$this->maybe_load_template();
+			if ( ! $this->template ) {
+				return false;
+			}
+			$loc_schema = $this->get_location_schema_for_current_page();
+			return is_array( $loc_schema )
+				&& ( ! empty( $loc_schema['@type'] ) || ! empty( $loc_schema['@graph'] ) );
+		}
+
+		/**
 		 * Check if a type should be filtered (includes subtype checking).
 		 *
 		 * @param string $type         The schema type to check.
@@ -985,7 +1055,9 @@ if ( function_exists( 'entisc_fs' ) ) {
 				return true;
 			}
 
-			// Check for Organization subtypes that should be filtered.
+			// Organization subtypes: expanded only when Organization itself is
+			// being removed (front page). Location pages remove LocalBusiness
+			// without Organization, so these stay.
 			$organization_subtypes = array(
 				'Airline',
 				'Consortium',
@@ -1002,7 +1074,11 @@ if ( function_exists( 'entisc_fs' ) ) {
 				'ResearchOrganization',
 				'SportsOrganization',
 				'WorkersUnion',
-				// LocalBusiness subtypes.
+			);
+
+			// LocalBusiness subtypes: expanded whenever LocalBusiness is being
+			// removed (front page and location pages).
+			$localbusiness_subtypes = array(
 				'AnimalShelter',
 				'ArchiveOrganization',
 				'AutomotiveBusiness',
@@ -1058,11 +1134,11 @@ if ( function_exists( 'entisc_fs' ) ) {
 				'Winery',
 			);
 
-			// If type is an Organization subtype and we're filtering Organization, filter it.
-			if ( in_array( 'Organization', $remove_types, true ) || in_array( 'LocalBusiness', $remove_types, true ) ) {
-				if ( in_array( $type, $organization_subtypes, true ) ) {
-					return true;
-				}
+			if ( in_array( 'Organization', $remove_types, true ) && in_array( $type, $organization_subtypes, true ) ) {
+				return true;
+			}
+			if ( in_array( 'LocalBusiness', $remove_types, true ) && in_array( $type, $localbusiness_subtypes, true ) ) {
+				return true;
 			}
 
 			return false;
@@ -1074,9 +1150,11 @@ if ( function_exists( 'entisc_fs' ) ) {
 		 * @param array $graph        The graph array to filter.
 		 * @param array $remove_types Schema types to remove.
 		 * @param bool  $filter_faq   Whether to filter FAQPage schema.
+		 * @param array $own_graph    Entity Schema's own nodes on the page, for
+		 *                            repairing references to removed nodes.
 		 * @return array Filtered graph array.
 		 */
-		private function filter_schema_graph( $graph, $remove_types, $filter_faq = false ) {
+		private function filter_schema_graph( $graph, $remove_types, $filter_faq = false, $own_graph = array() ) {
 			if ( ! is_array( $graph ) ) {
 				return $graph;
 			}
@@ -1123,7 +1201,29 @@ if ( function_exists( 'entisc_fs' ) ) {
 				$this->debug_log( "Removed {$removed_count} items from schema graph. Remaining: " . count( $filtered ) );
 			}
 
-			return array_values( $filtered );
+			// Repair references to the removed nodes (e.g. a WebPage `isPartOf`
+			// pointing at the removed WebSite) so no @id dangles: pointed at
+			// Entity Schema's own node of the same @id/type when $own_graph
+			// has one (front page), otherwise dropped.
+			$filtered = array_values( $filtered );
+			if ( $removed_count > 0 ) {
+				$removed = array();
+				foreach ( $graph as $item ) {
+					if ( is_array( $item ) && ! empty( $item['@id'] ) && is_string( $item['@id'] ) && ! in_array( $item, $filtered, true ) ) {
+						$removed[] = array(
+							'@id'   => $item['@id'],
+							'@type' => $item['@type'] ?? '',
+						);
+					}
+				}
+				$filtered = Entisc_Conflict_Filter::remove_dangling_references(
+					$filtered,
+					array_column( $removed, '@id' ),
+					Entisc_Conflict_Filter::reference_map( $removed, $own_graph )
+				);
+			}
+
+			return $filtered;
 		}
 
 		/**
@@ -1907,6 +2007,97 @@ if ( function_exists( 'entisc_fs' ) ) {
 			global $wp;
 			$current_url = trailingslashit( home_url( add_query_arg( array(), $wp->request ) ) );
 			return Entisc_Location_Router::match_url( $this->get_location_routing_map(), $current_url );
+		}
+
+		/**
+		 * The organization graph the active template renders on the front
+		 * page, cached per stored settings + entitlement (the salt keeps cached
+		 * output from outliving a license change in either direction). Shared
+		 * by output_schema() and the conflict manager's reference repair so
+		 * both see the same graph. Caller guarantees $this->template.
+		 *
+		 * @return array|null
+		 */
+		private function get_homepage_schema() {
+			if ( ! $this->template ) {
+				return null;
+			}
+			$cache_key = 'entisc_homepage_schema_' . md5( maybe_serialize( get_option( $this->schema_option, array() ) ) . Entisc_Pro_State::cache_salt() );
+			$schema    = get_transient( $cache_key );
+
+			// Treat any non-array cache hit as a miss (defensive: older
+			// versions or corrupted caches may hold scalars/objects).
+			if ( false === $schema || ! is_array( $schema ) ) {
+				// ALL locations render on the home page, including those that also
+				// have dedicated location pages — intentional duplication of the same
+				// stored data so the home-page org graph never undercounts locations.
+				$schema = $this->template->generate_schema();
+
+				// Cache for 1 hour (invalidated on settings save).
+				if ( ! empty( $schema ) && is_array( $schema ) ) {
+					set_transient( $cache_key, $schema, HOUR_IN_SECONDS );
+				}
+			}
+
+			return is_array( $schema ) ? $schema : null;
+		}
+
+		/**
+		 * Entity Schema's own nodes on the front page, as a flat list, for the
+		 * conflict manager's reference repair: a reference another plugin's
+		 * surviving node held to a node the filter removed is pointed at the
+		 * node here with the same @id or @type (see
+		 * Entisc_Conflict_Filter::reference_map()). Empty when nothing renders.
+		 * Protected so a harness can stand in for the template path.
+		 *
+		 * @return array List of nodes.
+		 */
+		protected function own_front_page_graph() {
+			if ( ! is_front_page() ) {
+				return array();
+			}
+			$this->maybe_load_template();
+			$schema = $this->get_homepage_schema();
+			if ( empty( $schema ) || ! is_array( $schema ) ) {
+				return array();
+			}
+			if ( ! empty( $schema['@graph'] ) && is_array( $schema['@graph'] ) ) {
+				return array_values( $schema['@graph'] );
+			}
+			return ! empty( $schema['@type'] ) ? array( $schema ) : array();
+		}
+
+		/**
+		 * The location schema the active template renders for the current
+		 * singular page (cached per URL + entitlement), or null when the page
+		 * is not a designated location page. Shared by output_schema() and the
+		 * conflict manager's location-page check so both agree on whether a
+		 * location is published here. Caller guarantees $this->template.
+		 *
+		 * @return array|null
+		 */
+		private function get_location_schema_for_current_page() {
+			if ( ! is_singular() || ! $this->template || empty( $this->get_locations_for_current_page() ) ) {
+				return null;
+			}
+			global $wp;
+			$current_url = trailingslashit( home_url( add_query_arg( array(), $wp->request ) ) );
+			$cache_key   = 'entisc_location_schema_' . md5( $current_url . Entisc_Pro_State::cache_salt() );
+			$loc_schema  = get_transient( $cache_key );
+
+			if ( false === $loc_schema || ! is_array( $loc_schema ) ) {
+				$loc_schema = $this->template->generate_schema(
+					array(
+						'location_filter'      => $current_url,
+						'include_organization' => false,
+					)
+				);
+				if ( ! empty( $loc_schema ) && is_array( $loc_schema ) ) {
+					set_transient( $cache_key, $loc_schema, HOUR_IN_SECONDS );
+				}
+			}
+
+			return is_array( $loc_schema ) ? $loc_schema : null;
 		}
 
 		/**
@@ -3010,6 +3201,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 		 *
 		 * @since 2.0.0
 		 */
+
 		private function render_settings_footer() {
 			$version = defined( 'ENTISC_VERSION' ) ? ENTISC_VERSION : '2.1.0';
 
@@ -3116,6 +3308,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 						</ul>
 					</div>
 
+
 					<div class="entisc-info-box" style="margin-top: 20px;">
 						<strong><?php esc_html_e( 'FAQ Schema Management', 'entity-schema' ); ?></strong>
 						<p style="margin: 10px 0 5px 0;"><strong><?php esc_html_e( 'Automatic conflict resolution:', 'entity-schema' ); ?></strong></p>
@@ -3205,26 +3398,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 
 			// Homepage organization schema.
 			if ( is_front_page() && $this->template ) {
-				// Check transient cache first (performance optimization).
-				// The entitlement salt keeps cached output from outliving a
-				// license change in either direction.
-				$cache_key = 'entisc_homepage_schema_' . md5( maybe_serialize( get_option( $this->schema_option, array() ) ) . Entisc_Pro_State::cache_salt() );
-				$schema    = get_transient( $cache_key );
-
-				// Treat any non-array cache hit as a miss (defensive: older
-				// versions or corrupted caches may hold scalars/objects).
-				if ( false === $schema || ! is_array( $schema ) ) {
-					// Cache miss - generate schema.
-					// ALL locations render on the home page, including those that also
-					// have dedicated location pages — intentional duplication of the same
-					// stored data so the home-page org graph never undercounts locations.
-					$schema = $this->template->generate_schema();
-
-					// Cache for 1 hour (invalidated on settings save).
-					if ( ! empty( $schema ) && is_array( $schema ) ) {
-						set_transient( $cache_key, $schema, HOUR_IN_SECONDS );
-					}
-				}
+				$schema = $this->get_homepage_schema();
 
 				if ( ! empty( $schema ) ) {
 					$json = wp_json_encode( $schema, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
@@ -3249,22 +3423,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 			if ( is_singular() && $this->template ) {
 				$matched_locations = $this->get_locations_for_current_page();
 				if ( ! empty( $matched_locations ) ) {
-					global $wp;
-					$current_url = trailingslashit( home_url( add_query_arg( array(), $wp->request ) ) );
-					$cache_key   = 'entisc_location_schema_' . md5( $current_url . Entisc_Pro_State::cache_salt() );
-					$loc_schema  = get_transient( $cache_key );
-
-					if ( false === $loc_schema || ! is_array( $loc_schema ) ) {
-						$loc_schema = $this->template->generate_schema(
-							array(
-								'location_filter'      => $current_url,
-								'include_organization' => false,
-							)
-						);
-						if ( ! empty( $loc_schema ) && is_array( $loc_schema ) ) {
-							set_transient( $cache_key, $loc_schema, HOUR_IN_SECONDS );
-						}
-					}
+					$loc_schema = $this->get_location_schema_for_current_page();
 
 					// Only emit when there is real content (non-empty entity or graph).
 					$has_content = is_array( $loc_schema )

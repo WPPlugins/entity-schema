@@ -4,7 +4,7 @@ Tags: schema, structured data, local seo, faq, seo
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.10.2
+Stable tag: 2.10.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -270,6 +270,17 @@ Note: The Rich Results Test no longer reports FAQ markup. Use the Schema.org Val
 6. Schema output in page source - clean JSON-LD markup without bloat
 
 == Changelog ==
+
+= 2.10.3 - 2026-10-25 =
+* Changed: automatic conflict management now covers location pages. When All in One SEO or Rank Math Pro manages multiple locations, their location markup is removed on pages where Entity Schema publishes that location. Their location pages, content and address blocks keep working.
+* Added: the Tools page lists All in One SEO and Rank Math location pages that aren't linked to an Entity Schema location.
+* Fixed: the Rank Math importer now uses each location's business type instead of the site-wide type.
+* Fixed: the All in One SEO importer now uses each location's business type instead of the global type.
+* Changed: location page URLs now match regardless of http or https, www, or a trailing slash.
+* Fixed: homepage structured data that could reference a node removed by conflict management.
+* Fixed: import screen text is now included in the translation template.
+* Changed: conflict management keeps the SEO plugin's WebSite markup on the homepage and links it to Entity Schema's organization.
+* Changed: tightened input sanitization and database queries in the importer.
 
 = 2.10.2 - 2026-10-10 =
 * Added: full translation support. Admin screens, premium templates, and front-end FAQ output are now translation-ready.

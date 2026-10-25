@@ -1282,6 +1282,41 @@ class Entisc_Admin_UI {
 	}
 
 	/**
+	 * Dropdown optgroups whose values are Organization-side types (not
+	 * LocalBusiness subtypes): the generic Organization group, online-only
+	 * businesses, educational organizations and the Pro Nonprofit group.
+	 * Everything else the dropdown offers is a LocalBusiness subtype or a
+	 * medical type the Healthcare template emits as a place.
+	 *
+	 * @return string[] Optgroup labels.
+	 */
+	private static function organization_side_optgroups() {
+		return array( 'Organization', 'Online Business', 'Education', 'Nonprofit' );
+	}
+
+	/**
+	 * Business-type values that describe a physical business location:
+	 * LocalBusiness and every dropdown subtype of it, including the Pro
+	 * Healthcare group (the Healthcare template emits those as location
+	 * nodes). Organization-side optgroups are excluded. Always the full
+	 * catalog regardless of plan, because this feeds the conflict manager's
+	 * location-page removal set and another plugin's output can use any
+	 * subtype.
+	 *
+	 * @return string[]
+	 */
+	public static function location_business_type_values() {
+		$values = array( 'LocalBusiness' );
+		foreach ( self::get_business_types( true ) as $group => $types ) {
+			if ( ! is_array( $types ) || in_array( $group, self::organization_side_optgroups(), true ) ) {
+				continue;
+			}
+			$values = array_merge( $values, array_keys( $types ) );
+		}
+		return array_values( array_unique( $values ) );
+	}
+
+	/**
 	 * Number of business types in the catalog, derived so user-facing count
 	 * strings can never drift from the real dropdown contents again (shipped
 	 * "150+" strings sat next to a 135-type free catalog for two releases).
