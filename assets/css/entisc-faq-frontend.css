@@ -10,13 +10,13 @@
 }
 
 /* Section Headings - visually separate groups of FAQs.
-   No font-size: renders at the theme's H2 size, matching the theme-
-   inherited question headings below it (h2 > h3/h4 in any sane theme
-   scale, so hierarchy comes from the theme, not the plugin). */
+   Typography (font, weight, size, tracking, transform) is NOT set here:
+   this is a real <h2>, so the theme's own heading rules style it, and the
+   section heading > question heading hierarchy comes from the theme's
+   heading scale. The plugin only supplies spacing and the accent rule. */
 .entisc-faq-section-heading {
     margin: 30px 0 15px 0;
     padding-bottom: 10px;
-    font-weight: 600;
 }
 .entisc-faq-section-heading:first-child {
     margin-top: 0;
@@ -31,32 +31,31 @@
     overflow: hidden;
 }
 /* Heading wrapper around the accordion toggle button (ARIA APG pattern).
-   Questions are natural-language sentences, so theme heading transforms
-   (uppercase, wide tracking) are normalized away — but font-size is
-   deliberately NOT set, so the theme's heading size applies. */
+   No typography is set on the heading: it is a real <hN>, so the theme's
+   heading rules (font, weight, size, tracking, transform) apply and the
+   button below pulls them all down with `inherit`. */
 .entisc-faq-style-accordion .entisc-faq-heading {
     margin: 0;
     padding: 0;
     border: none;
     background: none;
-    font-weight: 600;
-    font-family: inherit;
-    line-height: normal;
-    letter-spacing: normal;
-    text-transform: none;
-    color: inherit;
 }
-/* font-size/font-family: inherit — buttons do NOT inherit typography from
-   the UA stylesheet (~13px system font), so pull the themed size/family
-   down from the wrapping heading explicitly. */
+/* Buttons do NOT inherit typography: the UA stylesheet sets a `font`
+   shorthand on them (~13px system font), which also resets every font
+   longhand (variant/ligatures, style, stretch, ...), and resets
+   letter-spacing and text-transform. `font: inherit` pulls the whole font
+   down from the wrapping theme heading; letter-spacing and text-transform
+   are not part of the shorthand, so they inherit separately. No fixed
+   value is set here: the question looks like the theme's hN. Background
+   and text colour stay plugin-set (dynamic CSS), paired for contrast. */
 .entisc-faq-style-accordion .entisc-faq-question {
     width: 100%;
     padding: 15px 20px;
     border: none;
     text-align: left;
-    font-size: inherit;
-    font-family: inherit;
-    font-weight: 600;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
     cursor: pointer;
     display: flex;
     justify-content: space-between;
@@ -128,17 +127,11 @@
     background: none;
     border: none;
     text-align: left;
-    font-weight: 700;
     cursor: default;
     margin: 0;
-    /* Questions are natural-language sentences: normalize theme heading
-       transforms/tracking, but leave font-size to the theme's heading
-       styles for the chosen hN level. */
-    font-family: inherit;
-    line-height: normal;
-    letter-spacing: normal;
-    text-transform: none;
-    color: inherit;
+    /* No typography or colour here: this is a real <hN>, so the theme's
+       heading rules for the chosen level supply font, weight, size,
+       tracking, transform and colour. */
 }
 .entisc-faq-style-list .entisc-faq-icon {
     display: none;
@@ -168,17 +161,11 @@
     background: none;
     border: none;
     text-align: left;
-    font-weight: 600;
     cursor: default;
     margin: 0;
-    /* Questions are natural-language sentences: normalize theme heading
-       transforms/tracking, but leave font-size to the theme's heading
-       styles for the chosen hN level. */
-    font-family: inherit;
-    line-height: normal;
-    letter-spacing: normal;
-    text-transform: none;
-    color: inherit;
+    /* No typography or colour here: this is a real <hN>, so the theme's
+       heading rules for the chosen level supply font, weight, size,
+       tracking, transform and colour. */
 }
 .entisc-faq-style-minimal .entisc-faq-icon {
     display: none;

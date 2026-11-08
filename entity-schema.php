@@ -3,7 +3,7 @@
  * Plugin Name: Entity Schema
  * Plugin URI: https://entityschema.com
  * Description: LocalBusiness schema with multi-type support (up to 4 @type values), 135+ business types, and FAQ schema. Clean JSON-LD, no dependencies.
- * Version: 2.10.3
+ * Version: 2.10.4
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Author: Entity Schema
@@ -123,7 +123,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 	}
 
 	// Plugin version.
-	define( 'ENTISC_VERSION', '2.10.3' );
+	define( 'ENTISC_VERSION', '2.10.4' );
 
 	define( 'ENTISC_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 	define( 'ENTISC_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -4125,6 +4125,12 @@ if ( function_exists( 'entisc_fs' ) ) {
 			$theme_bg      = $this->get_theme_bg_color();
 			$theme_text    = $this->get_theme_text_color();
 
+			// Heading text colour is only emitted when the shortcode asks for it;
+			// otherwise the theme's own heading colour applies (headings are
+			// real hN elements, so the theme's cascade must win, like the rest
+			// of the heading typography).
+			$text_color_set = is_array( $atts ) && isset( $atts['text_color'] ) && '' !== trim( (string) $atts['text_color'] );
+
 			// Parse shortcode attributes (theme colors as defaults, allow manual
 			// override). style/heading_level default to '' — only an EXPLICITLY
 			// written attribute counts as an override; the built-in defaults
@@ -4152,11 +4158,12 @@ if ( function_exists( 'entisc_fs' ) ) {
 
 			// Store colors for use in CSS output.
 			$this->faq_colors = array(
-				'accent'      => sanitize_hex_color( $atts['accent_color'] ),
-				'bg'          => sanitize_hex_color( $atts['bg_color'] ),
-				'text'        => sanitize_hex_color( $atts['text_color'] ),
-				'answer_bg'   => sanitize_hex_color( $atts['answer_bg'] ),
-				'answer_text' => sanitize_hex_color( $atts['answer_text'] ),
+				'accent'       => sanitize_hex_color( $atts['accent_color'] ),
+				'bg'           => sanitize_hex_color( $atts['bg_color'] ),
+				'text'         => sanitize_hex_color( $atts['text_color'] ),
+				'text_heading' => $text_color_set,
+				'answer_bg'    => sanitize_hex_color( $atts['answer_bg'] ),
+				'answer_text'  => sanitize_hex_color( $atts['answer_text'] ),
 			);
 
 			// Enqueue assets.
@@ -4344,12 +4351,17 @@ if ( function_exists( 'entisc_fs' ) ) {
 			$accent_light = $this->adjust_color_brightness( $colors['accent'], 40 );
 			$bg_hover     = $this->adjust_color_brightness( $colors['bg'], -10 );
 
+			// Heading elements (section heading, list/minimal question headings)
+			// only get a colour when the shortcode's text_color attribute was
+			// written. Otherwise the theme's heading colour applies.
+			$heading_color = ! empty( $colors['text_heading'] ) ? '
+    color: ' . esc_attr( $colors['text'] ) . ';' : '';
+
 			// Build dynamic color CSS only.
 			$dynamic_css = '
 /* Dynamic colors - Section Heading */
 .entisc-faq-section-heading {
-    border-bottom: 2px solid ' . esc_attr( $colors['accent'] ) . ';
-    color: ' . esc_attr( $colors['text'] ) . ';
+    border-bottom: 2px solid ' . esc_attr( $colors['accent'] ) . ';' . $heading_color . '
 }
 
 /* Dynamic colors - Accordion Style */
@@ -4373,18 +4385,16 @@ if ( function_exists( 'entisc_fs' ) ) {
 }';
 
 			$dynamic_css .= '
-/* Dynamic colors - List Style */
-.entisc-faq-style-list .entisc-faq-question {
-    color: ' . esc_attr( $colors['text'] ) . ';
-}
+/* Dynamic colors - List Style */' . ( '' !== $heading_color ? '
+.entisc-faq-style-list .entisc-faq-question {' . $heading_color . '
+}' : '' ) . '
 .entisc-faq-style-list .entisc-faq-answer-content {
     color: ' . esc_attr( $colors['answer_text'] ) . ';
 }
 
 /* Dynamic colors - Minimal Style */
 .entisc-faq-style-minimal .entisc-faq-question {
-    border-bottom-color: ' . esc_attr( $accent_light ) . ';
-    color: ' . esc_attr( $colors['text'] ) . ';
+    border-bottom-color: ' . esc_attr( $accent_light ) . ';' . $heading_color . '
 }
 .entisc-faq-style-minimal .entisc-faq-answer-content {
     color: ' . esc_attr( $colors['answer_text'] ) . ';

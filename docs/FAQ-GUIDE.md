@@ -31,7 +31,7 @@ FAQ Schema (FAQPage structured data) is markup that tells search engines "this p
 ✓ **Unlimited FAQs** - Add as many questions as you need, no artificial limits
 ✓ **Drag-and-Drop Reordering** - Rearrange questions without deleting/recreating
 ✓ **Multiple Display Styles** - List (the default), accordion, and minimal layouts
-✓ **Automatic Theme Matching** - FAQs inherit your theme's colors and font sizing automatically
+✓ **Automatic Theme Matching** - FAQs use your theme's heading typography and heading color automatically
 ✓ **Clean Schema Output** - Properly formatted, valid FAQPage JSON-LD
 ✓ **Conflict Management** - Works with your existing SEO plugin
 
@@ -279,8 +279,9 @@ Entity Schema automatically detects your WordPress theme's colors and applies th
 **What gets detected:**
 - Primary/accent colors
 - Background colors
-- Text colors
 - Hover states (automatically calculated)
+
+Question headings and the section heading use your theme's heading color. To set a fixed color, add `text_color` to the shortcode, for example `[entisc_faq text_color="#222222"]`. Accordion question buttons keep a background and text color that Entity Schema picks from your theme, so the text stays readable on the button.
 
 **Supported themes:**
 - All themes using WordPress Customizer color settings
@@ -292,13 +293,7 @@ Your FAQs look like they were custom-designed for your site.
 
 ### Automatic Theme Typography
 
-FAQ text also inherits your theme's typography — no configuration needed:
-
-- **Questions** use your theme's heading size for whichever heading level you selected (H2, H3, or H4), in your theme's font family
-- **Answers** use your theme's body text size and font family
-- **Readability guardrail:** decorative heading treatments some themes apply (UPPERCASE transforms, wide letter-spacing) are normalized away, because FAQ questions are full sentences, not short display headings
-
-Font weight is set by the plugin (semi-bold/bold questions) so questions stay visually distinct from answers regardless of theme.
+FAQ questions and the FAQ section heading are real HTML headings, at the level chosen in the FAQ heading level setting. Entity Schema doesn't set a font, weight, size, line height, letter spacing or text transform on them, so they look like the other headings of that level on your site. In the accordion style, each question sits in a button inside the heading, and the button takes its typography from that heading.
 
 ### Manual Color Override
 
@@ -311,7 +306,7 @@ Want custom colors? Use shortcode attributes:
 **Available color attributes:**
 - `accent_color` - Primary color (borders, icons)
 - `bg_color` - Background color
-- `text_color` - Question text color
+- `text_color` - Fixed color for question headings and the section heading, and the text color of accordion question buttons
 - `answer_bg` - Answer background color
 - `answer_text` - Answer text color
 
