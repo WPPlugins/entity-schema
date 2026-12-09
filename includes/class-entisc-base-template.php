@@ -1258,6 +1258,17 @@ abstract class Entisc_Base_Template {
 	}
 
 	/**
+	 * The @id of the business entity this template's homepage graph renders,
+	 * which Person nodes reference via worksFor. Templates whose main node is
+	 * not #organization (Casino's is #casino) override this.
+	 *
+	 * @return string
+	 */
+	public function business_entity_id() {
+		return trailingslashit( home_url() ) . '#organization';
+	}
+
+	/**
 	 * Build the About/Team page node list: included founder Person nodes
 	 * (same @ids as their homepage rendering, so both merge into one
 	 * entity, plus a worksFor back-reference the homepage direction makes
@@ -1272,9 +1283,10 @@ abstract class Entisc_Base_Template {
 	 * @return array Top-level nodes for the About page (empty when nothing renders).
 	 */
 	public function build_team_graph( $data ) {
-		$base_id = trailingslashit( home_url() );
-		$taken   = array();
-		$nodes   = array();
+		$base_id   = trailingslashit( home_url() );
+		$entity_id = $this->business_entity_id();
+		$taken     = array();
+		$nodes     = array();
 
 		if ( ! empty( $data['team_include_founders'] ) ) {
 			$founders = $this->build_founder_nodes( $data );
@@ -1284,7 +1296,7 @@ abstract class Entisc_Base_Template {
 				// On the About page the org node is absent, so add the same
 				// worksFor back-reference team members carry; the @id is
 				// untouched, so both renderings remain one entity.
-				$node['worksFor'] = array( '@id' => $base_id . '#organization' );
+				$node['worksFor'] = array( '@id' => $entity_id );
 				$nodes[]          = $node;
 				// Reserve the founder's slug so a same-named team member
 				// suffixes instead of colliding.
@@ -1301,7 +1313,7 @@ abstract class Entisc_Base_Template {
 				$slug   = $this->claim_person_slug( $member['name'], $taken, 'team-member' );
 				$person = $this->person_node_from_row( $member, $base_id . '#person-' . $slug );
 
-				$person['worksFor'] = array( '@id' => $base_id . '#organization' );
+				$person['worksFor'] = array( '@id' => $entity_id );
 
 				if ( ! empty( $member['knows_about'] ) && is_string( $member['knows_about'] ) ) {
 					$topics = array();
@@ -1995,6 +2007,162 @@ abstract class Entisc_Base_Template {
 	 */
 	protected function sanitize_textarea( $text ) {
 		return sanitize_textarea_field( $text );
+	}
+
+	/**
+	 * Merge URLs into a node's sameAs, keeping what the node already has.
+	 *
+	 * Existing entries come first, in their order; new URLs follow in theirs.
+	 * Exact duplicates are dropped and blank or non-string values skipped. A
+	 * node that ends up with no URLs is returned unchanged, so callers can
+	 * pass an empty list without creating an empty sameAs.
+	 *
+	 * @param array $node Schema node.
+	 * @param mixed $urls URLs to add (list of strings).
+	 * @return array The node.
+	 */
+	protected static function merge_same_as( array $node, $urls ) {
+		$merged = array();
+		$seen   = array();
+		$add    = static function ( $url ) use ( &$merged, &$seen ) {
+			if ( ! is_string( $url ) || '' === trim( $url ) ) {
+				return;
+			}
+			$url = esc_url( trim( $url ) );
+			if ( '' === $url || isset( $seen[ $url ] ) ) {
+				return;
+			}
+			$seen[ $url ] = true;
+			$merged[]     = $url;
+		};
+
+		foreach ( (array) ( $node['sameAs'] ?? array() ) as $url ) {
+			$add( $url );
+		}
+		foreach ( (array) $urls as $url ) {
+			$add( $url );
+		}
+
+		if ( ! empty( $merged ) ) {
+			$node['sameAs'] = $merged;
+		}
+		return $node;
+	}
+
+	/**
+	 * =========================================================================
+	 * LISTING PROFILES (per-location sameAs)
+	 * =========================================================================
+	 */
+
+	/**
+	 * Sanitize a submitted list of listing profile URLs.
+	 *
+	 * Links to a location's pages on listing and review sites (Yelp,
+	 * TripAdvisor, Healthgrades...). Each entry is trimmed and must be an
+	 * absolute http or https URL; anything else (javascript:, ftp:, mailto:,
+	 * scheme-relative) is dropped. esc_url_raw() is limited to http/https.
+	 * Empty rows and exact duplicates are skipped. No domain allowlist.
+	 *
+	 * @param mixed $raw Submitted value (list of strings).
+	 * @return string[] Clean URLs, re-indexed.
+	 */
+	public static function sanitize_listing_profiles( $raw ) {
+		if ( ! is_array( $raw ) ) {
+			return array();
+		}
+		$clean = array();
+		foreach ( $raw as $url ) {
+			if ( ! is_string( $url ) ) {
+				continue;
+			}
+			$url = trim( $url );
+			if ( '' === $url || ! preg_match( '#^https?://[^/\s]+#i', $url ) ) {
+				continue;
+			}
+			$url = esc_url_raw( $url, array( 'http', 'https' ) );
+			if ( '' !== $url && ! in_array( $url, $clean, true ) ) {
+				$clean[] = $url;
+			}
+		}
+		return $clean;
+	}
+
+	/**
+	 * Render the "Listing profiles" repeatable URL field.
+	 *
+	 * Starts with no rows (like the per-location service areas), so an
+	 * untouched location posts nothing and the max_input_vars budget is
+	 * unchanged. Rows are added from the shared row template
+	 * (render_listing_profile_row_template()) by the delegated handler in
+	 * entisc-admin-media.js, which reads the input name prefix from
+	 * data-name-base. Inside a location clone template the prefix carries
+	 * {{INDEX}}, which the location clone replaces.
+	 *
+	 * @param string   $name_base Input name prefix, e.g. "entisc_schema_data[locations][0][listing_profiles]".
+	 * @param string[] $urls      Saved URLs.
+	 * @param string   $help      Help text shown under the field.
+	 */
+	protected function render_listing_profiles_field( $name_base, $urls, $help ) {
+		$urls = is_array( $urls ) ? array_values( array_filter( $urls, 'is_string' ) ) : array();
+		?>
+		<div class="entisc-field entisc-listing-profiles" data-name-base="<?php echo esc_attr( $name_base ); ?>">
+			<label><?php esc_html_e( 'Listing profiles', 'entity-schema' ); ?></label>
+			<div class="entisc-listing-profile-items">
+				<?php
+				foreach ( $urls as $lindex => $url ) {
+					$this->render_listing_profile_row( $name_base . '[' . $lindex . ']', $url );
+				}
+				?>
+			</div>
+			<button type="button" class="button button-small entisc-add-listing-profile">
+				<span class="dashicons dashicons-plus-alt"></span> <?php esc_html_e( 'Add Listing Profile', 'entity-schema' ); ?>
+			</button>
+			<small style="display:block;"><?php echo esc_html( $help ); ?></small>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render ONE listing profile URL row.
+	 *
+	 * @param string $name Full input name (or '{{NAME}}' in the row template).
+	 * @param string $url  Saved URL.
+	 */
+	protected function render_listing_profile_row( $name, $url = '' ) {
+		?>
+		<div class="entisc-listing-profile-item" style="display:flex; gap:8px; align-items:center; margin-bottom:6px;">
+			<input type="url" style="flex:1; max-width:500px;" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( $url ); ?>" placeholder="https://www.yelp.com/biz/...">
+			<button type="button" class="button button-small button-link-delete entisc-remove-listing-profile"><?php esc_html_e( 'Remove', 'entity-schema' ); ?></button>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Print the row template the "Add Listing Profile" button clones. Printed
+	 * once per settings page, outside any location clone template (a nested
+	 * script element would end the outer one).
+	 */
+	protected function render_listing_profile_row_template() {
+		?>
+		<script type="text/template" id="entisc-listing-profile-row-template">
+			<?php $this->render_listing_profile_row( '{{NAME}}', '' ); ?>
+		</script>
+		<?php
+	}
+
+	/**
+	 * Render the per-location field for a location row.
+	 *
+	 * @param int|string $index    Location index (or '{{INDEX}}' in a clone template).
+	 * @param array      $location Location row.
+	 */
+	protected function render_location_listing_profiles( $index, $location = array() ) {
+		$this->render_listing_profiles_field(
+			$this->option_name . '[locations][' . $index . '][listing_profiles]',
+			$location['listing_profiles'] ?? array(),
+			__( "Links to this location's pages on listing and review sites such as Yelp, TripAdvisor or Healthgrades. Social media profiles for the whole business go in the Social Media Profiles section.", 'entity-schema' )
+		);
 	}
 
 	/**

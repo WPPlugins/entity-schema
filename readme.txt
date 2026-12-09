@@ -2,9 +2,9 @@
 Contributors: scottgutelius
 Tags: schema, structured data, local seo, faq, seo
 Requires at least: 6.2
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.10.4
+Stable tag: 2.10.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,11 +33,12 @@ Entity Schema gives WordPress sites multi-type LocalBusiness schema (up to 4 @ty
 ✓ Operating hours configuration
 ✓ Service areas (City, State, Country, or AdministrativeArea)
 ✓ Social media profiles integration
+✓ Listing profiles: links to each location's pages on listing and review sites such as Yelp or TripAdvisor
 ✓ Logo and image support
 ✓ Contact information and phone numbers
 
 **FAQ Schema**
-✓ Unlimited FAQs per page/post
+✓ Unlimited FAQs per page, post or custom post type
 ✓ Drag-and-drop reordering
 ✓ Three display styles: list (default), accordion, and minimal
 ✓ List default keeps every answer visible, which Google recommends for "Read more" links in search results
@@ -270,6 +271,15 @@ Note: The Rich Results Test no longer reports FAQ markup. Use the Schema.org Val
 6. Schema output in page source - clean JSON-LD markup without bloat
 
 == Changelog ==
+
+= 2.10.5 - 2026-11-27 =
+* New: Each location has a Listing profiles field for links to that location's pages on listing and review sites such as Yelp, TripAdvisor or Healthgrades. The links are output in that location's sameAs. On the Casino template, the field holds listing pages for the casino itself.
+* Improved: The FAQ editor now appears on custom post types and every other public post type except media attachments. Developers can change the list with the entisc_faq_post_types filter.
+* Fixed: On inner pages, location and team references to the business no longer point at a missing node. When nothing else on the page defines the business, Entity Schema adds a compact copy of it.
+* Fixed: When Yoast SEO or Rank Math is set to represent a person, Entity Schema no longer removes or alters that plugin's Person node.
+* Fixed: Casino template references to the business, including team, founders and the Yoast SEO and AIOSEO homepage links, now point at the casino's business node.
+* Fixed: Nonprofit sites with a single location now output that location's Google Business Profile URL.
+* Fixed: With no business name entered, Entity Schema no longer suppresses the SEO plugin's homepage Organization, and no longer outputs references to a business node that isn't on the page.
 
 = 2.10.4 - 2026-11-08 =
 * Changed: FAQ question headings, section headings and accordion questions now inherit the theme's heading typography (font, weight, size, line height, letter spacing, text transform) and heading color instead of plugin-set values, so existing sites may see FAQ headings change to match their other headings. Accordion buttons keep their plugin background and text color. Pass text_color on the shortcode to set a fixed heading color.

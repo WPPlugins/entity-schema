@@ -2,14 +2,14 @@
 # This file is distributed under the GPL v2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Entity Schema 2.10.4\n"
+"Project-Id-Version: Entity Schema 2.10.5\n"
 "Report-Msgid-Bugs-To: https://entityschema.com\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-08T19:44:48+00:00\n"
+"POT-Creation-Date: 2026-11-27T23:28:09+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: entity-schema\n"
@@ -19,6 +19,8 @@ msgstr ""
 #: entity-schema.php
 #: entity-schema.php:1347
 #: entity-schema.php:1348
+#: entity-schema.php:1404
+#: entity-schema.php:1405
 msgid "Entity Schema"
 msgstr ""
 
@@ -34,101 +36,127 @@ msgstr ""
 
 #: entity-schema.php:1289
 #: entity-schema.php:1332
+#: entity-schema.php:1346
+#: entity-schema.php:1389
 msgid "Entity Schema Error:"
 msgstr ""
 
 #: entity-schema.php:1290
+#: entity-schema.php:1347
 msgid "Universal template file is missing. Please reinstall the plugin."
 msgstr ""
 
 #: entity-schema.php:1333
+#: entity-schema.php:1390
 msgid "Template class not available. Please reinstall the plugin."
 msgstr ""
 
 #: entity-schema.php:1359
 #: entity-schema.php:1360
+#: entity-schema.php:1416
+#: entity-schema.php:1417
 msgid "Settings"
 msgstr ""
 
 #: entity-schema.php:1368
 #: entity-schema.php:1369
 #: entity-schema.php:3689
+#: entity-schema.php:1425
+#: entity-schema.php:1426
+#: entity-schema.php:3793
 msgid "Tools"
 msgstr ""
 
 #: entity-schema.php:1379
 #: includes/import/class-entisc-import-admin.php:66
+#: entity-schema.php:1436
 msgid "Import Schema Data"
 msgstr ""
 
 #: entity-schema.php:1380
 #: includes/import/class-entisc-import-admin.php:380
+#: entity-schema.php:1437
 msgid "Import"
 msgstr ""
 
 #: entity-schema.php:1407
+#: entity-schema.php:1464
 msgid "You do not have permission to perform this action."
 msgstr ""
 
 #: entity-schema.php:2485
 #: templates/class-entisc-universal-template.php:192
+#: entity-schema.php:2589
 msgid "Please select a business type first."
 msgstr ""
 
 #: entity-schema.php:2486
 #: templates/class-entisc-universal-template.php:193
+#: entity-schema.php:2590
 msgid "Switching templates changes which fields this form shows. Settings specific to your current template are kept and will return if you switch back. Per-location details the new template doesn't have, such as pharmacy hours or location images, will not be kept. Continue?"
 msgstr ""
 
 #: entity-schema.php:2502
+#: entity-schema.php:2606
 msgid "Please fill in Monday's hours first."
 msgstr ""
 
 #: entity-schema.php:2503
+#: entity-schema.php:2607
 msgid "Hours copied to all days!"
 msgstr ""
 
 #: entity-schema.php:2504
+#: entity-schema.php:2608
 msgid "Are you sure you want to remove this location?"
 msgstr ""
 
 #: entity-schema.php:2505
+#: entity-schema.php:2609
 msgid "Hours copied successfully!"
 msgstr ""
 
 #: entity-schema.php:2506
+#: entity-schema.php:2610
 msgid "Please set Monday's hours first."
 msgstr ""
 
 #: entity-schema.php:2507
 #: templates/class-entisc-universal-template.php:191
+#: entity-schema.php:2611
 msgid "Remove this service area?"
 msgstr ""
 
 #: entity-schema.php:2508
+#: entity-schema.php:2612
 msgid "Pharmacy hours copied successfully!"
 msgstr ""
 
 #: entity-schema.php:2509
+#: entity-schema.php:2613
 msgid "Please set Monday's pharmacy hours first."
 msgstr ""
 
 #: entity-schema.php:2510
 #: templates/class-entisc-universal-template.php:189
+#: entity-schema.php:2614
 msgid "Remove this location?"
 msgstr ""
 
 #: entity-schema.php:2511
+#: entity-schema.php:2615
 msgid "Remove this program?"
 msgstr ""
 
 #. translators: %d is the program number (e.g., 1, 2, 3).
 #: entity-schema.php:2515
+#: entity-schema.php:2619
 #, php-format
 msgid "Program %d"
 msgstr ""
 
 #: entity-schema.php:2516
+#: entity-schema.php:2620
 msgid "Program"
 msgstr ""
 
@@ -140,106 +168,137 @@ msgstr ""
 #: includes/class-entisc-base-template.php:742
 #: includes/class-entisc-base-template.php:1153
 #: includes/class-entisc-base-template.php:1184
+#: includes/class-entisc-base-template.php:2124
+#: entity-schema.php:2621
+#: entity-schema.php:4322
+#: entity-schema.php:4480
+#: entity-schema.php:4513
+#: includes/class-entisc-base-template.php:2136
 msgid "Remove"
 msgstr ""
 
 #: entity-schema.php:2518
+#: entity-schema.php:2622
 msgid "Program Name"
 msgstr ""
 
 #: entity-schema.php:2519
+#: entity-schema.php:2623
 msgid "Program Description"
 msgstr ""
 
 #: entity-schema.php:2520
+#: entity-schema.php:2624
 msgid "Program URL (Optional)"
 msgstr ""
 
 #: entity-schema.php:2521
+#: entity-schema.php:2625
 msgid "Area Served (Optional)"
 msgstr ""
 
 #: entity-schema.php:2522
+#: entity-schema.php:2626
 msgid "e.g., Santa Fe, Northern New Mexico"
 msgstr ""
 
 #: entity-schema.php:2955
 #: includes/class-entisc-base-template.php:561
-#: templates/class-entisc-universal-template.php:1144
+#: templates/class-entisc-universal-template.php:1158
+#: entity-schema.php:3059
 msgid "Change Image"
 msgstr ""
 
 #: entity-schema.php:2956
 #: includes/class-entisc-base-template.php:561
 #: templates/class-entisc-universal-template.php:212
-#: templates/class-entisc-universal-template.php:1144
+#: templates/class-entisc-universal-template.php:1158
+#: entity-schema.php:3060
 msgid "Select from Media Library"
 msgstr ""
 
 #: entity-schema.php:2957
+#: entity-schema.php:3061
 msgid "Monday hours copied to all days!"
 msgstr ""
 
 #: entity-schema.php:2958
+#: entity-schema.php:3062
 msgid "Select Image"
 msgstr ""
 
 #: entity-schema.php:2959
+#: entity-schema.php:3063
 msgid "Use this image"
 msgstr ""
 
 #: entity-schema.php:3005
+#: entity-schema.php:3109
 msgid "Entity Schema: Premium features are inactive."
 msgstr ""
 
 #: entity-schema.php:3006
+#: entity-schema.php:3110
 msgid "Your site is currently outputting basic LocalBusiness schema for the first location only. Your saved settings — including your business type, additional locations, and premium-only fields — are preserved and will be restored when your license is active again."
 msgstr ""
 
 #: entity-schema.php:3024
+#: entity-schema.php:3128
 msgid "Entity Schema: Save blocked — data truncation detected."
 msgstr ""
 
 #. translators: %d: max_input_vars value
 #: entity-schema.php:3028
+#: entity-schema.php:3132
 #, php-format
 msgid "Your server's PHP configuration (max_input_vars = %d) cannot handle the current number of locations. Your previous data has been preserved and no changes were saved. To resolve this, ask your hosting provider to increase the max_input_vars PHP setting, or reduce the number of locations."
 msgstr ""
 
 #: entity-schema.php:3041
 #: entity-schema.php:3110
+#: entity-schema.php:3145
+#: entity-schema.php:3214
 msgid "Universal Schema Builder"
 msgstr ""
 
 #: entity-schema.php:3045
 #: entity-schema.php:3203
+#: entity-schema.php:3149
+#: entity-schema.php:3307
 msgid "Casino/Resort"
 msgstr ""
 
 #: entity-schema.php:3046
 #: entity-schema.php:3191
 #: includes/class-entisc-admin-ui.php:1005
+#: entity-schema.php:3150
+#: entity-schema.php:3295
 msgid "Healthcare"
 msgstr ""
 
 #: entity-schema.php:3047
 #: entity-schema.php:3197
 #: includes/class-entisc-admin-ui.php:1006
+#: entity-schema.php:3151
+#: entity-schema.php:3301
 msgid "Nonprofit"
 msgstr ""
 
 #: entity-schema.php:3056
+#: entity-schema.php:3160
 msgid "Template switched. Settings specific to your previous template are kept and will return if you switch back. Per-location details this template doesn't have will not be kept."
 msgstr ""
 
 #. translators: 1: old business type, 2: old template name
 #: entity-schema.php:3061
+#: entity-schema.php:3165
 #, php-format
 msgid "Previous: %1$s (%2$s)"
 msgstr ""
 
 #. translators: 1: new business type, 2: new template name
 #: entity-schema.php:3067
+#: entity-schema.php:3171
 #, php-format
 msgid "Current: %1$s (%2$s)"
 msgstr ""
@@ -247,539 +306,681 @@ msgstr ""
 #: entity-schema.php:3081
 #: includes/class-entisc-admin-ui.php:1456
 #: templates/class-entisc-universal-template.php:400
+#: entity-schema.php:3185
 msgid "Custom Business Type"
 msgstr ""
 
 #. translators: %s: the custom business type value
 #: entity-schema.php:3085
+#: entity-schema.php:3189
 msgid "Warning:"
 msgstr ""
 
 #. translators: %s: the custom business type value
 #: entity-schema.php:3085
+#: entity-schema.php:3189
 #, php-format
 msgid "The custom business type \"%s\" may not be a valid Schema.org type."
 msgstr ""
 
 #: entity-schema.php:3088
+#: entity-schema.php:3192
 msgid "Please verify your custom type at <a href=\"https://schema.org/LocalBusiness\" target=\"_blank\">schema.org/LocalBusiness</a> to ensure it's recognized by search engines."
 msgstr ""
 
 #: entity-schema.php:3089
+#: entity-schema.php:3193
 msgid "If you're unsure, consider using one of the predefined business types from the dropdown instead."
 msgstr ""
 
 #: entity-schema.php:3104
+#: entity-schema.php:3208
 msgid "Welcome to Entity Schema!"
 msgstr ""
 
 #: entity-schema.php:3107
+#: entity-schema.php:3211
 msgid "Professional schema markup features:"
 msgstr ""
 
 #. translators: %d: number of business types in the catalog
 #: entity-schema.php:3114
+#: entity-schema.php:3218
 #, php-format
 msgid "Flexible template supporting %d+ business types"
 msgstr ""
 
 #: entity-schema.php:3119
+#: entity-schema.php:3223
 msgid "FAQ Schema"
 msgstr ""
 
 #: entity-schema.php:3119
+#: entity-schema.php:3223
 msgid "Drag-and-drop reordering with section headings"
 msgstr ""
 
 #: entity-schema.php:3120
+#: entity-schema.php:3224
 msgid "Conflict Management"
 msgstr ""
 
 #: entity-schema.php:3120
+#: entity-schema.php:3224
 msgid "Works seamlessly with popular SEO plugins"
 msgstr ""
 
 #: entity-schema.php:3121
+#: entity-schema.php:3225
 msgid "Service Areas"
 msgstr ""
 
 #: entity-schema.php:3121
+#: entity-schema.php:3225
 msgid "Define the cities, states, or regions you serve"
 msgstr ""
 
 #: entity-schema.php:3125
+#: entity-schema.php:3229
 msgid "Get Started"
 msgstr ""
 
 #: entity-schema.php:3126
+#: entity-schema.php:3230
 msgid "View Documentation"
 msgstr ""
 
 #: entity-schema.php:3148
+#: entity-schema.php:3252
 msgid "Entity Schema migrated your stored data. These values were kept but should be reviewed:"
 msgstr ""
 
 #: entity-schema.php:3153
+#: entity-schema.php:3257
 msgid "Dismiss"
 msgstr ""
 
 #. translators: %s: comma-separated list of missing fields
 #: entity-schema.php:3161
 #: entity-schema.php:3430
+#: entity-schema.php:3265
+#: entity-schema.php:3534
 msgid "Entity Schema:"
 msgstr ""
 
 #: entity-schema.php:3161
+#: entity-schema.php:3265
 msgid "SEO plugins detected. Enable conflict management to prevent duplicate schema."
 msgstr ""
 
 #: entity-schema.php:3162
+#: entity-schema.php:3266
 msgid "Manage conflicts"
 msgstr ""
 
 #: entity-schema.php:3192
 #: entity-schema.php:3198
 #: entity-schema.php:3210
+#: entity-schema.php:3296
+#: entity-schema.php:3302
+#: entity-schema.php:3314
 msgid "locations"
 msgstr ""
 
 #: entity-schema.php:3204
+#: entity-schema.php:3308
 msgid "restaurant/amenity entries"
 msgstr ""
 
 #: entity-schema.php:3209
+#: entity-schema.php:3313
 msgid "Universal"
 msgstr ""
 
 #: entity-schema.php:3299
+#: entity-schema.php:3403
 msgid "Entity Schema: Location limit reached."
 msgstr ""
 
 #. translators: 1: max_input_vars value, 2: current count, 3: unit (locations/entries), 4: template name, 5: ceiling
 #: entity-schema.php:3303
+#: entity-schema.php:3407
 #, php-format
 msgid "Your server's PHP configuration (max_input_vars = %1$d) cannot safely save all %2$d %3$s with the %4$s template (maximum ~%5$d). Saving now may result in data loss. Before making changes, ask your hosting provider to increase the max_input_vars PHP setting, or remove %3$s to return below the safe limit."
 msgstr ""
 
 #: entity-schema.php:3317
+#: entity-schema.php:3421
 msgid "Entity Schema: Location limit approaching."
 msgstr ""
 
 #. translators: 1: max_input_vars value, 2: ceiling, 3: unit (locations/entries), 4: template name, 5: current count
 #: entity-schema.php:3321
+#: entity-schema.php:3425
 #, php-format
 msgid "Your server's PHP configuration (max_input_vars = %1$d) allows approximately %2$d %3$s with the %4$s template. You currently have %5$d. Adding more may cause data loss on save. To support additional %3$s, ask your hosting provider to increase the max_input_vars PHP setting."
 msgstr ""
 
 #: entity-schema.php:3359
+#: entity-schema.php:3463
 msgid "Business Description"
 msgstr ""
 
 #: entity-schema.php:3397
+#: entity-schema.php:3501
 msgid "Complete Address (street, city, state)"
 msgstr ""
 
 #: entity-schema.php:3416
+#: entity-schema.php:3520
 msgid "Phone Number"
 msgstr ""
 
 #. translators: %s: comma-separated list of missing fields
 #: entity-schema.php:3430
+#: entity-schema.php:3534
 #, php-format
 msgid "Settings saved. For a more complete business entity, consider adding: %s"
 msgstr ""
 
 #: entity-schema.php:3433
+#: entity-schema.php:3537
 msgid "Test your schema at"
 msgstr ""
 
 #: entity-schema.php:3433
 #: entity-schema.php:3519
+#: entity-schema.php:3537
+#: entity-schema.php:3623
 msgid "Google Rich Results Test"
 msgstr ""
 
 #: entity-schema.php:3451
+#: entity-schema.php:3555
 msgid "Permission denied"
 msgstr ""
 
 #: entity-schema.php:3472
+#: entity-schema.php:3576
 msgid "Features:"
 msgstr ""
 
 #. translators: %d: number of business types in the catalog
 #: entity-schema.php:3476
+#: entity-schema.php:3580
 #, php-format
 msgid "Drag-and-drop FAQ reordering, conflict management, service areas, and %d+ supported business types."
 msgstr ""
 
 #: entity-schema.php:3484
+#: entity-schema.php:3588
 msgid "Business Schema Configuration"
 msgstr ""
 
 #: entity-schema.php:3497
+#: entity-schema.php:3601
 msgid "Settings saved!"
 msgstr ""
 
 #: entity-schema.php:3497
+#: entity-schema.php:3601
 msgid "Your schema configuration has been updated."
 msgstr ""
 
 #: entity-schema.php:3507
 #: templates/class-entisc-universal-template.php:541
 #: templates/class-entisc-universal-template.php:585
-#: templates/class-entisc-universal-template.php:998
-#: templates/class-entisc-universal-template.php:1029
-#: templates/class-entisc-universal-template.php:1204
-#: templates/class-entisc-universal-template.php:1239
-#: templates/class-entisc-universal-template.php:1252
-#: templates/class-entisc-universal-template.php:1322
+#: templates/class-entisc-universal-template.php:1012
+#: templates/class-entisc-universal-template.php:1043
+#: templates/class-entisc-universal-template.php:1218
+#: templates/class-entisc-universal-template.php:1253
+#: templates/class-entisc-universal-template.php:1266
+#: templates/class-entisc-universal-template.php:1336
+#: entity-schema.php:3611
 msgid "Save All Changes"
 msgstr ""
 
 #: entity-schema.php:3510
+#: entity-schema.php:3614
 msgid "Error:"
 msgstr ""
 
 #: entity-schema.php:3510
+#: entity-schema.php:3614
 msgid "Template class not loaded properly. Please refresh the page or contact support."
 msgstr ""
 
 #: entity-schema.php:3516
+#: entity-schema.php:3620
 msgid "Validation & Testing"
 msgstr ""
 
 #: entity-schema.php:3517
+#: entity-schema.php:3621
 msgid "After saving your configuration, test your schema with these tools:"
 msgstr ""
 
 #: entity-schema.php:3520
+#: entity-schema.php:3624
 msgid "Schema.org Validator"
 msgstr ""
 
 #: entity-schema.php:3544
+#: entity-schema.php:3648
 msgid "The import module could not be loaded."
 msgstr ""
 
 #. translators: %1$s: name of the other SEO plugin (used twice)
 #: entity-schema.php:3650
+#: entity-schema.php:3754
 #, php-format
 msgid "These location pages from %1$s aren't linked to an Entity Schema location, so they still publish %1$s's location markup. To have Entity Schema describe a location on its page, add the page URL to that location in Entity Schema's settings."
 msgstr ""
 
 #: entity-schema.php:3674
+#: entity-schema.php:3778
 msgid "Documentation"
 msgstr ""
 
 #: entity-schema.php:3675
+#: entity-schema.php:3779
 msgid "Support Forums"
 msgstr ""
 
 #: entity-schema.php:3690
+#: entity-schema.php:3794
 msgid "Manage schema conflicts, reset settings, and configure data handling for Entity Schema."
 msgstr ""
 
 #: entity-schema.php:3694
+#: entity-schema.php:3798
 msgid "Entity Schema settings have been reset to defaults."
 msgstr ""
 
 #: entity-schema.php:3698
+#: entity-schema.php:3802
 msgid "Detected Plugins"
 msgstr ""
 
 #: entity-schema.php:3702
+#: entity-schema.php:3806
 msgid "No conflicts detected!"
 msgstr ""
 
 #: entity-schema.php:3702
+#: entity-schema.php:3806
 msgid "No competing schema plugins found."
 msgstr ""
 
 #: entity-schema.php:3708
+#: entity-schema.php:3812
 msgid "Plugin"
 msgstr ""
 
 #: entity-schema.php:3709
+#: entity-schema.php:3813
 msgid "Status"
 msgstr ""
 
 #: entity-schema.php:3710
+#: entity-schema.php:3814
 msgid "Schema Output"
 msgstr ""
 
 #: entity-schema.php:3716
 #: entity-schema.php:3722
+#: entity-schema.php:3820
+#: entity-schema.php:3826
 msgid "✓ Active"
 msgstr ""
 
 #: entity-schema.php:3717
+#: entity-schema.php:3821
 msgid "Organization/LocalBusiness + FAQ schema"
 msgstr ""
 
 #: entity-schema.php:3725
+#: entity-schema.php:3829
 msgid "✓ Filtered (content schema only)"
 msgstr ""
 
 #: entity-schema.php:3727
+#: entity-schema.php:3831
 msgid "⚠ Not filtered (may conflict)"
 msgstr ""
 
 #: entity-schema.php:3738
+#: entity-schema.php:3842
 msgid "Reset"
 msgstr ""
 
 #: entity-schema.php:3740
+#: entity-schema.php:3844
 msgid "This will reset all Entity Schema settings to their defaults. Your current configuration will be lost. Continue?"
 msgstr ""
 
 #: entity-schema.php:3743
+#: entity-schema.php:3847
 msgid "Reset to Defaults"
 msgstr ""
 
 #: entity-schema.php:3744
+#: entity-schema.php:3848
 msgid "Resets all settings to their default values. The plugin will remain active. This does not delete the plugin or its files."
 msgstr ""
 
 #: entity-schema.php:3749
+#: entity-schema.php:3853
 msgid "Conflict Management Settings"
 msgstr ""
 
 #: entity-schema.php:3758
+#: entity-schema.php:3862
 msgid "Enable automatic conflict management"
 msgstr ""
 
 #: entity-schema.php:3760
+#: entity-schema.php:3864
 msgid "Automatically filters organizational and FAQ schema from SEO plugins to prevent duplicates. When Entity Schema handles FAQs on a page, SEO plugin FAQ schema is filtered. Other content schema (Article, HowTo, Video) works normally."
 msgstr ""
 
 #: entity-schema.php:3765
+#: entity-schema.php:3869
 msgid "How it works:"
 msgstr ""
 
 #: entity-schema.php:3767
+#: entity-schema.php:3871
 msgid "Entity Schema handles: Organization, LocalBusiness, Hotel, FAQ, Product, Service, etc."
 msgstr ""
 
 #: entity-schema.php:3768
+#: entity-schema.php:3872
 msgid "SEO plugins handle: Article, HowTo, Video, Recipe, Event, etc."
 msgstr ""
 
 #: entity-schema.php:3769
+#: entity-schema.php:3873
 msgid "Both work together without conflicts!"
 msgstr ""
 
 #: entity-schema.php:3780
+#: entity-schema.php:3884
 msgid "FAQ Schema Management"
 msgstr ""
 
 #: entity-schema.php:3781
+#: entity-schema.php:3885
 msgid "Automatic conflict resolution:"
 msgstr ""
 
 #: entity-schema.php:3783
+#: entity-schema.php:3887
 msgid "When you add FAQs using Entity Schema on a page, it handles the FAQ schema"
 msgstr ""
 
 #: entity-schema.php:3784
+#: entity-schema.php:3888
 msgid "Your SEO plugin's FAQ schema is automatically filtered out on that page"
 msgstr ""
 
 #: entity-schema.php:3785
+#: entity-schema.php:3889
 msgid "On pages without Entity Schema FAQs, your SEO plugin's FAQ features work normally"
 msgstr ""
 
 #: entity-schema.php:3786
+#: entity-schema.php:3890
 msgid "No configuration needed - it just works!"
 msgstr ""
 
 #: entity-schema.php:3795
+#: entity-schema.php:3899
 msgid "FAQ Display Defaults"
 msgstr ""
 
 #: entity-schema.php:3796
+#: entity-schema.php:3900
 msgid "Site-wide defaults for the [entisc_faq] shortcode. Each page can override these in its FAQ metabox, and shortcode attributes override both."
 msgstr ""
 
 #: entity-schema.php:3805
+#: entity-schema.php:3909
 msgid "Default display style"
 msgstr ""
 
 #: entity-schema.php:3808
 #: entity-schema.php:4150
+#: entity-schema.php:3912
+#: entity-schema.php:4381
 msgid "List"
 msgstr ""
 
 #: entity-schema.php:3812
 #: entity-schema.php:4151
+#: entity-schema.php:3916
+#: entity-schema.php:4382
 msgid "Accordion"
 msgstr ""
 
 #: entity-schema.php:3816
 #: entity-schema.php:4152
+#: entity-schema.php:3920
+#: entity-schema.php:4383
 msgid "Minimal"
 msgstr ""
 
 #: entity-schema.php:3818
+#: entity-schema.php:3922
 msgid "List keeps every answer visible. Google says visible content makes \"Read more\" links in search results more likely."
 msgstr ""
 
 #: entity-schema.php:3819
+#: entity-schema.php:3923
 msgid "Collapsed answers are hidden until clicked, which can make \"Read more\" links in search results less likely."
 msgstr ""
 
 #: entity-schema.php:3824
+#: entity-schema.php:3928
 msgid "Default question heading level"
 msgstr ""
 
 #: entity-schema.php:3831
+#: entity-schema.php:3935
 msgid "The HTML heading tag used for each question on the page. H3 fits under the H2 section headings the shortcode already outputs."
 msgstr ""
 
 #: entity-schema.php:3837
+#: entity-schema.php:3941
 msgid "Advanced Options"
 msgstr ""
 
 #: entity-schema.php:3843
+#: entity-schema.php:3947
 msgid "Delete All Data when plugin is deleted"
 msgstr ""
 
 #: entity-schema.php:3846
+#: entity-schema.php:3950
 msgid "When enabled, ALL Entity Schema data — settings, schema configuration, and page FAQ content — is permanently removed from the database if you delete the plugin (full uninstall). This is different from \"Reset to Defaults\" above, which only clears settings to defaults while keeping the plugin active and installed. When disabled (default), your configuration is preserved and restored if you reinstall."
 msgstr ""
 
 #: entity-schema.php:3852
+#: entity-schema.php:3956
 msgid "Save Settings"
 msgstr ""
 
 #: entity-schema.php:4024
+#: entity-schema.php:4255
 msgid "FAQ Schema (Entity Schema)"
 msgstr ""
 
 #: entity-schema.php:4082
+#: entity-schema.php:4313
 msgid "Remove this heading?"
 msgstr ""
 
 #: entity-schema.php:4083
+#: entity-schema.php:4314
 msgid "Remove this FAQ?"
 msgstr ""
 
 #: entity-schema.php:4084
+#: entity-schema.php:4315
 msgid "Enter URL:"
 msgstr ""
 
 #: entity-schema.php:4085
+#: entity-schema.php:4316
 msgid "Enter link text:"
 msgstr ""
 
 #: entity-schema.php:4086
+#: entity-schema.php:4317
 msgid "Open link in a new tab?"
 msgstr ""
 
 #: entity-schema.php:4089
 #: entity-schema.php:4248
+#: entity-schema.php:4320
+#: entity-schema.php:4479
 msgid "FAQ"
 msgstr ""
 
 #: entity-schema.php:4090
 #: entity-schema.php:4281
+#: entity-schema.php:4321
+#: entity-schema.php:4512
 msgid "Section Heading"
 msgstr ""
 
 #: entity-schema.php:4092
 #: entity-schema.php:4253
+#: entity-schema.php:4323
+#: entity-schema.php:4484
 msgid "Question:"
 msgstr ""
 
 #: entity-schema.php:4093
 #: entity-schema.php:4257
+#: entity-schema.php:4324
+#: entity-schema.php:4488
 msgid "Answer:"
 msgstr ""
 
 #: entity-schema.php:4094
 #: entity-schema.php:4286
+#: entity-schema.php:4325
+#: entity-schema.php:4517
 msgid "Heading Text:"
 msgstr ""
 
 #: entity-schema.php:4095
 #: entity-schema.php:4247
 #: entity-schema.php:4280
+#: entity-schema.php:4326
+#: entity-schema.php:4478
+#: entity-schema.php:4511
 msgid "Drag to reorder"
 msgstr ""
 
 #: entity-schema.php:4096
 #: entity-schema.php:4287
+#: entity-schema.php:4327
+#: entity-schema.php:4518
 msgid "e.g., Getting Started, Features, etc."
 msgstr ""
 
 #: entity-schema.php:4097
 #: entity-schema.php:4259
+#: entity-schema.php:4328
+#: entity-schema.php:4490
 msgid "Insert Link"
 msgstr ""
 
 #: entity-schema.php:4098
 #: entity-schema.php:4260
+#: entity-schema.php:4329
+#: entity-schema.php:4491
 msgid "Remove Link"
 msgstr ""
 
 #. translators: %s: shortcode example
 #: entity-schema.php:4127
+#: entity-schema.php:4358
 #, php-format
 msgid "Add FAQ questions and answers for this page. FAQ schema will be automatically generated. To display FAQs on the page, use the shortcode: %s"
 msgstr ""
 
 #: entity-schema.php:4131
+#: entity-schema.php:4362
 msgid "Colors automatically match your theme!"
 msgstr ""
 
 #: entity-schema.php:4132
+#: entity-schema.php:4363
 msgid "Tip:"
 msgstr ""
 
 #: entity-schema.php:4132
+#: entity-schema.php:4363
 msgid "Drag the ⋮⋮ handle to reorder FAQs without deleting them."
 msgstr ""
 
 #: entity-schema.php:4135
+#: entity-schema.php:4366
 msgid "Shortcode:"
 msgstr ""
 
 #: entity-schema.php:4136
+#: entity-schema.php:4367
 msgid "Uses the Display settings below (or the site default from Entity Schema → Tools)"
 msgstr ""
 
 #: entity-schema.php:4137
+#: entity-schema.php:4368
 msgid "Custom accent color (optional)"
 msgstr ""
 
 #: entity-schema.php:4149
 #: entity-schema.php:4155
+#: entity-schema.php:4380
+#: entity-schema.php:4386
 msgid "Default (site setting)"
 msgstr ""
 
 #: entity-schema.php:4156
+#: entity-schema.php:4387
 msgid "H2"
 msgstr ""
 
 #: entity-schema.php:4157
+#: entity-schema.php:4388
 msgid "H3"
 msgstr ""
 
 #: entity-schema.php:4158
+#: entity-schema.php:4389
 msgid "H4"
 msgstr ""
 
 #: entity-schema.php:4162
+#: entity-schema.php:4393
 msgid "Display:"
 msgstr ""
 
 #: entity-schema.php:4172
+#: entity-schema.php:4403
 msgid "Question heading level:"
 msgstr ""
 
 #: entity-schema.php:4209
+#: entity-schema.php:4440
 msgid "+ Add FAQ"
 msgstr ""
 
 #: entity-schema.php:4210
+#: entity-schema.php:4441
 msgid "+ Add Heading"
 msgstr ""
 
@@ -867,7 +1068,7 @@ msgid "Price Range"
 msgstr ""
 
 #: includes/class-entisc-admin-ui.php:285
-#: templates/class-entisc-universal-template.php:1903
+#: templates/class-entisc-universal-template.php:1917
 msgid "Not specified"
 msgstr ""
 
@@ -2303,27 +2504,27 @@ msgstr ""
 
 #: includes/class-entisc-base-template.php:280
 #: includes/import/class-entisc-importer.php:316
-#: templates/class-entisc-universal-template.php:835
+#: templates/class-entisc-universal-template.php:839
 msgid "Hours of Operation"
 msgstr ""
 
 #: includes/class-entisc-base-template.php:284
-#: templates/class-entisc-universal-template.php:837
+#: templates/class-entisc-universal-template.php:841
 msgid "Copy Monday to All Days"
 msgstr ""
 
 #: includes/class-entisc-base-template.php:286
-#: templates/class-entisc-universal-template.php:838
+#: templates/class-entisc-universal-template.php:842
 msgid "Fill Monday first, then click to apply to all days"
 msgstr ""
 
 #: includes/class-entisc-base-template.php:300
-#: templates/class-entisc-universal-template.php:844
+#: templates/class-entisc-universal-template.php:848
 msgid "to"
 msgstr ""
 
 #: includes/class-entisc-base-template.php:311
-#: templates/class-entisc-universal-template.php:848
+#: templates/class-entisc-universal-template.php:852
 msgid "Closed"
 msgstr ""
 
@@ -2368,7 +2569,7 @@ msgstr ""
 
 #: includes/class-entisc-base-template.php:565
 #: templates/class-entisc-universal-template.php:213
-#: templates/class-entisc-universal-template.php:1150
+#: templates/class-entisc-universal-template.php:1164
 msgid "Delete Image"
 msgstr ""
 
@@ -2420,7 +2621,7 @@ msgstr ""
 #: includes/class-entisc-base-template.php:1078
 #: includes/import/class-entisc-importer.php:307
 #: templates/class-entisc-universal-template.php:207
-#: templates/class-entisc-universal-template.php:1093
+#: templates/class-entisc-universal-template.php:1107
 msgid "Description"
 msgstr ""
 
@@ -2572,89 +2773,125 @@ msgstr ""
 
 #. translators: %s: the URL the user entered
 #: includes/class-entisc-base-template.php:1566
+#: includes/class-entisc-base-template.php:1578
 #, php-format
 msgid "Service area link \"%s\" was saved, but only en.wikipedia.org or www.wikidata.org URLs provide entity signals."
 msgstr ""
 
 #: includes/class-entisc-base-template.php:1582
+#: includes/class-entisc-base-template.php:1594
 msgid "Monday"
 msgstr ""
 
 #: includes/class-entisc-base-template.php:1583
+#: includes/class-entisc-base-template.php:1595
 msgid "Tuesday"
 msgstr ""
 
 #: includes/class-entisc-base-template.php:1584
+#: includes/class-entisc-base-template.php:1596
 msgid "Wednesday"
 msgstr ""
 
 #: includes/class-entisc-base-template.php:1585
+#: includes/class-entisc-base-template.php:1597
 msgid "Thursday"
 msgstr ""
 
 #: includes/class-entisc-base-template.php:1586
+#: includes/class-entisc-base-template.php:1598
 msgid "Friday"
 msgstr ""
 
 #: includes/class-entisc-base-template.php:1587
+#: includes/class-entisc-base-template.php:1599
 msgid "Saturday"
 msgstr ""
 
 #: includes/class-entisc-base-template.php:1588
+#: includes/class-entisc-base-template.php:1600
 msgid "Sunday"
 msgstr ""
 
-#: includes/class-entisc-base-template.php:2218
+#: includes/class-entisc-base-template.php:2098
+#: includes/class-entisc-base-template.php:2110
+msgid "Listing profiles"
+msgstr ""
+
+#: includes/class-entisc-base-template.php:2107
+#: includes/class-entisc-base-template.php:2119
+msgid "Add Listing Profile"
+msgstr ""
+
+#: includes/class-entisc-base-template.php:2152
+#: templates/class-entisc-universal-template.php:978
+#: includes/class-entisc-base-template.php:2164
+msgid "Links to this location's pages on listing and review sites such as Yelp, TripAdvisor or Healthgrades. Social media profiles for the whole business go in the Social Media Profiles section."
+msgstr ""
+
+#: includes/class-entisc-base-template.php:2374
+#: includes/class-entisc-base-template.php:2386
 msgid "That is a Google share shortcut that hides the real link, so it cannot be verified. Open your listing in Google Maps and use Share, then Copy link, to get a link that starts with maps.app.goo.gl."
 msgstr ""
 
-#: includes/class-entisc-base-template.php:2220
+#: includes/class-entisc-base-template.php:2376
+#: includes/class-entisc-base-template.php:2388
 msgid "That is your private Google Business Profile dashboard, which is not public. Open your listing in Google Maps and use Share, then Copy link."
 msgstr ""
 
-#: includes/class-entisc-base-template.php:2222
+#: includes/class-entisc-base-template.php:2378
+#: includes/class-entisc-base-template.php:2390
 msgid "That is a Google Maps search, not a specific business. Open your business listing first, then use Share to copy the link."
 msgstr ""
 
-#: includes/class-entisc-base-template.php:2224
+#: includes/class-entisc-base-template.php:2380
+#: includes/class-entisc-base-template.php:2392
 msgid "This needs to be a Google Maps listing link. Open your business on Google Maps and use Share, then Copy link."
 msgstr ""
 
-#: includes/class-entisc-base-template.php:2227
+#: includes/class-entisc-base-template.php:2383
+#: includes/class-entisc-base-template.php:2395
 msgid "That does not look like a Google Maps business-listing link. Open your business on Google Maps and use Share, then Copy link."
 msgstr ""
 
 #. translators: 1: field or location label, 2: reason the URL was rejected.
-#: includes/class-entisc-base-template.php:2244
+#: includes/class-entisc-base-template.php:2400
+#: includes/class-entisc-base-template.php:2412
 #, php-format
 msgid "%1$s: %2$s"
 msgstr ""
 
-#: includes/class-entisc-base-template.php:2307
+#: includes/class-entisc-base-template.php:2463
+#: includes/class-entisc-base-template.php:2475
 msgid "Year Founded must be a 4-digit year (e.g. 1985) or a full date (YYYY-MM-DD). The previous value was kept."
 msgstr ""
 
-#: includes/class-entisc-base-template.php:2484
+#: includes/class-entisc-base-template.php:2640
+#: includes/class-entisc-base-template.php:2652
 msgid "Google Business Profile (location)"
 msgstr ""
 
 #. translators: %s: location name.
-#: includes/class-entisc-base-template.php:2487
+#: includes/class-entisc-base-template.php:2643
+#: includes/class-entisc-base-template.php:2655
 #, php-format
 msgid "Google Business Profile for location \"%s\""
 msgstr ""
 
 #. translators: %s: pre-filled Google Maps search URL.
-#: includes/class-entisc-base-template.php:2542
+#: includes/class-entisc-base-template.php:2698
+#: includes/class-entisc-base-template.php:2710
 #, php-format
 msgid "Go to <a href=\"%s\" target=\"_blank\" rel=\"noopener\">Google Maps</a>. It will search for your business automatically. Click your business in the results to open its listing, then select Share, choose Copy link, and paste it here. Do not use the Share button on a Google Search result, which produces a share.google link this field cannot use."
 msgstr ""
 
-#: includes/class-entisc-base-template.php:2577
-#: includes/class-entisc-base-template.php:2609
+#: includes/class-entisc-base-template.php:2733
+#: includes/class-entisc-base-template.php:2765
 #: includes/import/class-entisc-importer.php:326
-#: templates/class-entisc-universal-template.php:1246
-#: templates/class-entisc-universal-template.php:2611
+#: templates/class-entisc-universal-template.php:1260
+#: templates/class-entisc-universal-template.php:2632
+#: includes/class-entisc-base-template.php:2745
+#: includes/class-entisc-base-template.php:2777
 msgid "Google Business Profile"
 msgstr ""
 
@@ -2910,15 +3147,15 @@ msgstr ""
 
 #: includes/import/class-entisc-importer.php:309
 #: templates/class-entisc-universal-template.php:678
-#: templates/class-entisc-universal-template.php:798
-#: templates/class-entisc-universal-template.php:937
+#: templates/class-entisc-universal-template.php:800
+#: templates/class-entisc-universal-template.php:941
 msgid "Email"
 msgstr ""
 
 #: includes/import/class-entisc-importer.php:310
 #: templates/class-entisc-universal-template.php:672
-#: templates/class-entisc-universal-template.php:794
-#: templates/class-entisc-universal-template.php:931
+#: templates/class-entisc-universal-template.php:796
+#: templates/class-entisc-universal-template.php:935
 msgid "Phone"
 msgstr ""
 
@@ -2938,8 +3175,8 @@ msgstr ""
 
 #: includes/import/class-entisc-importer.php:314
 #: templates/class-entisc-universal-template.php:634
-#: templates/class-entisc-universal-template.php:763
-#: templates/class-entisc-universal-template.php:893
+#: templates/class-entisc-universal-template.php:765
+#: templates/class-entisc-universal-template.php:897
 msgid "Address"
 msgstr ""
 
@@ -2957,7 +3194,7 @@ msgid "Payment Methods"
 msgstr ""
 
 #: includes/import/class-entisc-importer.php:321
-#: templates/class-entisc-universal-template.php:1005
+#: templates/class-entisc-universal-template.php:1019
 msgid "Service Area"
 msgstr ""
 
@@ -2974,12 +3211,12 @@ msgid "Medical Specialties"
 msgstr ""
 
 #: includes/import/class-entisc-importer.php:327
-#: templates/class-entisc-universal-template.php:1283
+#: templates/class-entisc-universal-template.php:1297
 msgid "Number of Employees"
 msgstr ""
 
 #: includes/import/class-entisc-importer.php:328
-#: templates/class-entisc-universal-template.php:1272
+#: templates/class-entisc-universal-template.php:1286
 msgid "Tax ID / EIN"
 msgstr ""
 
@@ -3115,47 +3352,47 @@ msgstr ""
 msgid "A brief description of your casino (200-300 characters recommended)"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1278
+#: templates/class-entisc-universal-template.php:1292
 msgid "Optional: US Tax ID or EIN"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1288
+#: templates/class-entisc-universal-template.php:1302
 msgid "-- Select Range --"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1291
+#: templates/class-entisc-universal-template.php:1305
 msgid "1 (Solo)"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1294
+#: templates/class-entisc-universal-template.php:1308
 msgid "2-10"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1297
+#: templates/class-entisc-universal-template.php:1311
 msgid "11-50"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1300
+#: templates/class-entisc-universal-template.php:1314
 msgid "51-200"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1303
+#: templates/class-entisc-universal-template.php:1317
 msgid "201-500"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1306
+#: templates/class-entisc-universal-template.php:1320
 msgid "501-1,000"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1309
+#: templates/class-entisc-universal-template.php:1323
 msgid "1,001-5,000"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1312
+#: templates/class-entisc-universal-template.php:1326
 msgid "5,001+"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1316
+#: templates/class-entisc-universal-template.php:1330
 msgid "Approximate number of employees. Helps establish organization size for search engines."
 msgstr ""
 
@@ -3194,14 +3431,14 @@ msgid "Physical Address"
 msgstr ""
 
 #: templates/class-entisc-universal-template.php:637
-#: templates/class-entisc-universal-template.php:766
-#: templates/class-entisc-universal-template.php:896
+#: templates/class-entisc-universal-template.php:768
+#: templates/class-entisc-universal-template.php:900
 msgid "Street Address *"
 msgstr ""
 
 #: templates/class-entisc-universal-template.php:644
-#: templates/class-entisc-universal-template.php:772
-#: templates/class-entisc-universal-template.php:903
+#: templates/class-entisc-universal-template.php:774
+#: templates/class-entisc-universal-template.php:907
 msgid "City *"
 msgstr ""
 
@@ -3212,14 +3449,14 @@ msgid "Use 2-letter state code (e.g., NM)"
 msgstr ""
 
 #: templates/class-entisc-universal-template.php:658
-#: templates/class-entisc-universal-template.php:783
-#: templates/class-entisc-universal-template.php:917
+#: templates/class-entisc-universal-template.php:785
+#: templates/class-entisc-universal-template.php:921
 msgid "Postal Code *"
 msgstr ""
 
 #: templates/class-entisc-universal-template.php:664
-#: templates/class-entisc-universal-template.php:787
-#: templates/class-entisc-universal-template.php:923
+#: templates/class-entisc-universal-template.php:789
+#: templates/class-entisc-universal-template.php:927
 msgid "Country *"
 msgstr ""
 
@@ -3227,26 +3464,26 @@ msgid "Geographic Coordinates"
 msgstr ""
 
 #: templates/class-entisc-universal-template.php:685
-#: templates/class-entisc-universal-template.php:804
-#: templates/class-entisc-universal-template.php:944
+#: templates/class-entisc-universal-template.php:806
+#: templates/class-entisc-universal-template.php:948
 msgid "Add latitude and longitude for enhanced local search visibility."
 msgstr ""
 
 #: templates/class-entisc-universal-template.php:685
-#: templates/class-entisc-universal-template.php:804
-#: templates/class-entisc-universal-template.php:944
+#: templates/class-entisc-universal-template.php:806
+#: templates/class-entisc-universal-template.php:948
 msgid "Find coordinates on Google Maps"
 msgstr ""
 
 #: templates/class-entisc-universal-template.php:689
-#: templates/class-entisc-universal-template.php:808
-#: templates/class-entisc-universal-template.php:948
+#: templates/class-entisc-universal-template.php:810
+#: templates/class-entisc-universal-template.php:952
 msgid "Latitude"
 msgstr ""
 
 #: templates/class-entisc-universal-template.php:694
-#: templates/class-entisc-universal-template.php:812
-#: templates/class-entisc-universal-template.php:953
+#: templates/class-entisc-universal-template.php:814
+#: templates/class-entisc-universal-template.php:957
 msgid "Longitude"
 msgstr ""
 
@@ -3298,11 +3535,11 @@ msgstr ""
 msgid "Hotel Details"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1893
+#: templates/class-entisc-universal-template.php:1907
 msgid "Check-in Time"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1897
+#: templates/class-entisc-universal-template.php:1911
 msgid "Check-out Time"
 msgstr ""
 
@@ -3366,9 +3603,9 @@ msgstr ""
 msgid "Store Description"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:715
-#: templates/class-entisc-universal-template.php:830
-#: templates/class-entisc-universal-template.php:963
+#: templates/class-entisc-universal-template.php:717
+#: templates/class-entisc-universal-template.php:834
+#: templates/class-entisc-universal-template.php:967
 msgid "Open 24/7"
 msgstr ""
 
@@ -3431,6 +3668,9 @@ msgstr ""
 msgid "Total number of lanes."
 msgstr ""
 
+msgid "Listing pages for the casino itself. Pages for the hotel, restaurants or other venues aren't supported yet."
+msgstr ""
+
 msgid "Sports Betting"
 msgstr ""
 
@@ -3490,7 +3730,7 @@ msgstr ""
 msgid "Restaurant Name"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1884
+#: templates/class-entisc-universal-template.php:1898
 msgid "Cuisine Type"
 msgstr ""
 
@@ -3498,7 +3738,7 @@ msgid "E.g., Italian, Steakhouse, American, etc."
 msgstr ""
 
 #: templates/class-entisc-universal-template.php:211
-#: templates/class-entisc-universal-template.php:1122
+#: templates/class-entisc-universal-template.php:1136
 msgid "Image"
 msgstr ""
 
@@ -3540,74 +3780,74 @@ msgid "Continue?"
 msgstr ""
 
 #: templates/class-entisc-universal-template.php:201
-#: templates/class-entisc-universal-template.php:1069
+#: templates/class-entisc-universal-template.php:1083
 msgid "Service/Product Name"
 msgstr ""
 
 #: templates/class-entisc-universal-template.php:202
-#: templates/class-entisc-universal-template.php:1073
+#: templates/class-entisc-universal-template.php:1087
 msgid "e.g., Managed IT Services, Computer Sales"
 msgstr ""
 
 #: templates/class-entisc-universal-template.php:203
-#: templates/class-entisc-universal-template.php:1077
+#: templates/class-entisc-universal-template.php:1091
 msgid "Type"
 msgstr ""
 
 #: templates/class-entisc-universal-template.php:204
-#: templates/class-entisc-universal-template.php:1042
-#: templates/class-entisc-universal-template.php:1081
+#: templates/class-entisc-universal-template.php:1056
+#: templates/class-entisc-universal-template.php:1095
 msgid "Service"
 msgstr ""
 
 #: templates/class-entisc-universal-template.php:205
-#: templates/class-entisc-universal-template.php:1043
-#: templates/class-entisc-universal-template.php:1084
+#: templates/class-entisc-universal-template.php:1057
+#: templates/class-entisc-universal-template.php:1098
 msgid "Product"
 msgstr ""
 
 #: templates/class-entisc-universal-template.php:206
-#: templates/class-entisc-universal-template.php:1088
+#: templates/class-entisc-universal-template.php:1102
 msgid "Services are intangible (consulting, repairs). Products are tangible items or digital goods."
 msgstr ""
 
 #: templates/class-entisc-universal-template.php:208
-#: templates/class-entisc-universal-template.php:1100
+#: templates/class-entisc-universal-template.php:1114
 msgid "Price (optional)"
 msgstr ""
 
 #: templates/class-entisc-universal-template.php:209
-#: templates/class-entisc-universal-template.php:1104
+#: templates/class-entisc-universal-template.php:1118
 msgid "e.g., 99.99"
 msgstr ""
 
 #: templates/class-entisc-universal-template.php:210
-#: templates/class-entisc-universal-template.php:1107
+#: templates/class-entisc-universal-template.php:1121
 msgid "Enter a number, e.g., 99.99 or 99,99. Leave blank if the price varies. Uses the currency set above."
 msgstr ""
 
 #: templates/class-entisc-universal-template.php:214
-#: templates/class-entisc-universal-template.php:1162
+#: templates/class-entisc-universal-template.php:1176
 msgid "An image of this product or service."
 msgstr ""
 
 #: templates/class-entisc-universal-template.php:215
-#: templates/class-entisc-universal-template.php:1168
+#: templates/class-entisc-universal-template.php:1182
 msgid "Service URL (optional)"
 msgstr ""
 
 #: templates/class-entisc-universal-template.php:216
-#: templates/class-entisc-universal-template.php:1174
+#: templates/class-entisc-universal-template.php:1188
 msgid "Set this to the page about this item. Entity Schema outputs a standalone Product or Service node on that page, including the price if you've entered one. If the page is a WooCommerce product, leave this blank; WooCommerce already outputs Product markup there."
 msgstr ""
 
 #: templates/class-entisc-universal-template.php:217
-#: templates/class-entisc-universal-template.php:1179
+#: templates/class-entisc-universal-template.php:1193
 msgid "Category (optional)"
 msgstr ""
 
 #: templates/class-entisc-universal-template.php:218
-#: templates/class-entisc-universal-template.php:1189
+#: templates/class-entisc-universal-template.php:1203
 msgid "Remove Service/Product"
 msgstr ""
 
@@ -3713,201 +3953,201 @@ msgstr ""
 
 #. translators: %s: location number
 #: templates/class-entisc-universal-template.php:619
-#: templates/class-entisc-universal-template.php:752
+#: templates/class-entisc-universal-template.php:754
 #, php-format
 msgid "Location #%s"
 msgstr ""
 
 #: templates/class-entisc-universal-template.php:622
-#: templates/class-entisc-universal-template.php:754
+#: templates/class-entisc-universal-template.php:756
 msgid "Remove Location"
 msgstr ""
 
 #: templates/class-entisc-universal-template.php:627
-#: templates/class-entisc-universal-template.php:758
-#: templates/class-entisc-universal-template.php:886
+#: templates/class-entisc-universal-template.php:760
+#: templates/class-entisc-universal-template.php:890
 msgid "Location Name"
 msgstr ""
 
 #: templates/class-entisc-universal-template.php:630
-#: templates/class-entisc-universal-template.php:759
-#: templates/class-entisc-universal-template.php:889
+#: templates/class-entisc-universal-template.php:761
+#: templates/class-entisc-universal-template.php:893
 msgid "e.g., Downtown Office, Main Store"
 msgstr ""
 
 #: templates/class-entisc-universal-template.php:631
-#: templates/class-entisc-universal-template.php:760
-#: templates/class-entisc-universal-template.php:890
+#: templates/class-entisc-universal-template.php:762
+#: templates/class-entisc-universal-template.php:894
 msgid "Optional: Helps identify this location"
 msgstr ""
 
 #: templates/class-entisc-universal-template.php:650
-#: templates/class-entisc-universal-template.php:776
-#: templates/class-entisc-universal-template.php:909
+#: templates/class-entisc-universal-template.php:778
+#: templates/class-entisc-universal-template.php:913
 msgid "State/Province *"
 msgstr ""
 
 #: templates/class-entisc-universal-template.php:684
-#: templates/class-entisc-universal-template.php:803
-#: templates/class-entisc-universal-template.php:943
+#: templates/class-entisc-universal-template.php:805
+#: templates/class-entisc-universal-template.php:947
 msgid "Geo Coordinates (Optional but Recommended)"
 msgstr ""
 
 #: templates/class-entisc-universal-template.php:701
-#: templates/class-entisc-universal-template.php:818
+#: templates/class-entisc-universal-template.php:820
 msgid "Location URL"
 msgstr ""
 
 #: templates/class-entisc-universal-template.php:705
-#: templates/class-entisc-universal-template.php:821
+#: templates/class-entisc-universal-template.php:823
 msgid "Schema for this location will appear on this page instead of the homepage. Leave blank to include it on the homepage."
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:728
+#: templates/class-entisc-universal-template.php:730
 msgid "Add Location"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:870
+#: templates/class-entisc-universal-template.php:874
 msgid "Location"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:871
+#: templates/class-entisc-universal-template.php:875
 msgid "Enter your business location details."
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:882
+#: templates/class-entisc-universal-template.php:886
 msgid "Your Location"
 msgstr ""
 
 #. translators: %s: Entity Schema Pro website URL
-#: templates/class-entisc-universal-template.php:977
+#: templates/class-entisc-universal-template.php:989
 #, php-format
 msgid "Need multiple locations? <a href=\"%s\" target=\"_blank\" rel=\"noopener\">Entity Schema Pro</a> supports unlimited locations with individual hours and contact info."
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1006
+#: templates/class-entisc-universal-template.php:1020
 msgid "Define the geographic areas your business serves. This helps search engines understand your coverage area."
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1007
+#: templates/class-entisc-universal-template.php:1021
 msgid "Add each city, county, or state you serve as a separate entry. Multiple specific entries create stronger search signals than a single broad one."
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1023
+#: templates/class-entisc-universal-template.php:1037
 msgid "Add Service Area"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1036
+#: templates/class-entisc-universal-template.php:1050
 msgid "Services / Products Offered"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1037
+#: templates/class-entisc-universal-template.php:1051
 msgid "List the main services or product categories you offer (optional but recommended)."
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1040
+#: templates/class-entisc-universal-template.php:1054
 msgid "ℹ️ Service vs Product:"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1042
+#: templates/class-entisc-universal-template.php:1056
 msgid "- Things you do for customers (consulting, classes, repairs, appointments)"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1043
+#: templates/class-entisc-universal-template.php:1057
 msgid "- Things customers purchase or own (physical goods, digital downloads, memberships)"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1048
+#: templates/class-entisc-universal-template.php:1062
 msgid "Currency"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1058
+#: templates/class-entisc-universal-template.php:1072
 msgid "Used for every price you enter below."
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1096
+#: templates/class-entisc-universal-template.php:1110
 msgid "Brief description of this service/product"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1183
+#: templates/class-entisc-universal-template.php:1197
 msgid "e.g., IT Services, Sales"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1198
+#: templates/class-entisc-universal-template.php:1212
 msgid "Add Service/Product"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1216
+#: templates/class-entisc-universal-template.php:1230
 msgid "Wikipedia URL"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1222
+#: templates/class-entisc-universal-template.php:1236
 msgid "Your organization's Wikipedia article (any language edition). Added to sameAs."
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1228
+#: templates/class-entisc-universal-template.php:1242
 msgid "Wikidata URL"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1234
+#: templates/class-entisc-universal-template.php:1248
 msgid "Your organization's Wikidata entity page (Q-item). Added to sameAs."
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1262
+#: templates/class-entisc-universal-template.php:1276
 msgid "Additional Business Details"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1885
+#: templates/class-entisc-universal-template.php:1899
 msgid "The cuisine(s) served, e.g. New Mexican, Italian, Steakhouse."
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1886
+#: templates/class-entisc-universal-template.php:1900
 msgid "e.g., New Mexican"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1889
+#: templates/class-entisc-universal-template.php:1903
 msgid "Menu URL"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1890
+#: templates/class-entisc-universal-template.php:1904
 msgid "Link to the page with your full menu."
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1894
+#: templates/class-entisc-universal-template.php:1908
 msgid "Earliest check-in time, 24-hour format (e.g. 15:00)."
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1898
+#: templates/class-entisc-universal-template.php:1912
 msgid "Latest check-out time, 24-hour format (e.g. 11:00)."
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1901
+#: templates/class-entisc-universal-template.php:1915
 msgid "Pets Allowed"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1904
+#: templates/class-entisc-universal-template.php:1918
 msgid "Yes"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1905
+#: templates/class-entisc-universal-template.php:1919
 msgid "No"
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:1907
+#: templates/class-entisc-universal-template.php:1921
 msgid "Whether pets are allowed. \"Not specified\" omits the property from schema."
 msgstr ""
 
 #. translators: %s: name of the service or product
-#: templates/class-entisc-universal-template.php:2543
+#: templates/class-entisc-universal-template.php:2564
 #, php-format
 msgid "Price not saved for %s: use digits with an optional decimal, e.g., 99.99 or 99,99. No currency symbols or thousands separators."
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:2623
+#: templates/class-entisc-universal-template.php:2644
 msgid "Wikipedia URL must look like https://en.wikipedia.org/wiki/Your_Business (any language edition); the value was not saved."
 msgstr ""
 
-#: templates/class-entisc-universal-template.php:2631
+#: templates/class-entisc-universal-template.php:2652
 msgid "Wikidata URL must look like https://www.wikidata.org/wiki/Q123456; the value was not saved."
 msgstr ""
 

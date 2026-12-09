@@ -689,7 +689,17 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 					<div class="entisc-hours-wrap" style="<?php echo esc_attr( ! empty( $location['open_24_7'] ) ? 'display:none;' : '' ); ?>">
 						<?php $this->render_hours_ui( 0, $location['hours'] ?? array() ); ?>
 					</div>
+
+					<?php
+					$this->render_listing_profiles_field(
+						$this->option_name . '[locations][0][listing_profiles]',
+						$location['listing_profiles'] ?? array(),
+						__( "Links to this location's pages on listing and review sites such as Yelp, TripAdvisor or Healthgrades. Social media profiles for the whole business go in the Social Media Profiles section.", 'entity-schema' )
+					);
+					?>
 				</div>
+
+			<?php $this->render_listing_profile_row_template(); ?>
 
 			<div class="entisc-button-row" style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #ddd;">
 				<button type="submit" class="button button-primary button-large">
@@ -1866,6 +1876,9 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 		if ( ! empty( $location['gbp_url'] ) ) {
 			$location_entity['sameAs'] = array( esc_url( $location['gbp_url'] ) );
 		}
+		// This location's pages on listing and review sites (Yelp, TripAdvisor...)
+		// identify it too: merged into the same sameAs, deduped.
+		$location_entity = self::merge_same_as( $location_entity, $location['listing_profiles'] ?? array() );
 
 		// Hours. "Open 24/7" wins over the (preserved but hidden) day fields,
 		// emitting the same seven-day spec as the Casino amenity checkboxes.
@@ -2029,6 +2042,10 @@ class Entisc_Universal_Template extends Entisc_Base_Template {
 		$clean['gbp_url']        = $this->validate_location_gbp( $location, $prior_locations );
 		$clean['latitude']       = sanitize_text_field( $location['latitude'] ?? '' );
 		$clean['longitude']      = sanitize_text_field( $location['longitude'] ?? '' );
+
+		// Listing and review site pages for this location (sameAs).
+		$clean['listing_profiles'] = self::sanitize_listing_profiles( $location['listing_profiles'] ?? array() );
+
 		// Hours sub-array.
 		$hours = $location['hours'] ?? array();
 		if ( ! empty( $hours ) && is_array( $hours ) ) {

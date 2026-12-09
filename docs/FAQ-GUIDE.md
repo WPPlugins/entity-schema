@@ -78,7 +78,13 @@ Collapsible accordion FAQs work perfectly on mobile devices where space is limit
 2. Scroll down past the main content editor
 3. Find the **FAQ Schema (Entity Schema)** metabox
 
-The metabox appears on all pages and posts automatically. You can add FAQs to any content type.
+The metabox appears automatically on pages, posts and every public custom post type (attachments excluded). Developers can change that list with the `entisc_faq_post_types` filter:
+
+```php
+add_filter( 'entisc_faq_post_types', function ( $post_types ) {
+	return array_diff( $post_types, array( 'product' ) ); // hide it on WooCommerce products
+} );
+```
 
 ### Step 2: Add Your First FAQ
 

@@ -322,6 +322,41 @@ jQuery(document).ready(function ($) {
 
     /**
      * =========================================================================
+     * LISTING PROFILES (per-location sameAs; markup from Entisc_Base_Template)
+     * =========================================================================
+     */
+
+    // Add a listing-profile URL row. The input name prefix comes from the
+    // field's data-name-base (a location clone has already replaced {{INDEX}}
+    // in it); the row index is the highest existing one + 1.
+    $(document).on('click', '.entisc-add-listing-profile', function (e) {
+        e.preventDefault();
+        var html = $('#entisc-listing-profile-row-template').html();
+        var $field = $(this).closest('.entisc-listing-profiles');
+        var base = $field.attr('data-name-base') || '';
+        if (!html || !base) {
+            return;
+        }
+        var max = -1;
+        $field.find('.entisc-listing-profile-item input').each(function () {
+            var match = this.name.match(/\[(\d+)\]$/);
+            if (match && parseInt(match[1], 10) > max) {
+                max = parseInt(match[1], 10);
+            }
+        });
+        var $row = $($.parseHTML($.trim(html)));
+        $row.find('input').attr('name', base + '[' + (max + 1) + ']');
+        $field.find('.entisc-listing-profile-items').append($row);
+        $row.find('input').trigger('focus');
+    });
+
+    $(document).on('click', '.entisc-remove-listing-profile', function (e) {
+        e.preventDefault();
+        $(this).closest('.entisc-listing-profile-item').remove();
+    });
+
+    /**
+     * =========================================================================
      * ABOUT / TEAM PAGE (shared field group — markup from Entisc_Base_Template)
      * =========================================================================
      */

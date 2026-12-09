@@ -3,7 +3,7 @@
  * Plugin Name: Entity Schema
  * Plugin URI: https://entityschema.com
  * Description: LocalBusiness schema with multi-type support (up to 4 @type values), 135+ business types, and FAQ schema. Clean JSON-LD, no dependencies.
- * Version: 2.10.4
+ * Version: 2.10.5
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Author: Entity Schema
@@ -123,7 +123,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 	}
 
 	// Plugin version.
-	define( 'ENTISC_VERSION', '2.10.4' );
+	define( 'ENTISC_VERSION', '2.10.5' );
 
 	define( 'ENTISC_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 	define( 'ENTISC_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -201,6 +201,22 @@ if ( function_exists( 'entisc_fs' ) ) {
 		private $faq_shortcode_used = false;
 
 		/**
+		 * The @ids other plugins' schema output defines on the current request,
+		 * recorded by observe_seo_schema() so output_schema() knows whether a
+		 * node Entity Schema references is already on the page.
+		 *
+		 * @var string[]
+		 */
+		private $seo_emitted_ids = array();
+
+		/**
+		 * Memo for omitted_business_ids() (null until computed on a request).
+		 *
+		 * @var string[]|null
+		 */
+		private $omitted_business_ids = null;
+
+		/**
 		 * Template routing configuration.
 		 * Maps business types to template classes for automatic routing.
 		 *
@@ -222,6 +238,12 @@ if ( function_exists( 'entisc_fs' ) ) {
 			// This prevents them from detecting and removing our schema as a "duplicate".
 			add_action( 'wp_head', array( $this, 'output_schema' ), 999 );
 			add_action( 'wp', array( $this, 'apply_conflict_filters' ) );
+			// Observe (never change) SEO plugins' final schema, whether or not
+			// conflict management is on, so inner pages can tell whether the
+			// node Entity Schema references (e.g. #organization) is emitted.
+			foreach ( array( 'wpseo_schema_graph', 'aioseo_schema_output', 'rank_math/json_ld' ) as $entisc_seo_hook ) {
+				add_filter( $entisc_seo_hook, array( $this, 'observe_seo_schema' ), PHP_INT_MAX );
+			}
 			// Capacity notice runs at priority 9 -- before show_admin_notices
 			// (default 10) -- so it can see the entisc_truncation_warning
 			// transient and suppress itself before show_admin_notices renders
@@ -460,7 +482,15 @@ if ( function_exists( 'entisc_fs' ) ) {
 			// page's sole entity graph — removing them there leaves dangling @id
 			// references (e.g. a BlogPosting's publisher pointing at a
 			// /#organization that no longer exists on the page).
-			$front = is_front_page();
+			// The front page counts only when Entity Schema actually renders its
+			// entity there: with nothing to render (e.g. no business name yet)
+			// the other plugin's Organization is the page's only business entity,
+			// so the front page is handled like an inner page and nothing of the
+			// other plugin's is suppressed (Entity Schema FAQs still are).
+			$front = is_front_page() && $this->renders_front_page_entity();
+			if ( $debug && is_front_page() && ! $front ) {
+				$this->debug_log( 'Front page without an Entity Schema entity - Organization/WebSite left to the SEO plugin' );
+			}
 
 			// On singular pages with Entity Schema FAQs, also filter FAQPage schema.
 			$filter_faq = false;
@@ -615,7 +645,8 @@ if ( function_exists( 'entisc_fs' ) ) {
 						if ( $debug ) {
 							$this->debug_log( 'aioseo_schema_output filter called (priority 999 - late check)' );
 						}
-						return $this->filter_schema( $schema, $remove_types, $filter_faq, $front ? $this->own_front_page_graph() : array() );
+						$schema = $this->filter_schema( $schema, $remove_types, $filter_faq, $front ? $this->own_front_page_graph() : array() );
+						return $front ? $this->repair_suppressed_org_references( $schema ) : $schema;
 					},
 					999,
 					1
@@ -806,6 +837,10 @@ if ( function_exists( 'entisc_fs' ) ) {
 							return $filtered;
 						}
 
+						if ( $front ) {
+							$filtered = $this->repair_suppressed_org_references( $filtered );
+						}
+
 						if ( $debug ) {
 							$this->debug_log( 'Schema AFTER: ' . wp_json_encode( $filtered ) );
 						}
@@ -821,6 +856,13 @@ if ( function_exists( 'entisc_fs' ) ) {
 					add_filter(
 						'wpseo_schema_organization',
 						function ( $data ) use ( $debug ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
+							// Yoast runs this per-@type filter on its Person-mode
+							// site entity too (typed ["Person","Organization"]).
+							// That is the person, not the business: keep it, or
+							// Yoast's publisher/about references dangle.
+							if ( Entisc_Conflict_Filter::is_person_entity( $data ) ) {
+								return $data;
+							}
 							if ( $debug ) {
 								$this->debug_log( 'wpseo_schema_organization: returning empty array' );
 							}
@@ -888,6 +930,12 @@ if ( function_exists( 'entisc_fs' ) ) {
 
 				if ( $debug ) {
 					$this->debug_log( 'Detected single object with @type: ' . implode( ', ', $types ) );
+				}
+
+				// Never filter a Person-typed node: an SEO plugin's site entity
+				// in Person mode is the person, not the business.
+				if ( in_array( 'Person', $types, true ) ) {
+					return $schema;
 				}
 
 				// Filter FAQPage if Entity Schema has FAQs on this page.
@@ -1167,6 +1215,15 @@ if ( function_exists( 'entisc_fs' ) ) {
 			foreach ( $graph as $item ) {
 				if ( isset( $item['@type'] ) ) {
 					$types = is_array( $item['@type'] ) ? $item['@type'] : array( $item['@type'] );
+
+					// Never filter a Person-typed node: an SEO plugin's site
+					// entity in Person mode (Yoast/AIOSEO/Rank Math) is the
+					// person, not the business, and its references must keep
+					// resolving.
+					if ( in_array( 'Person', $types, true ) ) {
+						$filtered[] = $item;
+						continue;
+					}
 
 					// Filter FAQPage if Entity Schema has FAQs on this page.
 					if ( $filter_faq && in_array( 'FAQPage', $types, true ) ) {
@@ -2065,6 +2122,53 @@ if ( function_exists( 'entisc_fs' ) ) {
 				return array_values( $schema['@graph'] );
 			}
 			return ! empty( $schema['@type'] ) ? array( $schema ) : array();
+		}
+
+		/**
+		 * Whether Entity Schema renders a homepage entity on this request (the
+		 * template produces a non-empty graph). The conflict manager suppresses
+		 * another plugin's front-page Organization only when this is true, so
+		 * suppression never happens without a replacement. Protected so a
+		 * harness can stand in for a configured site.
+		 *
+		 * @return bool
+		 */
+		protected function renders_front_page_entity() {
+			return array() !== $this->own_front_page_graph();
+		}
+
+		/**
+		 * The @id of the business entity Entity Schema renders on the front page
+		 * (#organization, or the template's own, such as Casino's #casino).
+		 * Protected so a harness can stand in for the template; callers load
+		 * the template first (own_front_page_graph() does).
+		 *
+		 * @return string Empty when no template is loaded.
+		 */
+		protected function business_entity_id() {
+			return $this->template ? $this->template->business_entity_id() : '';
+		}
+
+		/**
+		 * Front page, Yoast/AIOSEO: the sweep keeps the plugin from building its
+		 * Organization at all, so the plugin's remaining references to it
+		 * (WebSite publisher, WebPage about) are repointed at Entity Schema's
+		 * entity when it has another @id, or dropped when nothing renders it.
+		 * A no-op whenever the @id resolves (Entity Schema emits #organization).
+		 *
+		 * @param mixed $graph The plugin's final graph.
+		 * @return mixed Repaired graph.
+		 */
+		private function repair_suppressed_org_references( $graph ) {
+			// own_front_page_graph() loads the template; with no own graph there
+			// is no entity to repoint at, so the references are only dropped.
+			$own_graph = $this->own_front_page_graph();
+			return Entisc_Conflict_Filter::repair_suppressed_references(
+				$graph,
+				array( trailingslashit( home_url() ) . '#organization' ),
+				$own_graph,
+				empty( $own_graph ) ? '' : $this->business_entity_id()
+			);
 		}
 
 		/**
@@ -3396,6 +3500,9 @@ if ( function_exists( 'entisc_fs' ) ) {
 			// Lazy load template only when needed (performance optimization).
 			$this->maybe_load_template();
 
+			// Every graph printed below, so references they hold can be checked.
+			$printed = array();
+
 			// Homepage organization schema.
 			if ( is_front_page() && $this->template ) {
 				$schema = $this->get_homepage_schema();
@@ -3413,6 +3520,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 						return;
 					}
 
+					$printed[] = $schema;
 					echo "\n<!-- Entity Schema V" . esc_html( ENTISC_VERSION ) . " - Organization Schema -->\n";
 					wp_print_inline_script_tag( $json, array( 'type' => 'application/ld+json' ) );
 					echo "<!-- /Entity Schema -->\n\n";
@@ -3430,8 +3538,10 @@ if ( function_exists( 'entisc_fs' ) ) {
 						&& ( ! empty( $loc_schema['@type'] ) || ! empty( $loc_schema['@graph'] ) );
 
 					if ( $has_content ) {
-						$loc_json = wp_json_encode( $loc_schema, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
+						$loc_schema = Entisc_Conflict_Filter::omit_references( $loc_schema, $this->omitted_business_ids() );
+						$loc_json   = wp_json_encode( $loc_schema, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
 						if ( false !== $loc_json ) {
+							$printed[] = $loc_schema;
 							echo "\n<!-- Entity Schema V" . esc_html( ENTISC_VERSION ) . " - Location Schema -->\n";
 							wp_print_inline_script_tag( $loc_json, array( 'type' => 'application/ld+json' ) );
 							echo "<!-- /Entity Schema -->\n\n";
@@ -3460,7 +3570,8 @@ if ( function_exists( 'entisc_fs' ) ) {
 					}
 
 					if ( ! empty( $team_nodes ) && is_array( $team_nodes ) ) {
-						$team_json = wp_json_encode(
+						$team_nodes = Entisc_Conflict_Filter::omit_references( $team_nodes, $this->omitted_business_ids() );
+						$team_json  = wp_json_encode(
 							array(
 								'@context' => 'https://schema.org',
 								'@graph'   => $team_nodes,
@@ -3468,6 +3579,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 							JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
 						);
 						if ( false !== $team_json ) {
+							$printed[] = $team_nodes;
 							echo "\n<!-- Entity Schema V" . esc_html( ENTISC_VERSION ) . " - Person Schema -->\n";
 							wp_print_inline_script_tag( $team_json, array( 'type' => 'application/ld+json' ) );
 							echo "<!-- /Entity Schema -->\n\n";
@@ -3495,7 +3607,8 @@ if ( function_exists( 'entisc_fs' ) ) {
 				}
 
 				if ( ! empty( $faq_schema ) ) {
-					$faq_json = wp_json_encode( $faq_schema, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
+					$faq_schema = Entisc_Conflict_Filter::omit_references( $faq_schema, $this->omitted_business_ids() );
+					$faq_json   = wp_json_encode( $faq_schema, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
 
 					// Check for JSON encoding errors.
 					if ( false === $faq_json ) {
@@ -3507,6 +3620,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 						return;
 					}
 
+					$printed[] = $faq_schema;
 					echo "\n<!-- Entity Schema V" . esc_html( ENTISC_VERSION ) . " - FAQ Schema -->\n";
 					wp_print_inline_script_tag( $faq_json, array( 'type' => 'application/ld+json' ) );
 					echo "<!-- /Entity Schema -->\n\n";
@@ -3531,9 +3645,11 @@ if ( function_exists( 'entisc_fs' ) ) {
 				}
 
 				if ( ! empty( $offering_schema ) && is_array( $offering_schema ) ) {
-					$offering_json = wp_json_encode( $offering_schema, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
+					$offering_schema = Entisc_Conflict_Filter::omit_references( $offering_schema, $this->omitted_business_ids() );
+					$offering_json   = wp_json_encode( $offering_schema, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
 
 					if ( false !== $offering_json ) {
+						$printed[]  = $offering_schema;
 						$type_label = $offering_schema['@type'] ?? 'Offering';
 						echo "\n<!-- Entity Schema V" . esc_html( ENTISC_VERSION ) . ' - ' . esc_html( $type_label ) . " Schema -->\n";
 						wp_print_inline_script_tag( $offering_json, array( 'type' => 'application/ld+json' ) );
@@ -3541,6 +3657,123 @@ if ( function_exists( 'entisc_fs' ) ) {
 					}
 				}
 			}
+
+			$this->output_reference_nodes( $printed );
+		}
+
+		/**
+		 * Business entity @ids whose references Entity Schema must omit on this
+		 * request: no SEO plugin emits the node and Entity Schema cannot print
+		 * it or its compact copy, because the homepage graph it comes from is
+		 * empty (blank business name). Empty whenever the node can be printed,
+		 * so output is otherwise unchanged. SEO plugins print before Entity
+		 * Schema (wp_head priority 999), so the observed @ids are complete.
+		 *
+		 * @return string[]
+		 */
+		private function omitted_business_ids() {
+			if ( null === $this->omitted_business_ids ) {
+				$this->omitted_business_ids = $this->template
+					? Entisc_Conflict_Filter::unresolvable_ids( array( $this->business_entity_id() ), $this->seo_emitted_ids, $this->get_homepage_schema() )
+					: array();
+			}
+			return $this->omitted_business_ids;
+		}
+
+		/**
+		 * Record the @ids another plugin's schema defines; the data passes
+		 * through untouched. Hooked last on each SEO plugin's final schema filter.
+		 *
+		 * @param mixed $data Filter value.
+		 * @return mixed Unchanged.
+		 */
+		public function observe_seo_schema( $data ) {
+			return Entisc_Conflict_Filter::observe_ids( $data, $this->seo_emitted_ids );
+		}
+
+		/**
+		 * Make Entity Schema's own references resolve on the page. Inner-page
+		 * nodes reference the business entity by @id (a location's
+		 * parentOrganization, the team's worksFor) while its full node renders
+		 * only on the front page. When neither Entity Schema's printed graphs
+		 * nor an SEO plugin define a referenced @id, print a compact copy of
+		 * that node, taken from the same homepage graph the front page renders
+		 * (identity properties only; see Entisc_Conflict_Filter::compact_node()).
+		 *
+		 * @param array $printed Graphs output_schema() printed on this page.
+		 */
+		private function output_reference_nodes( $printed ) {
+			if ( empty( $printed ) || ! $this->template ) {
+				return;
+			}
+			if ( array() === Entisc_Conflict_Filter::referenced_ids( $printed ) ) {
+				return;
+			}
+			$nodes = Entisc_Conflict_Filter::missing_reference_nodes( $printed, $this->seo_emitted_ids, (array) $this->get_homepage_schema() );
+			if ( empty( $nodes ) ) {
+				return;
+			}
+			$graph = 1 === count( $nodes )
+				? array_merge( array( '@context' => 'https://schema.org' ), $nodes[0] )
+				: array(
+					'@context' => 'https://schema.org',
+					'@graph'   => $nodes,
+				);
+			$json  = wp_json_encode( $graph, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
+			if ( false === $json ) {
+				return;
+			}
+			echo "\n<!-- Entity Schema V" . esc_html( ENTISC_VERSION ) . " - Organization Reference -->\n";
+			wp_print_inline_script_tag( $json, array( 'type' => 'application/ld+json' ) );
+			echo "<!-- /Entity Schema -->\n\n";
+		}
+
+		/**
+		 * Post types that get the FAQ metabox.
+		 *
+		 * Every public post type except 'attachment', so custom post type
+		 * singles can carry FAQs too. Saving, the [entisc_faq] shortcode, the
+		 * FAQPage output and conflict filtering already work on any singular
+		 * page; only the metabox was limited to post and page.
+		 *
+		 * Sites can change the list with the 'entisc_faq_post_types' filter.
+		 * A non-array return falls back to the default list.
+		 *
+		 * @since 2.10.5
+		 *
+		 * @return string[] Post type slugs.
+		 */
+		public function get_faq_post_types() {
+			$defaults = get_post_types( array( 'public' => true ), 'names' );
+			unset( $defaults['attachment'] );
+			$defaults = array_values( $defaults );
+
+			/**
+			 * Filters the post types that show the Entity Schema FAQ metabox.
+			 *
+			 * @since 2.10.5
+			 *
+			 * @param string[] $post_types Post type slugs. Default: every public
+			 *                             post type except 'attachment'.
+			 */
+			$post_types = apply_filters( 'entisc_faq_post_types', $defaults );
+
+			if ( ! is_array( $post_types ) ) {
+				$post_types = $defaults;
+			}
+
+			$clean = array();
+			foreach ( $post_types as $post_type ) {
+				if ( ! is_string( $post_type ) ) {
+					continue;
+				}
+				$post_type = sanitize_key( $post_type );
+				if ( '' !== $post_type && ! in_array( $post_type, $clean, true ) ) {
+					$clean[] = $post_type;
+				}
+			}
+
+			return $clean;
 		}
 
 		/**
@@ -3549,9 +3782,7 @@ if ( function_exists( 'entisc_fs' ) ) {
 		 * @since 1.0.0
 		 */
 		public function add_faq_metabox() {
-			$post_types = array( 'post', 'page' );
-
-			foreach ( $post_types as $post_type ) {
+			foreach ( $this->get_faq_post_types() as $post_type ) {
 				add_meta_box(
 					'entisc_faq_metabox',
 					__( 'FAQ Schema (Entity Schema)', 'entity-schema' ),

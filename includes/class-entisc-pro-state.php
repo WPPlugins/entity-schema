@@ -47,6 +47,7 @@ class Entisc_Pro_State {
 		'longitude',
 		'open_24_7',
 		'hours',
+		'listing_profiles',
 	);
 
 	/**

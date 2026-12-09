@@ -40,6 +40,19 @@ class Entisc_Conflict_Filter {
 	}
 
 	/**
+	 * Whether a node is typed Person (alone or with other types, such as the
+	 * ["Person","Organization"] site entity Yoast and Rank Math emit when the
+	 * site represents a person). Entity Schema owns the business entity, never
+	 * a person, so sweeps leave these nodes and the references to them alone.
+	 *
+	 * @param mixed $node Graph node.
+	 * @return bool
+	 */
+	public static function is_person_entity( $node ) {
+		return is_array( $node ) && isset( $node['@type'] ) && in_array( 'Person', (array) $node['@type'], true );
+	}
+
+	/**
 	 * Remove ONLY FAQPage-typed entries from a rank_math/json_ld data array.
 	 *
 	 * Inner-page scope: when Entity Schema has FAQ data for the current post it
@@ -134,7 +147,9 @@ class Entisc_Conflict_Filter {
 			}
 			$own_ids[ $node['@id'] ] = true;
 			foreach ( (array) ( $node['@type'] ?? array() ) as $type ) {
-				if ( is_string( $type ) && ! isset( $own_by_type[ $type ] ) ) {
+				// A Person is never "the same entity" by type (a founder is not
+				// the site entity), so Person nodes are matched by @id only.
+				if ( is_string( $type ) && 'Person' !== $type && ! isset( $own_by_type[ $type ] ) ) {
 					$own_by_type[ $type ] = $node['@id'];
 				}
 			}
@@ -149,7 +164,7 @@ class Entisc_Conflict_Filter {
 				continue;
 			}
 			foreach ( (array) ( $removed['@type'] ?? array() ) as $type ) {
-				if ( is_string( $type ) && isset( $own_by_type[ $type ] ) ) {
+				if ( is_string( $type ) && 'Person' !== $type && isset( $own_by_type[ $type ] ) ) {
 					$map[ $id ] = $own_by_type[ $type ];
 					break;
 				}
@@ -268,7 +283,7 @@ class Entisc_Conflict_Filter {
 		$before = $data;
 
 		foreach ( $data as $key => $item ) {
-			if ( ! is_array( $item ) ) {
+			if ( ! is_array( $item ) || self::is_person_entity( $item ) ) {
 				continue;
 			}
 			$is_place_key = 'place' === $key && ! isset( $item['@type'] );
@@ -304,12 +319,17 @@ class Entisc_Conflict_Filter {
 		$before = $data;
 
 		// Rank Math's known key for the site-wide Organization / LocalBusiness.
-		unset( $data['publisher'] );
+		// In Person mode the publisher is the person (typed Person or
+		// ["Person","Organization"]): it is not the business, so it stays.
+		if ( isset( $data['publisher'] ) && ! self::is_person_entity( $data['publisher'] ) ) {
+			unset( $data['publisher'] );
+		}
 
 		// Remove any remaining entity whose @type Entity Schema owns (covers the
-		// Local SEO LocalBusiness entity wherever Rank Math keys it).
+		// Local SEO LocalBusiness entity wherever Rank Math keys it). Person-typed
+		// nodes are never Entity Schema's.
 		foreach ( $data as $key => $item ) {
-			if ( is_array( $item ) && isset( $item['@type'] ) && self::type_is_owned( $item['@type'], $owned_types ) ) {
+			if ( is_array( $item ) && isset( $item['@type'] ) && ! self::is_person_entity( $item ) && self::type_is_owned( $item['@type'], $owned_types ) ) {
 				unset( $data[ $key ] );
 			}
 		}
@@ -320,5 +340,205 @@ class Entisc_Conflict_Filter {
 		// of the same @id or type when it emits one here, otherwise dropped.
 		$removed = self::removed_nodes( $before, $data );
 		return self::remove_dangling_references( $data, array_column( $removed, '@id' ), self::reference_map( $removed, $own_graph ) );
+	}
+
+	/**
+	 * The @id values a graph (or a list of graphs) defines: every node, at any
+	 * depth, that carries an @id and at least one other property. Bare
+	 * `{ "@id": X }` objects are references, not definitions.
+	 *
+	 * @param mixed $data Graph data (node, @graph wrapper, keyed or list).
+	 * @return string[] Defined @ids, in document order, deduplicated.
+	 */
+	public static function defined_ids( $data ) {
+		$ids = array();
+		self::collect_ids( $data, $ids, false );
+		return $ids;
+	}
+
+	/**
+	 * The @id values a graph (or a list of graphs) references: every bare
+	 * `{ "@id": X }` object at any depth.
+	 *
+	 * @param mixed $data Graph data (node, @graph wrapper, keyed or list).
+	 * @return string[] Referenced @ids, in document order, deduplicated.
+	 */
+	public static function referenced_ids( $data ) {
+		$ids = array();
+		self::collect_ids( $data, $ids, true );
+		return $ids;
+	}
+
+	/**
+	 * Walk graph data collecting defined or referenced @ids.
+	 *
+	 * @param mixed    $data       Graph data.
+	 * @param string[] $ids        Accumulator (by reference).
+	 * @param bool     $references True to collect references, false for definitions.
+	 */
+	private static function collect_ids( $data, &$ids, $references ) {
+		if ( ! is_array( $data ) ) {
+			return;
+		}
+		if ( isset( $data['@id'] ) && is_string( $data['@id'] ) ) {
+			$is_reference = 1 === count( $data );
+			if ( $is_reference === $references && ! in_array( $data['@id'], $ids, true ) ) {
+				$ids[] = $data['@id'];
+			}
+		}
+		foreach ( $data as $value ) {
+			if ( is_array( $value ) ) {
+				self::collect_ids( $value, $ids, $references );
+			}
+		}
+	}
+
+	/**
+	 * Observer for another plugin's schema output: record the @ids it defines
+	 * and hand the data back untouched. Used on inner pages to learn whether
+	 * an SEO plugin already emits a node Entity Schema references.
+	 *
+	 * @param mixed    $data Filter value (graph data).
+	 * @param string[] $seen Accumulator of defined @ids (by reference).
+	 * @return mixed $data, unchanged.
+	 */
+	public static function observe_ids( $data, &$seen ) {
+		foreach ( self::defined_ids( $data ) as $id ) {
+			if ( ! in_array( $id, $seen, true ) ) {
+				$seen[] = $id;
+			}
+		}
+		return $data;
+	}
+
+	/**
+	 * Identity properties kept when a homepage node is repeated, compactly, on
+	 * an inner page so references to it resolve.
+	 *
+	 * @var string[]
+	 */
+	const COMPACT_KEYS = array( '@type', '@id', 'name', 'alternateName', 'legalName', 'url', 'logo', 'image', 'sameAs' );
+
+	/**
+	 * A compact copy of a node: its identity properties only (COMPACT_KEYS, in
+	 * the node's own key order), minus any value that references another node,
+	 * so the copy can never introduce a dangling reference of its own.
+	 *
+	 * @param array $node Full node (e.g. the homepage Organization).
+	 * @return array Compact node.
+	 */
+	public static function compact_node( $node ) {
+		$compact = array();
+		foreach ( (array) $node as $key => $value ) {
+			if ( ! in_array( $key, self::COMPACT_KEYS, true ) ) {
+				continue;
+			}
+			if ( is_array( $value ) && array() !== self::referenced_ids( $value ) ) {
+				continue;
+			}
+			$compact[ $key ] = $value;
+		}
+		return $compact;
+	}
+
+	/**
+	 * Compact nodes Entity Schema must add so its own references resolve on
+	 * the page: for each @id its printed graphs reference but nothing on the
+	 * page defines (neither those graphs nor the SEO plugin's output), the
+	 * compact form of the node with that @id in the homepage graph. Person
+	 * nodes are never copied, and nothing is invented when the homepage graph
+	 * lacks the @id.
+	 *
+	 * @param array    $own_graphs   Graphs Entity Schema prints on the page.
+	 * @param string[] $emitted_ids  @ids other plugins define on the page.
+	 * @param array    $source_graph The homepage graph (node or @graph wrapper).
+	 * @return array List of compact nodes.
+	 */
+	public static function missing_reference_nodes( $own_graphs, $emitted_ids, $source_graph ) {
+		$defined = array_merge( self::defined_ids( $own_graphs ), (array) $emitted_ids );
+		$missing = array_diff( self::referenced_ids( $own_graphs ), $defined );
+		if ( empty( $missing ) || ! is_array( $source_graph ) ) {
+			return array();
+		}
+
+		$sources = isset( $source_graph['@graph'] ) && is_array( $source_graph['@graph'] ) ? $source_graph['@graph'] : array( $source_graph );
+		$nodes   = array();
+		foreach ( $sources as $node ) {
+			if ( is_array( $node ) && isset( $node['@id'] ) && in_array( $node['@id'], $missing, true ) && ! self::is_person_entity( $node ) ) {
+				$nodes[] = self::compact_node( $node );
+			}
+		}
+		return $nodes;
+	}
+
+	/**
+	 * Repair another plugin's references to nodes Entity Schema stopped it
+	 * from building at all. On the front page the Yoast and AIOSEO sweeps
+	 * suppress the plugin's Organization before its graph is assembled, so
+	 * the graph-level repair never sees it removed, while the plugin's
+	 * WebSite/WebPage still reference it (publisher, about). That resolves
+	 * only when Entity Schema's entity shares the @id (#organization); for an
+	 * entity such as Casino's #casino it would dangle. Each suppressed @id
+	 * that neither this graph nor Entity Schema's defines is repointed at
+	 * Entity Schema's entity when it renders here, otherwise dropped.
+	 *
+	 * @param mixed    $data           The plugin's final graph (list or @graph wrapper).
+	 * @param string[] $suppressed_ids @ids of nodes the sweep kept the plugin from building.
+	 * @param array    $own_graph      Entity Schema's own nodes on the page.
+	 * @param string   $entity_id      Entity Schema's business entity @id.
+	 * @return mixed Repaired graph (unchanged if nothing is unresolved).
+	 */
+	public static function repair_suppressed_references( $data, $suppressed_ids, $own_graph, $entity_id ) {
+		if ( ! is_array( $data ) ) {
+			return $data;
+		}
+		$own_ids = self::defined_ids( $own_graph );
+		$missing = array_values( array_diff( (array) $suppressed_ids, self::defined_ids( $data ), $own_ids ) );
+		if ( empty( $missing ) ) {
+			return $data;
+		}
+		$map = array();
+		if ( is_string( $entity_id ) && in_array( $entity_id, $own_ids, true ) ) {
+			$map = array_fill_keys( $missing, $entity_id );
+		}
+		return self::remove_dangling_references( $data, $missing, $map );
+	}
+
+	/**
+	 * The candidate @ids (Entity Schema's business entity) that cannot resolve
+	 * on the page: no other plugin emits them and the homepage graph, the only
+	 * source Entity Schema prints or copies the business node from, lacks
+	 * them (e.g. a blank business name renders no homepage graph).
+	 *
+	 * @param string[] $candidate_ids Business entity @ids Entity Schema references.
+	 * @param string[] $emitted_ids   @ids other plugins define on the page.
+	 * @param mixed    $source_graph  The homepage graph (node, @graph wrapper or empty).
+	 * @return string[] @ids whose references must be omitted.
+	 */
+	public static function unresolvable_ids( $candidate_ids, $emitted_ids, $source_graph ) {
+		$resolvable = array_merge( (array) $emitted_ids, self::defined_ids( $source_graph ) );
+		return array_values( array_diff( array_filter( (array) $candidate_ids, 'is_string' ), $resolvable ) );
+	}
+
+	/**
+	 * Remove every reference to the given @ids from graph data Entity Schema is
+	 * about to print (a bare `{ "@id": X }` value is unset; a list keeps its
+	 * other entries). Accepts a single node, a list of nodes or an @graph
+	 * wrapper; anything else, or an empty @id list, passes through unchanged.
+	 *
+	 * @param mixed    $data Graph data.
+	 * @param string[] $ids  @ids whose references to omit.
+	 * @return mixed Data without those references.
+	 */
+	public static function omit_references( $data, $ids ) {
+		if ( ! is_array( $data ) || empty( $ids ) ) {
+			return $data;
+		}
+		$is_list = array() !== $data && array_keys( $data ) === range( 0, count( $data ) - 1 );
+		if ( $is_list || isset( $data['@graph'] ) ) {
+			return self::remove_dangling_references( $data, $ids );
+		}
+		$wrapped = self::remove_dangling_references( array( $data ), $ids );
+		return $wrapped[0];
 	}
 }
